@@ -2,17 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   ChevronDown,
+  LogIn,
+  LogOut,
   Menu,
   Minus,
   Plus,
   Search,
   Ticket,
+  User,
   X,
 } from 'lucide-react';
+import { signOut, useSession } from '@/lib/auth-client';
 
 const menuGroups = [
   {
@@ -43,8 +48,11 @@ const menuGroups = [
 ];
 
 export default function Navbar() {
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -65,6 +73,17 @@ export default function Navbar() {
 
   const toggleGroup = (label: string) => {
     setActiveGroup((current) => (current === label ? null : label));
+  };
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      closeMenus();
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -174,6 +193,37 @@ export default function Navbar() {
               INISIASI PROYEK
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link>
+            {!isPending &&
+              (session?.user ? (
+                <div className="hidden items-center gap-2 lg:flex">
+                  <Link
+                    href="/login"
+                    onClick={closeMenus}
+                    className="inline-flex max-w-44 items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda]/50"
+                  >
+                    <User aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#ee6436]" />
+                    <span className="truncate">{session.user.name}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    aria-label="Keluar dari sesi"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/15 text-neutral-300 transition-colors hover:border-red-500 hover:text-red-500 disabled:opacity-50"
+                  >
+                    <LogOut aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={closeMenus}
+                  className="hidden items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-4 py-2.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda] hover:bg-[#f2eeda] hover:text-[#141414] lg:inline-flex"
+                >
+                  <LogIn aria-hidden="true" className="h-3.5 w-3.5" />
+                  MASUK
+                </Link>
+              ))}
             <button
               type="button"
               onClick={() => {
@@ -258,7 +308,7 @@ export default function Navbar() {
               })}
             </nav>
 
-            <div className="border-b border-white/10 py-5">
+            <div className="flex flex-wrap items-center gap-3 border-b border-white/10 py-5">
               <Link
                 href="/kolaborasi"
                 onClick={closeMenus}
@@ -267,6 +317,36 @@ export default function Navbar() {
                 INISIASI PROYEK
                 <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </Link>
+              {!isPending &&
+                (session?.user ? (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-red-500 hover:text-red-500 disabled:opacity-50"
+                  >
+                    <LogOut aria-hidden="true" className="h-4 w-4" />
+                    {signingOut ? 'KELUAR...' : `KELUAR (${session.user.name})`}
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={closeMenus}
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#f2eeda]/25 px-4 py-2.5 text-sm font-semibold text-[#f2eeda] transition-colors hover:bg-[#f2eeda] hover:text-[#141414]"
+                    >
+                      <LogIn aria-hidden="true" className="h-4 w-4" />
+                      MASUK
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={closeMenus}
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-neutral-300 transition-colors hover:text-white"
+                    >
+                      DAFTAR
+                    </Link>
+                  </>
+                ))}
             </div>
             <div className="flex flex-col gap-3 pt-5 text-xs font-semibold tracking-wide text-neutral-400">
               <Link
