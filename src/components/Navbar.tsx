@@ -13,6 +13,7 @@ import {
   Minus,
   Plus,
   Search,
+  Shield,
   Ticket,
   User,
   X,
@@ -196,6 +197,16 @@ export default function Navbar() {
             {!isPending &&
               (session?.user ? (
                 <div className="hidden items-center gap-2 lg:flex">
+                  {session.user.role === 'ADMIN' && (
+                    <Link
+                      href="/admin"
+                      onClick={closeMenus}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-[#ff8b64] backdrop-blur-md transition-colors hover:bg-[#ee6436] hover:text-black"
+                    >
+                      <Shield aria-hidden="true" className="h-3.5 w-3.5" />
+                      ADMIN
+                    </Link>
+                  )}
                   <Link
                     href="/login"
                     onClick={closeMenus}
@@ -319,15 +330,27 @@ export default function Navbar() {
               </Link>
               {!isPending &&
                 (session?.user ? (
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    disabled={signingOut}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-red-500 hover:text-red-500 disabled:opacity-50"
-                  >
-                    <LogOut aria-hidden="true" className="h-4 w-4" />
-                    {signingOut ? 'KELUAR...' : `KELUAR (${session.user.name})`}
-                  </button>
+                  <>
+                    {session.user.role === 'ADMIN' && (
+                      <Link
+                        href="/admin"
+                        onClick={closeMenus}
+                        className="inline-flex items-center gap-2 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-4 py-2.5 text-sm font-semibold text-[#ff8b64] transition-colors hover:bg-[#ee6436] hover:text-black"
+                      >
+                        <Shield aria-hidden="true" className="h-4 w-4" />
+                        ADMIN PANEL
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={signingOut}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-red-500 hover:text-red-500 disabled:opacity-50"
+                    >
+                      <LogOut aria-hidden="true" className="h-4 w-4" />
+                      {signingOut ? 'KELUAR...' : `KELUAR (${session.user.name})`}
+                    </button>
+                  </>
                 ) : (
                   <>
                     <Link
