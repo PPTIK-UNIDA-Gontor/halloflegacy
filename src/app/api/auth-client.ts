@@ -4,4 +4,4 @@ export {
   signUp,
   signOut,
   useSession,
-} from "@/lib/auth-client";
+} from "@/lib/auth/client";

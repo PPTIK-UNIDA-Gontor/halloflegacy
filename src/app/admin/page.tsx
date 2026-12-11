@@ -8,7 +8,7 @@ import "./admin.css";
 import {
   getAuthoritativeUser,
   getServerSessionFromHeaders,
-} from "@/lib/auth-server";
+} from "@/lib/auth/server";
 import AdminUserConsole from "./components/AdminUserConsole";
 
 export const metadata: Metadata = {

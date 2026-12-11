@@ -14,7 +14,7 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
-import type { AdminUserDto } from "@/lib/admin-user-validation";
+import type { AdminUserDto } from "@/lib/admin/user-validation";
 import UserFormModal from "./UserFormModal";
 
 type AdminUserConsoleProps = {

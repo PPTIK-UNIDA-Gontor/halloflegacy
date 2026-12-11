@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { UserRole } from "@prisma/client";
 import { ArrowRight, Eye, EyeOff, X } from "lucide-react";
-import type { AdminUserDto } from "@/lib/admin-user-validation";
+import type { AdminUserDto } from "@/lib/admin/user-validation";
 
 type UserFormModalProps = {
   mode: "create" | "edit";

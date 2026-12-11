@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { APIError } from "better-auth/api";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/auth/config";
 
 type RegisterPayload = {
   name?: unknown;

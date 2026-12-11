@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { Prisma, UserRole } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
-import { prisma } from "@/lib/prisma";
-import { requireAdminApi } from "@/lib/auth-server";
+import { prisma } from "@/lib/database/prisma";
+import { requireAdminApi } from "@/lib/auth/server";
 import {
   adminUserSelect,
   validateAdminUserPayload,
-} from "@/lib/admin-user-validation";
+} from "@/lib/admin/user-validation";
 
 export async function PATCH(
   request: NextRequest,

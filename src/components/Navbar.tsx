@@ -18,7 +18,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { signOut, useSession } from '@/lib/auth-client';
+import { signOut, useSession } from '@/lib/auth/client';
 
 const menuGroups = [
   {
