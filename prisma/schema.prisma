@@ -1,0 +1,457 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// 1. ENUMS
+// ==========================================
+
+enum UserRole {
+  STUDENT
+  LECTURER
+  ADMIN
+  MODERATOR
+}
+
+enum SemesterType {
+  ODD
+  EVEN
+  INTERMEDIATE
+}
+
+enum StudyLevel {
+  ROOKIE
+  VANGUARD
+  MASTERPIECE
+  ALUMNI
+}
+
+enum ProjectType {
+  SKRIPSI_TA
+  KP
+  COURSEWORK
+  COMPETITION
+  RESEARCH
+  SIDE_PROJECT
+  OPEN_SOURCE
+}
+
+enum PublicationStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+  UNAVAILABLE
+}
+
+enum RepoAccess {
+  OPEN_SOURCE
+  SOURCE_AVAILABLE
+  PRIVATE
+  INTERNAL_RESTRICTED
+  UNAVAILABLE
+}
+
+enum ProjectMemberRole {
+  CREATOR
+  CONTRIBUTOR
+  SUPERVISOR
+}
+
+enum MediaType {
+  SCREENSHOT
+  EMBED_3D
+  ARCHITECTURE
+  ERD
+}
+
+enum LineageRelationType {
+  BUILT_UPON
+  INSPIRED_BY
+  FORKED_EXTENSION
+}
+
+enum TaxonomyCategory {
+  PLATFORM
+  USE_CASE
+  TECH_LANGUAGE
+  TECH_FRAMEWORK
+  TECH_DATABASE
+  TECH_INFRA_TOOLS
+}
+
+enum VoteIntensityTier {
+  LIKE
+  SUPER_RESPECT
+  LEGEND_STATUS
+}
+
+enum RankingScopeType {
+  GLOBAL
+  PERIOD
+  COHORT
+  CATEGORY
+  SUPERVISOR
+  STUDY_LEVEL
+}
+
+enum PositionTitle {
+  ETERNAL_LEGEND
+  HALL_CHAMPION
+  GRAND_LAUREATE
+  ICONIC_LEGACY
+  RISING_LEGACY
+  FEATURED_LEGACY
+}
+
+enum VoteTier {
+  LEGENDARY
+  BELOVED
+  RESPECTED
+  NOTICED
+  FIRST_APPLAUSE
+}
+
+enum AwardType {
+  PEOPLES_CHOICE
+  MOST_COMPLEX_ARCH
+  BEST_UI_UX
+  MOST_FORKED_IMPACT
+  PRODUCTION_READY
+  THE_PIONEER
+}
+
+enum BadgeType {
+  MEMBERSHIP
+  RANK_TITLE
+  VOTE_TIER
+  LEADERBOARD_POS
+  PERIOD_META
+  AWARD
+}
+
+enum BadgeMode {
+  DYNAMIC
+  SNAPSHOT
+}
+
+enum BadgeTheme {
+  DARK_GOLD
+  DARK_NEON
+  LIGHT
+}
+
+enum BadgeStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum BadgeAuditAction {
+  CREATED
+  REGENERATED
+  REVOKED
+  SNAPSHOT_LOCKED
+}
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  role            UserRole  @default(STUDENT)
+  nimOrNidn       String?   @unique
+  angkatan        Int?
+  graduationYear  Int?
+  githubUsername  String?
+  linkedinUrl     String?
+  avatarUrl       String?
+  bio             String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  projectMemberships ProjectMember[]
+  voteBatches        VoteBatch[]
+  curatedNominations Nominations[]     @relation("CuratedByUser")
+  ownedBadges        GitBadge[]        @relation("BadgeOwner")
+  badgeAuditLogs     BadgeAuditLog[]   @relation("BadgeAuditActor")
+
+  @@index([angkatan])
+  @@index([role])
+}
+
+model AcademicTerm {
+  id             String       @id @default(cuid())
+  academicYear   String       // Contoh: "2024/2025"
+  semesterType   SemesterType
+  semesterNumber Int          // 1, 2, dst.
+  startDate      DateTime
+  endDate        DateTime
+  label          String       // Contoh: "Ganjil 2024/2025"
+
+  projects        Project[]
+  techPeriodStats TechPeriodMetric[]
+
+  @@unique([academicYear, semesterType, semesterNumber])
+  @@index([startDate, endDate])
+}
+
+model CohortSummary {
+  angkatan             Int      @id
+  entryYear            Int
+  estimatedGradYear    Int?
+  totalStudents        Int      @default(0)
+  verifiedProjectsCnt  Int      @default(0)
+  verifiedStudentRatio Float    @default(0)
+  highlightsJson       Json?
+  updatedAt            DateTime @updatedAt
+}
+
+
+model Project {
+  id                String            @id @default(cuid())
+  slug              String            @unique
+  title             String
+  tagline           String?
+  description       String
+  academicTermId    String
+  angkatan          Int
+  studyLevel        StudyLevel
+  projectType       ProjectType
+  domain            String?
+  courseName        String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  publicationStatus PublicationStatus @default(DRAFT)
+  repoAccess        RepoAccess        @default(PRIVATE)
+  repoUrl           String?
+  repoPlatform      String?
+  repoOrg           String?
+  repoBranch        String?
+  licenseName       String?
+  repoLastCheckedAt DateTime?
+  isRepoArchived    Boolean           @default(false)
+  accessReason      String?
+  liveDemoUrl           String?
+  videoDemoUrl          String?
+  architectureDiagramUrl String?
+  erdDiagramUrl         String?
+  totalVotesCached  Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  academicTerm      AcademicTerm      @relation(fields: [academicTermId], references: [id])
+  members           ProjectMember[]
+  media             ProjectMedia[]
+  taxonomies        ProjectTaxonomy[]
+  outgoingLineages  ProjectLineage[]  @relation("SourceProject")
+  incomingLineages  ProjectLineage[]  @relation("TargetProject")
+  voteBatches       VoteBatch[]
+  rankingSnapshots  RankingSnapshot[]
+  nominations       Nominations[]
+  gitBadges         GitBadge[]
+
+  @@index([academicTermId])
+  @@index([angkatan])
+  @@index([publicationStatus])
+  @@index([projectType])
+  @@index([studyLevel])
+  @@index([totalVotesCached(sort: Desc)])
+}
+
+model ProjectMember {
+  id           String            @id @default(cuid())
+  projectId    String
+  userId       String
+  memberRole   ProjectMemberRole @default(CREATOR)
+  displayOrder Int               @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, memberRole])
+  @@index([userId, memberRole])
+}
+
+model ProjectMedia {
+  id        String    @id @default(cuid())
+  projectId String
+  mediaType MediaType
+  url       String
+  caption   String?
+  sortOrder Int       @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+}
+
+model ProjectLineage {
+  id              String              @id @default(cuid())
+  sourceProjectId String
+  targetProjectId String
+  relationType    LineageRelationType @default(BUILT_UPON)
+  notes           String?
+  createdAt       DateTime            @default(now())
+
+  sourceProject Project @relation("SourceProject", fields: [sourceProjectId], references: [id], onDelete: Cascade)
+  targetProject Project @relation("TargetProject", fields: [targetProjectId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceProjectId, targetProjectId, relationType])
+  @@index([sourceProjectId])
+  @@index([targetProjectId])
+}
+
+model Taxonomy {
+  id       String           @id @default(cuid())
+  category TaxonomyCategory
+  name     String
+  slug     String           @unique
+  iconKey  String?
+  parentId String?
+
+  parent      Taxonomy?         @relation("TaxonomyHierarchy", fields: [parentId], references: [id])
+  children    Taxonomy[]        @relation("TaxonomyHierarchy")
+  projects    ProjectTaxonomy[]
+  periodStats TechPeriodMetric[]
+  @@unique([category, name])
+  @@index([category])
+}
+
+model ProjectTaxonomy {
+  projectId  String
+  taxonomyId String
+  isPrimary  Boolean @default(false)
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taxonomy Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, taxonomyId])
+  @@index([taxonomyId])
+}
+
+model TechPeriodMetric {
+  id               String   @id @default(cuid())
+  academicTermId   String?
+  year             Int
+  month            Int?
+  taxonomyId       String
+  domain           String?
+  angkatan         Int?
+  projectCount     Int      @default(0)
+  studentCount     Int      @default(0)
+  adoptionRate     Float    @default(0)
+  growthRate       Float    @default(0)
+  activeProjectCnt Int      @default(0)
+  computedAt       DateTime @default(now())
+
+  academicTerm AcademicTerm? @relation(fields: [academicTermId], references: [id])
+  taxonomy     Taxonomy      @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  @@index([year, month])
+  @@index([taxonomyId, year])
+  @@index([academicTermId])
+}
+
+model VoteBatch {
+  id                   String            @id @default(cuid())
+  projectId            String
+  userId               String?
+  actorFingerprintHash String
+  clicksClaimed        Int
+  clicksValid          Int
+  intensityTier        VoteIntensityTier @default(LIKE)
+  isFlaggedBot         Boolean           @default(false)
+  flagReason           String?
+  createdAt            DateTime          @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([actorFingerprintHash, createdAt])
+  @@index([isFlaggedBot])
+}
+
+model VoteTierConfig {
+  id        String   @id @default(cuid())
+  tier      VoteTier @unique
+  minVotes  Int
+  maxVotes  Int?
+  updatedAt DateTime @updatedAt
+}
+
+model RankingSnapshot {
+  id             String           @id @default(cuid())
+  scopeType      RankingScopeType
+  scopeKey       String
+  projectId      String
+  rankPosition   Int
+  isJointRank    Boolean          @default(false)
+  validatedVotes Int
+  positionTitle  PositionTitle
+  voteTier       VoteTier
+  computedAt     DateTime         @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([scopeType, scopeKey, projectId])
+  @@index([scopeType, scopeKey, rankPosition])
+  @@index([projectId])
+}
+
+model Nominations {
+  id              String    @id @default(cuid())
+  projectId       String
+  awardType       AwardType
+  periodLabel     String?
+  curatedByUserId String?
+  notes           String?
+  awardedAt       DateTime  @default(now())
+
+  project       Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  curatedByUser User?   @relation("CuratedByUser", fields: [curatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([awardType, awardedAt])
+  @@index([projectId])
+}
+
+model GitBadge {
+  id               String      @id @default(cuid())
+  publicToken      String      @unique @default(cuid())
+  projectId        String
+  ownerUserId      String
+  badgeType        BadgeType
+  mode             BadgeMode   @default(DYNAMIC)
+  snapshotDataJson Json?
+  theme            BadgeTheme  @default(DARK_GOLD)
+  templateVersion  String      @default("v1")
+  status           BadgeStatus @default(ACTIVE)
+  revokedAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ownerUser User            @relation("BadgeOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  auditLogs BadgeAuditLog[]
+
+  @@index([projectId])
+  @@index([ownerUserId])
+  @@index([status])
+}
+
+model BadgeAuditLog {
+  id           String           @id @default(cuid())
+  badgeId      String
+  actorUserId  String?
+  action       BadgeAuditAction
+  metadataJson Json?
+  createdAt    DateTime         @default(now())
+
+  badge     GitBadge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  actorUser User?    @relation("BadgeAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([badgeId, createdAt])
+}
