@@ -1,0 +1,73 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Host+Grotesk:wght@400;500;600&display=swap");
+@import url("https://fonts.cdnfonts.com/css/schabo");
+
+@keyframes home-scan {
+  to {
+    background-position-y: -100%;
+  }
+}
+
+@keyframes home-hero-arrive {
+  from {
+    transform: scale(1.08);
+    filter: brightness(0.5);
+  }
+  to {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes home-rise-in {
+  from {
+    transform: translateY(35px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes home-slow-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes home-image-arrive {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes preloader-uncover {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes preloader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes preloader-rotate {
+  to {
+    transform: rotate3d(1, 0.25, 0.75, 360deg);
+  }
+}
+
+@keyframes preloader-blink {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 1;
+  }
+}
