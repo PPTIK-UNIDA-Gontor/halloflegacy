@@ -120,7 +120,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
 
     setSubmitting(true);
     try {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email: trimmedEmail,
         password,
         rememberMe,
@@ -131,8 +131,15 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         return;
       }
 
-      setSuccessMessage("Berhasil masuk. Mengarahkan ke Hall of Legacy...");
-      router.push(redirectTo);
+      const signedInUser = data?.user as { role?: string } | undefined;
+      const destination = searchParams.get("redirect")
+        ? redirectTo
+        : signedInUser?.role === "ADMIN"
+          ? "/admin"
+          : "/";
+
+      setSuccessMessage("Berhasil masuk. Mengarahkan...");
+      router.push(destination);
       router.refresh();
     } catch {
       setErrorMessage("Gagal terhubung ke layanan otentikasi.");
@@ -380,13 +387,23 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Link
-                        href="/hall-of-legacy"
-                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#262626] px-4 text-[11px] font-semibold tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#f2eeda] hover:bg-[#f2eeda] hover:text-[#141414]!"
-                      >
-                        JELAJAHI KARYA
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
+                      {session.user.role === "ADMIN" ? (
+                        <Link
+                          href="/admin"
+                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-4 text-[11px] font-semibold tracking-[0.12em] text-[#ff8b64]! transition-colors hover:bg-[#ee6436] hover:text-black!"
+                        >
+                          PANEL ADMIN
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      ) : (
+                        <Link
+                          href="/hall-of-legacy"
+                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#262626] px-4 text-[11px] font-semibold tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#f2eeda] hover:bg-[#f2eeda] hover:text-[#141414]!"
+                        >
+                          JELAJAHI KARYA
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      )}
                       <button
                         type="button"
                         onClick={handleSignOut}

@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Host+Grotesk:wght@400;500;600&display=swap");
+@import url("https://fonts.cdnfonts.com/css/schabo");
+
+@keyframes home-scan {
+  to {
+    background-position-y: -100%;
+  }
+}
+
+@keyframes home-hero-arrive {
+  from {
+    transform: scale(1.08);
+    filter: brightness(0.5);
+  }
+  to {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes home-rise-in {
+  from {
+    transform: translateY(35px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
