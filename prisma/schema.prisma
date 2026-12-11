@@ -8,10 +8,6 @@ datasource db {
   provider = "postgresql"
 }
 
-// ==========================================
-// 1. ENUMS
-// ==========================================
-
 enum UserRole {
   STUDENT
   LECTURER
@@ -160,37 +156,88 @@ enum BadgeAuditAction {
 }
 
 model User {
-  id              String    @id @default(cuid())
-  name            String
-  email           String    @unique
-  role            UserRole  @default(STUDENT)
-  nimOrNidn       String?   @unique
-  angkatan        Int?
-  graduationYear  Int?
-  githubUsername  String?
-  linkedinUrl     String?
-  avatarUrl       String?
-  bio             String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  emailVerified  Boolean  @default(false)
+  image          String?
+  role           UserRole @default(STUDENT)
+  nimOrNidn      String?  @unique
+  angkatan       Int?
+  graduationYear Int?
+  githubUsername String?
+  linkedinUrl    String?
+  avatarUrl      String?
+  bio            String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  sessions           Session[]
+  accounts           Account[]
   projectMemberships ProjectMember[]
   voteBatches        VoteBatch[]
-  curatedNominations Nominations[]     @relation("CuratedByUser")
-  ownedBadges        GitBadge[]        @relation("BadgeOwner")
-  badgeAuditLogs     BadgeAuditLog[]   @relation("BadgeAuditActor")
+  curatedNominations Nominations[]   @relation("CuratedByUser")
+  ownedBadges        GitBadge[]      @relation("BadgeOwner")
+  badgeAuditLogs     BadgeAuditLog[] @relation("BadgeAuditActor")
 
   @@index([angkatan])
   @@index([role])
 }
 
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
 model AcademicTerm {
   id             String       @id @default(cuid())
-  academicYear   String       // Contoh: "2024/2025"
+  academicYear   String
   semesterType   SemesterType
-  semesterNumber Int          // 1, 2, dst.
+  semesterNumber Int
   startDate      DateTime
   endDate        DateTime
-  label          String       // Contoh: "Ganjil 2024/2025"
+  label          String
 
   projects        Project[]
   techPeriodStats TechPeriodMetric[]
@@ -210,48 +257,48 @@ model CohortSummary {
   updatedAt            DateTime @updatedAt
 }
 
-
 model Project {
-  id                String            @id @default(cuid())
-  slug              String            @unique
-  title             String
-  tagline           String?
-  description       String
-  academicTermId    String
-  angkatan          Int
-  studyLevel        StudyLevel
-  projectType       ProjectType
-  domain            String?
-  courseName        String?
-  startedAt         DateTime?
-  finishedAt        DateTime?
-  publicationStatus PublicationStatus @default(DRAFT)
-  repoAccess        RepoAccess        @default(PRIVATE)
-  repoUrl           String?
-  repoPlatform      String?
-  repoOrg           String?
-  repoBranch        String?
-  licenseName       String?
-  repoLastCheckedAt DateTime?
-  isRepoArchived    Boolean           @default(false)
-  accessReason      String?
-  liveDemoUrl           String?
-  videoDemoUrl          String?
+  id                     String            @id @default(cuid())
+  slug                   String            @unique
+  title                  String
+  tagline                String?
+  description            String
+  academicTermId         String
+  angkatan               Int
+  studyLevel             StudyLevel
+  projectType            ProjectType
+  domain                 String?
+  courseName             String?
+  startedAt              DateTime?
+  finishedAt             DateTime?
+  publicationStatus      PublicationStatus @default(DRAFT)
+  repoAccess             RepoAccess        @default(PRIVATE)
+  repoUrl                String?
+  repoPlatform           String?
+  repoOrg                String?
+  repoBranch             String?
+  licenseName            String?
+  repoLastCheckedAt      DateTime?
+  isRepoArchived         Boolean           @default(false)
+  accessReason           String?
+  liveDemoUrl            String?
+  videoDemoUrl           String?
   architectureDiagramUrl String?
-  erdDiagramUrl         String?
-  totalVotesCached  Int               @default(0)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-  academicTerm      AcademicTerm      @relation(fields: [academicTermId], references: [id])
-  members           ProjectMember[]
-  media             ProjectMedia[]
-  taxonomies        ProjectTaxonomy[]
-  outgoingLineages  ProjectLineage[]  @relation("SourceProject")
-  incomingLineages  ProjectLineage[]  @relation("TargetProject")
-  voteBatches       VoteBatch[]
-  rankingSnapshots  RankingSnapshot[]
-  nominations       Nominations[]
-  gitBadges         GitBadge[]
+  erdDiagramUrl          String?
+  totalVotesCached       Int               @default(0)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  academicTerm     AcademicTerm      @relation(fields: [academicTermId], references: [id])
+  members          ProjectMember[]
+  media            ProjectMedia[]
+  taxonomies       ProjectTaxonomy[]
+  outgoingLineages ProjectLineage[]  @relation("SourceProject")
+  incomingLineages ProjectLineage[]  @relation("TargetProject")
+  voteBatches      VoteBatch[]
+  rankingSnapshots RankingSnapshot[]
+  nominations      Nominations[]
+  gitBadges        GitBadge[]
 
   @@index([academicTermId])
   @@index([angkatan])
@@ -316,6 +363,7 @@ model Taxonomy {
   children    Taxonomy[]        @relation("TaxonomyHierarchy")
   projects    ProjectTaxonomy[]
   periodStats TechPeriodMetric[]
+
   @@unique([category, name])
   @@index([category])
 }
