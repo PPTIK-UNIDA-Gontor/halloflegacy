@@ -69,7 +69,7 @@ export default function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-t-[3px] border-[#351a1a] bg-black/0 text-white ">
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 xl:px-10">
+      <div className="mx-auto max-w-360 px-5 sm:px-8 xl:px-10">
         <div className="flex h-19 items-center justify-between gap-5 lg:h-23.5 pt-10">
           <Link
             href="/"
@@ -107,7 +107,7 @@ export default function Navbar() {
                     aria-expanded={isOpen}
                     aria-controls={menuId}
                     onClick={() => setActiveGroup(group.label)}
-                    className="flex items-center gap-1.5 px-5 py-4 text-[13px] font-semibold tracking-wide text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-500"
+                    className="flex items-center gap-1.5 px-5 py-4 text-[13px] font-semibold tracking-wide text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-red-500"
                   >
                     {group.label}
                     <ChevronDown
@@ -130,7 +130,7 @@ export default function Navbar() {
                             key={link.href}
                             href={link.href}
                             onClick={closeMenus}
-                            className="flex items-center justify-between px-5 py-3 text-sm text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-red-500"
+                            className="flex items-center justify-between px-5 py-3 text-sm text-neutral-300 transition-colors hover:bg-white/6 hover:text-red-500"
                           >
                             {link.label}
                             <ArrowUpRight
@@ -151,25 +151,25 @@ export default function Navbar() {
             <Link
               href="/hall-of-legacy"
               aria-label="Jelajahi karya"
-              className="inline-flex h-10 w-8 items-center justify-center text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+              className="inline-flex h-10 w-8 items-center justify-center text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500"
             >
               <Search
                 aria-hidden="true"
-                className="h-[21px] w-[21px] stroke-[2.4]"
+                className="h-5.25 w-5.25 stroke-[2.4]"
               />
             </Link>
             <Link
               href="/kolaborasi"
               onClick={closeMenus}
               aria-label="Inisiasi proyek"
-              className="inline-flex h-10 w-8 items-center justify-center text-red-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
+              className="inline-flex h-10 w-8 items-center justify-center text-red-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
             >
-              <Ticket aria-hidden="true" className="h-[22px] w-[22px]" />
+              <Ticket aria-hidden="true" className="h-5.5 w-5.5" />
             </Link>
             <Link
               href="/kolaborasi"
               onClick={closeMenus}
-              className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
+              className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
             >
               INISIASI PROYEK
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -183,7 +183,7 @@ export default function Navbar() {
               aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="inline-flex h-10 w-8 items-center justify-center text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
+              className="inline-flex h-10 w-8 items-center justify-center text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
             >
               {mobileMenuOpen ? (
                 <X aria-hidden="true" className="h-6 w-6" />
@@ -220,7 +220,7 @@ export default function Navbar() {
                       aria-expanded={isOpen}
                       aria-controls={menuId}
                       onClick={() => toggleGroup(group.label)}
-                      className="flex min-h-[70px] w-full items-center justify-between py-4 text-left text-[18px] font-semibold tracking-tight text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
+                      className="flex min-h-17.5 w-full items-center justify-between py-4 text-left text-[18px] font-semibold tracking-tight text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-red-500"
                     >
                       {group.label}
                       {isOpen ? (
