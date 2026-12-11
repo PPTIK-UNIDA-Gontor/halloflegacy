@@ -1,0 +1,86 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export type AdminActor = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+};
+
+export type AdminApiAuthResult =
+  | { ok: true; actor: AdminActor }
+  | { ok: false; response: NextResponse };
+
+export const VALID_USER_ROLES = [
+  UserRole.STUDENT,
+  UserRole.LECTURER,
+  UserRole.MODERATOR,
+  UserRole.ADMIN,
+] as const;
+
+export function parseUserRole(value: unknown): UserRole | null {
+  if (typeof value !== "string") return null;
+  const upper = value.trim().toUpperCase();
+  return VALID_USER_ROLES.includes(upper as UserRole)
+    ? (upper as UserRole)
+    : null;
+}
+
+export async function getServerSessionFromHeaders(requestHeaders?: Headers) {
+  const hdrs = requestHeaders ?? (await headers());
+  return auth.api.getSession({ headers: hdrs });
+}
+
+export async function getAuthoritativeUser(userId: string): Promise<AdminActor | null> {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
+  });
+}
+
+export async function requireAdminApi(
+  request: Request,
+): Promise<AdminApiAuthResult> {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user?.id) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Autentikasi diperlukan. Silakan masuk terlebih dahulu." },
+        { status: 401 },
+      ),
+    };
+  }
+
+  const actor = await getAuthoritativeUser(session.user.id);
+  if (!actor) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Akun sesi tidak ditemukan." },
+        { status: 401 },
+      ),
+    };
+  }
+
+  if (actor.role !== UserRole.ADMIN) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Akses ditolak. Hanya Admin yang memiliki izin ini." },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return { ok: true, actor };
+}
