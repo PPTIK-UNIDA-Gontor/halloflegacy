@@ -1,9 +1,8 @@
-// src/lib/auth.ts
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 
 function normalizeOptionalString(value: unknown): string | null | undefined {
   if (typeof value !== "string") return undefined;

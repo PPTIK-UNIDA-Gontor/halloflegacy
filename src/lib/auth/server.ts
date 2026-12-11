@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth/config";
+import { prisma } from "@/lib/database/prisma";
 
 export type AdminActor = {
   id: string;

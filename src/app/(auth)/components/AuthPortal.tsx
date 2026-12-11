@@ -13,7 +13,7 @@ import {
   LogOut,
   ShieldCheck,
 } from "lucide-react";
-import { authClient, signOut, useSession } from "@/lib/auth-client";
+import { authClient, signOut, useSession } from "@/lib/auth/client";
 
 type AuthMode = "login" | "register";
 

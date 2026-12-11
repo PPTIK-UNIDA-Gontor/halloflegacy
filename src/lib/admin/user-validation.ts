@@ -1,5 +1,5 @@
 import type { UserRole } from "@prisma/client";
-import { parseUserRole } from "@/lib/auth-server";
+import { parseUserRole } from "@/lib/auth/server";
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
