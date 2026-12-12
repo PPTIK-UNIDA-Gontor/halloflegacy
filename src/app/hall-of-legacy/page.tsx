@@ -1,11 +1,29 @@
+import { Suspense } from "react";
 import type { Metadata } from 'next';
+import ProjectGallery from "./ProjectGallery";
+import { getPublicProjects } from "@/lib/public-projects/service";
 
 export const metadata: Metadata = {
-  title: 'Karya Unggulan',
+  title: "Hall of Legacy",
   description:
-    'Lihat karya unggulan dan proyek teknologi yang menjadi bagian dari Hall of Legacy.',
+    "Jelajahi seluruh proyek mahasiswa yang telah diverifikasi dan diterbitkan di Hall of Legacy.",
 };
 
+async function PublishedProjects() {
+  const data = await getPublicProjects();
+  return <ProjectGallery data={data} />;
+}
+
 export default function HallOfLegacyPage() {
-  return <div>Hall of Legacy</div>;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
+          MEMUAT ARSIP KARYA...
+        </div>
+      }
+    >
+      <PublishedProjects />
+    </Suspense>
+  );
 }

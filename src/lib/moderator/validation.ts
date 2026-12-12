@@ -4,7 +4,10 @@ import {
   type ProjectSubmissionInput,
 } from "@/lib/projects/validation";
 
-export type ProjectMetadataInput = Omit<ProjectSubmissionInput, "repoAccess">;
+export type ProjectMetadataInput = Omit<
+  ProjectSubmissionInput,
+  "repoAccess" | "collaboratorIds"
+>;
 
 export type ProjectMetadataValidation =
   | { ok: true; data: ProjectMetadataInput }

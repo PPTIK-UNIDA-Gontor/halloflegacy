@@ -10,9 +10,11 @@ import {
   Send,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import {
   getStudentProjects,
   resubmitStudentProject,
+  type ProjectCollaborator,
   type StudentProject,
   type StudentProjectsResponse,
 } from "@/lib/projects/client";
@@ -67,6 +69,11 @@ function ProjectEditForm({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>(() =>
+    project.members.flatMap(({ id, name, memberRole }) =>
+      memberRole === "CONTRIBUTOR" && id ? [{ id, name }] : [],
+    ),
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,6 +102,7 @@ function ProjectEditForm({
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
+      collaboratorIds: collaborators.map((collaborator) => collaborator.id),
     };
 
     setSubmitting(true);
@@ -286,6 +294,15 @@ function ProjectEditForm({
           />
         </label>
       </div>
+      <div className="border-t border-white/10 pt-5">
+        <h4 className="mb-4 text-[10px] tracking-[0.12em] text-[#d8d4c2]">
+          TIM KOLABORATOR
+        </h4>
+        <ProjectCollaboratorPicker
+          onChange={setCollaborators}
+          value={collaborators}
+        />
+      </div>
       {errorMessage && (
         <p
           className="border border-red-400/30 bg-red-400/8 p-3 text-sm normal-case text-red-200"
@@ -473,6 +490,14 @@ export default function StudentProjectsConsole() {
                         {project.tagline}
                       </p>
                     )}
+                    <div className="mt-4">
+                      <p className="text-[9px] tracking-[0.12em] text-[#77756d]">
+                        TIM PROYEK
+                      </p>
+                      <p className="mt-1 text-xs normal-case text-[#b8b5a8]">
+                        {project.members.map((member) => member.name).join(", ")}
+                      </p>
+                    </div>
                   </div>
                   <div className="text-[10px] tracking-[0.1em] text-[#8c8a7f] sm:text-right">
                     <p>DIAJUKAN {formatDate(project.createdAt)}</p>
@@ -483,6 +508,13 @@ export default function StudentProjectsConsole() {
                 <p className="mt-5 text-sm normal-case leading-6 text-[#b8b5a8]">
                   {STATUS_DESCRIPTIONS[project.publicationStatus]}
                 </p>
+                {!project.isCreator && (
+                  <p className="mt-3 border-l-2 border-sky-300/40 bg-sky-300/5 px-4 py-3 text-xs normal-case leading-5 text-sky-100">
+                    Anda terdaftar sebagai collaborator dan dapat memantau
+                    status proyek. Perubahan data dan pengiriman revisi hanya
+                    dapat dilakukan oleh penginisiasi.
+                  </p>
+                )}
 
                 {project.reviewNote && (
                   <div className="mt-5 border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3">
@@ -500,7 +532,8 @@ export default function StudentProjectsConsole() {
 
                 <ProjectActivityTimeline activities={project.activities} />
 
-                {project.publicationStatus === "REVISION_REQUESTED" &&
+                {project.isCreator &&
+                  project.publicationStatus === "REVISION_REQUESTED" &&
                   editingProjectId !== project.id && (
                     <button
                       className="mt-6 inline-flex min-h-11 items-center gap-2 bg-[#ee6436] px-5 text-[10px] font-semibold tracking-[0.12em] text-[#141414] hover:bg-[#ff8055]"
@@ -512,7 +545,7 @@ export default function StudentProjectsConsole() {
                     </button>
                   )}
 
-                {editingProjectId === project.id && (
+                {project.isCreator && editingProjectId === project.id && (
                   <ProjectEditForm
                     academicTerms={data.academicTerms}
                     onCancel={() => setEditingProjectId(null)}

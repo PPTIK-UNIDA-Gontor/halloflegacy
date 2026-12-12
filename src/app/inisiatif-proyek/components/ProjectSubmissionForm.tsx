@@ -9,9 +9,11 @@ import {
   LoaderCircle,
   Send,
 } from "lucide-react";
+import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import {
   getProjectSubmissionOptions,
   postProjectSubmission,
+  type ProjectCollaborator,
   type ProjectSubmissionOptions,
   type ProjectSubmissionPayload,
   type ProjectSubmissionResult,
@@ -91,6 +93,7 @@ export default function ProjectSubmissionForm({
     useState<ProjectSubmissionPayload["studyLevel"]>("ROOKIE");
   const [repoAccess, setRepoAccess] =
     useState<ProjectSubmissionPayload["repoAccess"]>("PRIVATE");
+  const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,6 +146,7 @@ export default function ProjectSubmissionForm({
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
+      collaboratorIds: collaborators.map((collaborator) => collaborator.id),
     };
 
     setSubmitting(true);
@@ -153,6 +157,7 @@ export default function ProjectSubmissionForm({
       setProjectType("COURSEWORK");
       setStudyLevel("ROOKIE");
       setRepoAccess("PRIVATE");
+      setCollaborators([]);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -444,6 +449,18 @@ export default function ProjectSubmissionForm({
                 />
               </FormField>
             </div>
+          </FormSection>
+
+          <FormSection number="03" title="Tim Kolaborator">
+            <p className="mb-5 max-w-2xl text-sm normal-case leading-6 text-[#8c8a7f]">
+              Tambahkan mahasiswa yang terlibat dengan email akun terdaftar.
+              Anggota tim dapat melihat status proyek, sementara revisi tetap
+              dikirim oleh penginisiasi.
+            </p>
+            <ProjectCollaboratorPicker
+              onChange={setCollaborators}
+              value={collaborators}
+            />
           </FormSection>
 
           <div className="flex flex-col justify-between gap-5 border-t border-[#f2eeda]/12 pt-7 sm:flex-row sm:items-center">
