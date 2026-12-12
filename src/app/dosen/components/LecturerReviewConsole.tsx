@@ -1,0 +1,571 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Archive,
+  Check,
+  ExternalLink,
+  LoaderCircle,
+  RefreshCw,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  getLecturerProjects,
+  submitLecturerReview,
+  type LecturerProject,
+  type LecturerProjectsResponse,
+  type LecturerReviewPayload,
+} from "@/lib/lecturer/client";
+
+const REPO_ACCESS_OPTIONS = [
+  { value: "OPEN_SOURCE", label: "Open source" },
+  { value: "SOURCE_AVAILABLE", label: "Source available" },
+  { value: "PRIVATE", label: "Private" },
+  { value: "INTERNAL_RESTRICTED", label: "Internal / restricted" },
+  { value: "UNAVAILABLE", label: "Unavailable" },
+] satisfies Array<{
+  value: LecturerReviewPayload["repoAccess"];
+  label: string;
+}>;
+
+const PROJECT_TYPE_LABELS: Record<LecturerProject["projectType"], string> = {
+  SKRIPSI_TA: "Skripsi / Tugas Akhir",
+  KP: "Kerja Praktik",
+  COURSEWORK: "Proyek Mata Kuliah",
+  COMPETITION: "Kompetisi",
+  RESEARCH: "Riset",
+  SIDE_PROJECT: "Side Project",
+  OPEN_SOURCE: "Open Source",
+};
+
+const STATUS_LABELS: Record<LecturerProject["publicationStatus"], string> = {
+  DRAFT: "Draft",
+  PENDING_REVIEW: "Menunggu verifikasi",
+  PUBLISHED: "Terbit",
+  ARCHIVED: "Diarsipkan",
+  UNAVAILABLE: "Tidak tersedia",
+};
+
+type StatusFilter = "ALL" | LecturerProject["publicationStatus"];
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex min-h-28 flex-col justify-between border border-[#f2eeda]/12 bg-[#1a1a1a] p-5">
+      <p className="text-[10px] tracking-[0.13em] text-[#aaa79b]">{label}</p>
+      <p className="font-[SCHABO,sans-serif] text-4xl text-[#f2eeda]">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function ProjectReviewCard({
+  project,
+  onReviewed,
+}: {
+  project: LecturerProject;
+  onReviewed: () => Promise<void>;
+}) {
+  const [repoAccess, setRepoAccess] =
+    useState<LecturerReviewPayload["repoAccess"]>(project.repoAccess);
+  const [accessReason, setAccessReason] = useState(project.accessReason ?? "");
+  const [isRepoArchived, setIsRepoArchived] = useState(
+    project.isRepoArchived,
+  );
+  const [savingStatus, setSavingStatus] =
+    useState<LecturerReviewPayload["publicationStatus"] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function handleReview(
+    publicationStatus: LecturerReviewPayload["publicationStatus"],
+  ) {
+    setSavingStatus(publicationStatus);
+    setErrorMessage(null);
+    try {
+      await submitLecturerReview(project.id, {
+        publicationStatus,
+        repoAccess,
+        accessReason: accessReason.trim() || null,
+        isRepoArchived,
+      });
+      await onReviewed();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan keputusan verifikasi.",
+      );
+    } finally {
+      setSavingStatus(null);
+    }
+  }
+
+  const creator = project.members.find(
+    (member) => member.memberRole === "CREATOR",
+  )?.user;
+
+  return (
+    <article className="border border-[#f2eeda]/12 bg-[#1a1a1a]">
+      <div className="flex flex-col justify-between gap-5 border-b border-white/10 p-5 sm:flex-row sm:items-start sm:p-7">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.12em]">
+            <span className="border border-amber-300/30 bg-amber-300/8 px-2.5 py-1 text-amber-200">
+              {project.publicationStatus === "PENDING_REVIEW"
+                ? "MENUNGGU VERIFIKASI"
+                : project.publicationStatus.replaceAll("_", " ")}
+            </span>
+            <span className="text-[#aaa79b]">{project.academicTerm.label}</span>
+          </div>
+          <h2 className="mt-4 font-[SCHABO,sans-serif] text-3xl uppercase sm:text-4xl">
+            {project.title}
+          </h2>
+          {project.tagline && (
+            <p className="mt-2 text-sm normal-case text-[#c8c4b5]">
+              {project.tagline}
+            </p>
+          )}
+        </div>
+        <div className="text-left text-[10px] tracking-[0.1em] text-[#8c8a7f] sm:text-right">
+          <p>{PROJECT_TYPE_LABELS[project.projectType]}</p>
+          <p className="mt-2">ANGKATAN {project.angkatan}</p>
+          <p className="mt-2">DITERIMA {formatDate(project.createdAt)}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-7 p-5 sm:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
+        <div>
+          <h3 className="text-[10px] tracking-[0.14em] text-[#ee6436]">
+            RINGKASAN KARYA
+          </h3>
+          <p className="mt-3 whitespace-pre-wrap text-sm normal-case leading-6 text-[#c8c4b5]">
+            {project.description}
+          </p>
+          <dl className="mt-5 grid gap-3 text-xs normal-case sm:grid-cols-2">
+            <div>
+              <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
+                Jenjang
+              </dt>
+              <dd className="mt-1 text-[#d8d4c2]">{project.studyLevel}</dd>
+            </div>
+            <div>
+              <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
+                Domain
+              </dt>
+              <dd className="mt-1 text-[#d8d4c2]">{project.domain ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
+                Mata kuliah / konteks
+              </dt>
+              <dd className="mt-1 text-[#d8d4c2]">
+                {project.courseName ?? "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
+                Pengaju
+              </dt>
+              <dd className="mt-1 text-[#d8d4c2]">
+                {creator ? (
+                  <a
+                    className="hover:text-[#ee6436]"
+                    href={`mailto:${creator.email}`}
+                  >
+                    {creator.name}
+                  </a>
+                ) : (
+                  "Tidak tersedia"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
+                Dosen pembimbing
+              </dt>
+              <dd className="mt-1 text-[#d8d4c2]">
+                {project.supervisorName ??
+                  (project.members
+                    .filter((member) => member.memberRole === "SUPERVISOR")
+                    .map((member) => member.user.name)
+                    .join(", ") ||
+                    "Belum dicantumkan")}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-6 border-t border-white/8 pt-5">
+            <h3 className="text-[10px] tracking-[0.14em] text-[#ee6436]">
+              AKSES & DEMO
+            </h3>
+            <p className="mt-3 text-xs normal-case text-[#c8c4b5]">
+              Akses source: {project.repoAccess.replaceAll("_", " ")}
+              {project.licenseName ? ` · Lisensi ${project.licenseName}` : ""}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs normal-case">
+              {project.repoUrl && (
+                <a
+                  className="inline-flex items-center gap-1.5 text-[#e2a66f] hover:text-[#ffc492]"
+                  href={project.repoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Repositori
+                  <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                </a>
+              )}
+              {project.liveDemoUrl && (
+                <a
+                  className="inline-flex items-center gap-1.5 text-[#e2a66f] hover:text-[#ffc492]"
+                  href={project.liveDemoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Live demo
+                  <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                </a>
+              )}
+              {project.videoDemoUrl && (
+                <a
+                  className="inline-flex items-center gap-1.5 text-[#e2a66f] hover:text-[#ffc492]"
+                  href={project.videoDemoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Video demo
+                  <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                </a>
+              )}
+              {!project.repoUrl &&
+                !project.liveDemoUrl &&
+                !project.videoDemoUrl && (
+                  <span className="text-[#77756d]">Belum ada tautan karya.</span>
+                )}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5 border-t border-white/10 pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
+          <div>
+            <h3 className="text-[10px] tracking-[0.14em] text-[#ee6436]">
+              VALIDASI REPOSITORI
+            </h3>
+            <label className="mt-3 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+              STATUS AKSES
+              <select
+                className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
+                onChange={(event) =>
+                  setRepoAccess(
+                    event.target
+                      .value as LecturerReviewPayload["repoAccess"],
+                  )
+                }
+                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                value={repoAccess}
+              >
+                {REPO_ACCESS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mt-4 flex items-center gap-2.5 text-xs normal-case text-[#c8c4b5]">
+              <input
+                checked={isRepoArchived}
+                className="h-4 w-4 accent-[#ee6436]"
+                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                onChange={(event) =>
+                  setIsRepoArchived(event.currentTarget.checked)
+                }
+                type="checkbox"
+              />
+              Repositori sudah diarsipkan
+            </label>
+            <label className="mt-4 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+              ALASAN PEMBATASAN AKSES (OPSIONAL)
+              <textarea
+                className="mt-2 min-h-20 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
+                maxLength={500}
+                onChange={(event) => setAccessReason(event.target.value)}
+                placeholder="Alasan akses source code dibatasi"
+                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                value={accessReason}
+              />
+            </label>
+          </div>
+
+          {errorMessage && (
+            <p
+              className="border border-red-400/30 bg-red-400/8 p-3 text-xs normal-case text-red-200"
+              role="alert"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          {project.publicationStatus === "PENDING_REVIEW" ? (
+            <div className="flex flex-wrap gap-2 border-t border-white/8 pt-5">
+            <button
+              className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-[0.1em] text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
+              disabled={savingStatus !== null}
+              onClick={() => void handleReview("PUBLISHED")}
+              type="button"
+            >
+              {savingStatus === "PUBLISHED" ? (
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              TERBITKAN
+            </button>
+            <button
+              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-[0.1em] text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+              disabled={savingStatus !== null}
+              onClick={() => void handleReview("ARCHIVED")}
+              type="button"
+            >
+              <Archive aria-hidden="true" className="h-3.5 w-3.5" />
+              ARSIPKAN
+            </button>
+            <button
+              className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-[0.1em] text-red-200 hover:bg-red-400/8 disabled:opacity-50"
+              disabled={savingStatus !== null}
+              onClick={() => void handleReview("UNAVAILABLE")}
+              type="button"
+            >
+              <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
+              TIDAK TERSEDIA
+            </button>
+            </div>
+          ) : (
+            <p className="border-t border-white/8 pt-5 text-xs normal-case text-[#8c8a7f]">
+              Keputusan verifikasi: {STATUS_LABELS[project.publicationStatus]}.
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function LecturerReviewConsole() {
+  const [data, setData] = useState<LecturerProjectsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+
+  useEffect(() => {
+    let cancelled = false;
+    void getLecturerProjects()
+      .then((response) => {
+        if (!cancelled) {
+          setData(response);
+          setErrorMessage(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat daftar proyek.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function refreshProjects() {
+    setRefreshing(true);
+    setErrorMessage(null);
+    try {
+      setData(await getLecturerProjects());
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Gagal memuat daftar proyek.",
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function handleReviewed() {
+    setSuccessMessage("Keputusan verifikasi tersimpan.");
+    await refreshProjects();
+  }
+
+  const visibleProjects = useMemo(
+    () =>
+      (data?.projects ?? []).filter(
+        (project) =>
+          statusFilter === "ALL" ||
+          project.publicationStatus === statusFilter,
+      ),
+    [data?.projects, statusFilter],
+  );
+
+  const filters: Array<{ value: StatusFilter; label: string }> = [
+    { value: "ALL", label: "SEMUA" },
+    { value: "DRAFT", label: "DRAFT" },
+    { value: "PENDING_REVIEW", label: "MENUNGGU VERIFIKASI" },
+    { value: "PUBLISHED", label: "TERBIT" },
+    { value: "ARCHIVED", label: "DIARSIPKAN" },
+    { value: "UNAVAILABLE", label: "TIDAK TERSEDIA" },
+  ];
+
+  return (
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#141414] px-4 pb-20 pt-28 text-[#f2eeda] sm:px-8 sm:pt-36">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(242,238,218,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.045)_1px,transparent_1px)] [background-position:center] [background-size:60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+      />
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-9 border-b border-[#f2eeda]/15 pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.17em] text-sky-200">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+              HALL OF LEGACY // LECTURER VERIFICATION
+            </p>
+            <button
+              className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-[0.1em] hover:border-sky-300 disabled:opacity-50"
+              disabled={refreshing || loading}
+              onClick={() => void refreshProjects()}
+              type="button"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+              />
+              MUAT ULANG
+            </button>
+          </div>
+          <h1 className="mt-5 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7vw,6.5rem)] uppercase leading-[0.9]">
+            Panel Dosen
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
+            Semua dosen dapat memverifikasi seluruh proyek yang diajukan,
+            memeriksa akses repositori, dan memutuskan status publikasinya.
+          </p>
+        </header>
+
+        {errorMessage && (
+          <div
+            className="mb-6 border border-red-400/30 bg-red-400/8 p-4 text-sm normal-case text-red-200"
+            role="alert"
+          >
+            {errorMessage}
+          </div>
+        )}
+        {successMessage && (
+          <div
+            className="mb-6 border border-emerald-400/30 bg-emerald-400/8 p-4 text-sm normal-case text-emerald-200"
+            role="status"
+          >
+            {successMessage}
+          </div>
+        )}
+
+        {data && (
+          <section
+            aria-label="Ringkasan status proyek"
+            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+          >
+            <StatCard label="SELURUH PROYEK" value={data.stats.total} />
+            <StatCard label="MENUNGGU VERIFIKASI" value={data.stats.pendingReview} />
+            <StatCard label="SUDAH TERBIT" value={data.stats.published} />
+            <StatCard label="DIARSIPKAN" value={data.stats.archived} />
+            <StatCard label="TIDAK TERSEDIA" value={data.stats.unavailable} />
+          </section>
+        )}
+
+        <section>
+          <div className="mb-5 flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+            <div>
+            <h2 className="font-[SCHABO,sans-serif] text-3xl uppercase">
+              Semua Proyek
+            </h2>
+            <p className="mt-2 text-xs normal-case text-[#8c8a7f]">
+              Daftar mencakup seluruh pengajuan dari semua mahasiswa dan dosen
+              pembimbing.
+            </p>
+            {data && (
+              <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
+                MENAMPILKAN {visibleProjects.length} DARI {data.projects.length} PROYEK
+              </span>
+            )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {filters.map((filter) => (
+                <button
+                  className={`border px-3 py-2 text-[9px] tracking-[0.1em] transition-colors ${
+                    statusFilter === filter.value
+                      ? "border-sky-300/50 bg-sky-300/10 text-sky-100"
+                      : "border-white/10 text-[#8c8a7f] hover:border-white/25 hover:text-white"
+                  }`}
+                  key={filter.value}
+                  onClick={() => setStatusFilter(filter.value)}
+                  type="button"
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex min-h-48 items-center justify-center border border-white/10 bg-[#1a1a1a] text-xs tracking-[0.12em] text-[#aaa79b]">
+              <LoaderCircle
+                aria-hidden="true"
+                className="mr-3 h-4 w-4 animate-spin"
+              />
+              MEMUAT DAFTAR PROYEK...
+            </div>
+          ) : visibleProjects.length ? (
+            <div className="space-y-5">
+              {visibleProjects.map((project) => (
+                <ProjectReviewCard
+                  key={project.id}
+                  onReviewed={handleReviewed}
+                  project={project}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="border border-dashed border-white/15 bg-[#1a1a1a] p-10 text-center">
+              <p className="text-xs tracking-[0.14em] text-[#aaa79b]">
+                BELUM ADA PROYEK DI FILTER INI
+              </p>
+              <p className="mt-3 text-sm normal-case text-[#77756d]">
+                {statusFilter === "ALL"
+                  ? "Belum ada proyek yang diinisiasi."
+                  : "Tidak ada proyek dengan status tersebut."}
+              </p>
+              <Link
+                className="mt-5 inline-block text-xs tracking-[0.1em] text-sky-200 hover:text-white"
+                href="/hall-of-legacy"
+              >
+                LIHAT HALL OF LEGACY
+              </Link>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
