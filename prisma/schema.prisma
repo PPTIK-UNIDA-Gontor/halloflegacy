@@ -183,14 +183,15 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  sessions           Session[]
-  accounts           Account[]
-  projectMemberships ProjectMember[]
-  projectActivities  ProjectActivity[] @relation("ProjectActivityActor")
-  voteBatches        VoteBatch[]
-  curatedNominations Nominations[]   @relation("CuratedByUser")
-  ownedBadges        GitBadge[]      @relation("BadgeOwner")
-  badgeAuditLogs     BadgeAuditLog[] @relation("BadgeAuditActor")
+  sessions             Session[]
+  accounts             Account[]
+  projectMemberships   ProjectMember[]
+  projectActivities    ProjectActivity[]     @relation("ProjectActivityActor")
+  projectNotifications ProjectNotification[]
+  voteBatches          VoteBatch[]
+  curatedNominations   Nominations[]         @relation("CuratedByUser")
+  ownedBadges          GitBadge[]            @relation("BadgeOwner")
+  badgeAuditLogs       BadgeAuditLog[]       @relation("BadgeAuditActor")
 
   @@index([angkatan])
   @@index([role])
@@ -337,11 +338,26 @@ model ProjectActivity {
   changedFields String[]            @default([])
   createdAt     DateTime            @default(now())
 
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  actor      User?   @relation("ProjectActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  project       Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor         User?                 @relation("ProjectActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  notifications ProjectNotification[]
 
   @@index([projectId, createdAt])
   @@index([actorUserId])
+}
+
+model ProjectNotification {
+  id                String    @id @default(cuid())
+  userId            String
+  projectActivityId String
+  readAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectActivity ProjectActivity @relation(fields: [projectActivityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectActivityId])
+  @@index([userId, readAt, createdAt])
 }
 
 model ProjectMember {
@@ -395,8 +411,8 @@ model Taxonomy {
   iconKey  String?
   parentId String?
 
-  parent      Taxonomy?         @relation("TaxonomyHierarchy", fields: [parentId], references: [id])
-  children    Taxonomy[]        @relation("TaxonomyHierarchy")
+  parent      Taxonomy?          @relation("TaxonomyHierarchy", fields: [parentId], references: [id])
+  children    Taxonomy[]         @relation("TaxonomyHierarchy")
   projects    ProjectTaxonomy[]
   periodStats TechPeriodMetric[]
 
