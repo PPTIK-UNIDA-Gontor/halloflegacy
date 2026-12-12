@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         project: result.project,
-        message: "Proyek berhasil diajukan dan menunggu kurasi.",
+        message: "Proyek berhasil diajukan dan menunggu verifikasi dosen.",
       },
       { status: 201 },
     );

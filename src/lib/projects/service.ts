@@ -1,7 +1,11 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { PublicationStatus, UserRole } from "@prisma/client";
+import {
+  ProjectMemberRole,
+  PublicationStatus,
+  UserRole,
+} from "@prisma/client";
 import { auth } from "@/lib/auth/config";
 import { prisma } from "@/lib/database/prisma";
 import type { ProjectSubmissionInput } from "./validation";
@@ -81,6 +85,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       projectType: input.projectType,
       domain: input.domain,
       courseName: input.courseName,
+      supervisorName: input.supervisorName,
       repoAccess: input.repoAccess,
       repoUrl: input.repoUrl,
       licenseName: input.licenseName,
@@ -88,11 +93,13 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       videoDemoUrl: input.videoDemoUrl,
       publicationStatus: PublicationStatus.PENDING_REVIEW,
       members: {
-        create: {
-          userId: creator.id,
-          memberRole: "CREATOR",
-          displayOrder: 0,
-        },
+        create: [
+          {
+            userId: creator.id,
+            memberRole: ProjectMemberRole.CREATOR,
+            displayOrder: 0,
+          },
+        ],
       },
     },
     select: {

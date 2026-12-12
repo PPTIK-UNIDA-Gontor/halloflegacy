@@ -136,7 +136,11 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         ? redirectTo
         : signedInUser?.role === "ADMIN"
           ? "/admin"
-          : "/";
+          : signedInUser?.role === "MODERATOR"
+            ? "/moderator"
+            : signedInUser?.role === "LECTURER"
+              ? "/dosen"
+              : "/";
 
       setSuccessMessage("Berhasil masuk. Mengarahkan...");
       router.push(destination);

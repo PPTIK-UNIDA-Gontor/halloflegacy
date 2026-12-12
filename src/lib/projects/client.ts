@@ -32,6 +32,7 @@ export type ProjectSubmissionPayload = {
   repoAccess: RepoAccess;
   repoUrl?: string;
   licenseName?: string;
+  supervisorName?: string;
   liveDemoUrl?: string;
   videoDemoUrl?: string;
 };

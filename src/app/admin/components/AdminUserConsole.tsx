@@ -310,7 +310,7 @@ export default function AdminUserConsole({
                   Manajemen User
                 </h1>
                 <p className="max-w-2xl text-[clamp(0.98rem,1.1vw,1.2rem)] leading-[1.3] normal-case text-[#d8d4c2] font-[Host_Grotesk,sans-serif]">
-                  Buat akun dosen pembimbing, moderator kurasi, mahasiswa,
+                  Buat akun dosen pembimbing, moderator, mahasiswa,
                   maupun admin tambahan. Kelola peran akses, metadata akademik,
                   dan reset kata sandi dari satu ruang kendali.
                 </p>

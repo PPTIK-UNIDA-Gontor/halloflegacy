@@ -16,7 +16,7 @@ type UserFormModalProps = {
 const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: UserRole.STUDENT, label: "STUDENT — Mahasiswa / Alumni" },
   { value: UserRole.LECTURER, label: "LECTURER — Dosen Pembimbing" },
-  { value: UserRole.MODERATOR, label: "MODERATOR — Kurator Lab" },
+  { value: UserRole.MODERATOR, label: "MODERATOR — Koreksi Metadata" },
   { value: UserRole.ADMIN, label: "ADMIN — Administrator Prodi" },
 ];
 

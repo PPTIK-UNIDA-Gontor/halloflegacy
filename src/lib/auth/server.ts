@@ -50,12 +50,27 @@ export async function getAuthoritativeUser(userId: string): Promise<AdminActor |
 export async function requireAdminApi(
   request: Request,
 ): Promise<AdminApiAuthResult> {
+  return requireRoleApi(request, [UserRole.ADMIN], {
+    unauthenticatedMessage:
+      "Autentikasi diperlukan. Silakan masuk terlebih dahulu.",
+    forbiddenMessage: "Akses ditolak. Hanya Admin yang memiliki izin ini.",
+  });
+}
+
+export async function requireRoleApi(
+  request: Request,
+  allowedRoles: readonly UserRole[],
+  messages: {
+    unauthenticatedMessage: string;
+    forbiddenMessage: string;
+  },
+): Promise<AdminApiAuthResult> {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user?.id) {
     return {
       ok: false,
       response: NextResponse.json(
-        { message: "Autentikasi diperlukan. Silakan masuk terlebih dahulu." },
+        { message: messages.unauthenticatedMessage },
         { status: 401 },
       ),
     };
@@ -65,18 +80,17 @@ export async function requireAdminApi(
   if (!actor) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Akun sesi tidak ditemukan." },
-        { status: 401 },
-      ),
+      response: NextResponse.json({ message: "Akun sesi tidak ditemukan." }, {
+        status: 401,
+      }),
     };
   }
 
-  if (actor.role !== UserRole.ADMIN) {
+  if (!allowedRoles.includes(actor.role)) {
     return {
       ok: false,
       response: NextResponse.json(
-        { message: "Akses ditolak. Hanya Admin yang memiliki izin ini." },
+        { message: messages.forbiddenMessage },
         { status: 403 },
       ),
     };

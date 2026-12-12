@@ -40,4 +40,28 @@ describe("validateProjectSubmission", () => {
       message: "URL repositori harus berupa URL HTTP atau HTTPS.",
     });
   });
+
+  it("trims a manually entered supervisor name", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      supervisorName: "  Dr. Dosen  ",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { supervisorName: "Dr. Dosen" },
+    });
+  });
+
+  it("rejects a supervisor name longer than 160 characters", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      supervisorName: "D".repeat(161),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Nama dosen pembimbing maksimal 160 karakter.",
+    });
+  });
 });
