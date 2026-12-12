@@ -2,9 +2,15 @@ import "server-only";
 
 import {
   ProjectMemberRole,
+  ProjectActivityType,
   PublicationStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
+import {
+  projectActivityListSelection,
+  recordProjectActivity,
+  type ProjectActivityActor,
+} from "@/lib/projects/activity";
 import type { LecturerReviewInput } from "./validation";
 
 export async function getLecturerProjects() {
@@ -51,6 +57,7 @@ export async function getLecturerProjects() {
           user: { select: { id: true, name: true, email: true } },
         },
       },
+      activities: projectActivityListSelection,
     },
   });
 
@@ -79,8 +86,21 @@ export async function getLecturerProjects() {
 export async function reviewProject(
   projectId: string,
   input: LecturerReviewInput,
+  actor: ProjectActivityActor,
 ) {
   return prisma.$transaction(async (tx) => {
+    const previousReviewValues = await tx.project.findFirst({
+      where: {
+        id: projectId,
+        publicationStatus: PublicationStatus.PENDING_REVIEW,
+      },
+      select: {
+        repoAccess: true,
+        accessReason: true,
+        isRepoArchived: true,
+      },
+    });
+
     const updated = await tx.project.updateMany({
       where: {
         id: projectId,
@@ -107,6 +127,36 @@ export async function reviewProject(
         reason: exists ? ("already-reviewed" as const) : ("not-found" as const),
       };
     }
+
+    const activityTypeByStatus = {
+      REVISION_REQUESTED: ProjectActivityType.REVISION_REQUESTED,
+      PUBLISHED: ProjectActivityType.PUBLISHED,
+      ARCHIVED: ProjectActivityType.ARCHIVED,
+      UNAVAILABLE: ProjectActivityType.MARKED_UNAVAILABLE,
+    } satisfies Record<LecturerReviewInput["publicationStatus"], ProjectActivityType>;
+    const changedFields = previousReviewValues
+      ? [
+          ...(previousReviewValues.repoAccess !== input.repoAccess
+            ? ["repoAccess"]
+            : []),
+          ...(previousReviewValues.accessReason !== input.accessReason
+            ? ["accessReason"]
+            : []),
+          ...(previousReviewValues.isRepoArchived !== input.isRepoArchived
+            ? ["isRepoArchived"]
+            : []),
+        ]
+      : [];
+
+    await recordProjectActivity(tx, {
+      projectId,
+      actor,
+      activityType: activityTypeByStatus[input.publicationStatus],
+      fromStatus: PublicationStatus.PENDING_REVIEW,
+      toStatus: input.publicationStatus,
+      note: input.reviewNote,
+      changedFields,
+    });
 
     return { ok: true as const };
   });

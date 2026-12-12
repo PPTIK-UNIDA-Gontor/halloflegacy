@@ -1,8 +1,10 @@
 import type {
+  ProjectActivityType,
   PublicationStatus,
   ProjectType,
   RepoAccess,
   StudyLevel,
+  UserRole,
 } from "@prisma/client";
 
 export type ProjectSubmissionTerm = {
@@ -49,6 +51,18 @@ export type ProjectSubmissionResult = {
   message?: string;
 };
 
+export type ProjectActivityRecord = {
+  id: string;
+  actorName: string;
+  actorRole: UserRole;
+  activityType: ProjectActivityType;
+  fromStatus: PublicationStatus | null;
+  toStatus: PublicationStatus | null;
+  note: string | null;
+  changedFields: string[];
+  createdAt: string;
+};
+
 export type StudentProject = {
   id: string;
   slug: string;
@@ -73,6 +87,7 @@ export type StudentProject = {
   createdAt: string;
   updatedAt: string;
   academicTerm: { label: string };
+  activities: ProjectActivityRecord[];
 };
 
 export type StudentProjectsResponse = {

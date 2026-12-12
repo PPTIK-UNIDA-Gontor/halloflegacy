@@ -6,6 +6,7 @@ import type {
   StudyLevel,
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
+import type { ProjectActivityRecord } from "@/lib/projects/client";
 
 export type LecturerProject = {
   id: string;
@@ -36,6 +37,7 @@ export type LecturerProject = {
     memberRole: ProjectMemberRole;
     user: { id: string; name: string; email: string };
   }>;
+  activities: ProjectActivityRecord[];
 };
 
 export type LecturerProjectsResponse = {

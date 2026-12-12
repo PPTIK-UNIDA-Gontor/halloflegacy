@@ -8,6 +8,11 @@ import {
 } from "@prisma/client";
 import { auth } from "@/lib/auth/config";
 import { prisma } from "@/lib/database/prisma";
+import {
+  projectActivityListSelection,
+  recordProjectActivity,
+  type ProjectActivityActor,
+} from "./activity";
 import type { ProjectSubmissionInput } from "./validation";
 
 export async function getProjectSubmissionOptions() {
@@ -51,7 +56,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
 
   const creator = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, role: true },
+    select: { id: true, name: true, role: true },
   });
   if (!creator || creator.role !== UserRole.STUDENT) {
     return {
@@ -100,6 +105,15 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
             displayOrder: 0,
           },
         ],
+      },
+      activities: {
+        create: {
+          actorUserId: creator.id,
+          actorName: creator.name,
+          actorRole: creator.role,
+          activityType: "SUBMITTED",
+          toStatus: PublicationStatus.PENDING_REVIEW,
+        },
       },
     },
     select: {
@@ -150,6 +164,7 @@ export async function getStudentProjects(studentId: string) {
         createdAt: true,
         updatedAt: true,
         academicTerm: { select: { label: true } },
+        activities: projectActivityListSelection,
       },
     }),
     getProjectSubmissionOptions(),
@@ -159,7 +174,7 @@ export async function getStudentProjects(studentId: string) {
 }
 
 export async function resubmitStudentProject(
-  studentId: string,
+  actor: ProjectActivityActor,
   projectId: string,
   input: ProjectSubmissionInput,
 ) {
@@ -169,7 +184,7 @@ export async function resubmitStudentProject(
         id: projectId,
         members: {
           some: {
-            userId: studentId,
+            userId: actor.id,
             memberRole: ProjectMemberRole.CREATOR,
           },
         },
@@ -211,7 +226,7 @@ export async function resubmitStudentProject(
         publicationStatus: PublicationStatus.REVISION_REQUESTED,
         members: {
           some: {
-            userId: studentId,
+            userId: actor.id,
             memberRole: ProjectMemberRole.CREATOR,
           },
         },
@@ -244,6 +259,14 @@ export async function resubmitStudentProject(
         message: "Status proyek berubah. Muat ulang halaman lalu coba lagi.",
       };
     }
+
+    await recordProjectActivity(tx, {
+      projectId,
+      actor,
+      activityType: "RESUBMITTED",
+      fromStatus: PublicationStatus.REVISION_REQUESTED,
+      toStatus: PublicationStatus.PENDING_REVIEW,
+    });
 
     return {
       ok: true as const,

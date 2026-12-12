@@ -21,7 +21,7 @@ Agar platform ini terasa megah (sesuai nuansa *Hall of Legacy*), interaktif, dan
 3. **Leaderboard & Nominations (Papan Peringkat):** Halaman khusus *flexing* klasemen berdasarkan jenjang dan kategori penghargaan.
 4. **Tech Radar (Peta Teknologi):** Visualisasi data tren *tech stack* yang paling sering dipakai mahasiswa TI dari waktu ke waktu (misal: pergeseran dari PHP/MySQL ke Go/Rust/PyTorch).
 5. **Creators & Mentors (Direktori):** Profil mahasiswa (kreator) dan dosen pembimbing beserta daftar "warisan" karya yang pernah mereka hasilkan.
-6. **Submit Legacy:** Portal pengajuan karya bagi mahasiswa. Nama dosen pembimbing diisi sebagai teks bebas; semua dosen dapat memverifikasi seluruh pengajuan dan menetapkan keputusan publikasi. Moderator dapat melihat seluruh proyek dan mengoreksi metadata, tetapi tidak mengubah verifikasi atau keputusan publikasi dosen.
+6. **Submit Legacy:** Portal pengajuan karya bagi mahasiswa. Nama dosen pembimbing diisi sebagai teks bebas; semua dosen dapat memverifikasi seluruh pengajuan dan menetapkan keputusan publikasi. Moderator dapat melihat seluruh proyek dan mengoreksi metadata, tetapi tidak mengubah verifikasi atau keputusan publikasi dosen. Riwayat aktivitas mencatat pengajuan, revisi, keputusan dosen, dan koreksi metadata untuk ditampilkan pada panel terkait.
 7. **Legacy Timeline:** Rekam jejak karya berdasarkan semester dan tahun akademik, dari Semester 1 sampai proyek akhir.
 8. **Cohort Journey:** Perjalanan satu angkatan dari awal masuk sampai lulus, lengkap dengan milestone proyek tiap semester.
 9. **Technology Atlas:** Peta penggunaan teknologi berdasarkan tahun, bulan, bidang, angkatan, dan jenis proyek.
