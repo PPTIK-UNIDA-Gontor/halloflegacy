@@ -191,17 +191,19 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                       </p>
                       <ul className="mt-3 flex flex-wrap gap-2">
                         {group.items.map((tech) => (
-                          <li
-                            className="inline-flex items-center gap-1.5 border border-[#f2eeda]/15 bg-[#1b1b1b] px-3 py-1.5 text-xs normal-case text-[#f2eeda]"
-                            key={tech.id}
-                          >
-                            <span className="text-[9px] uppercase tracking-[0.08em] text-[#ee6436]">
-                              {group.shortLabel}
-                            </span>
-                            <span aria-hidden="true" className="text-white/25">
-                              ·
-                            </span>
-                            <span>{tech.name}</span>
+                          <li key={tech.id}>
+                            <Link
+                              className="inline-flex items-center gap-1.5 border border-[#f2eeda]/15 bg-[#1b1b1b] px-3 py-1.5 text-xs normal-case text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:text-[#ff9a77]"
+                              href={`/tech-stack?tech=${encodeURIComponent(tech.slug)}`}
+                            >
+                              <span className="text-[9px] uppercase tracking-[0.08em] text-[#ee6436]">
+                                {group.shortLabel}
+                              </span>
+                              <span aria-hidden="true" className="text-white/25">
+                                ·
+                              </span>
+                              <span>{tech.name}</span>
+                            </Link>
                           </li>
                         ))}
                       </ul>
