@@ -1,0 +1,108 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+import { PublicationStatus, UserRole } from "@prisma/client";
+import { auth } from "@/lib/auth/config";
+import { prisma } from "@/lib/database/prisma";
+import type { ProjectSubmissionInput } from "./validation";
+
+export async function getProjectSubmissionOptions() {
+  const academicTerms = await prisma.academicTerm.findMany({
+    orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+    select: {
+      id: true,
+      academicYear: true,
+      semesterType: true,
+      semesterNumber: true,
+      startDate: true,
+      endDate: true,
+      label: true,
+    },
+  });
+
+  return { academicTerms };
+}
+
+function createProjectSlug(title: string): string {
+  const base = title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 72);
+
+  return `${base || "project"}-${randomUUID()}`;
+}
+
+export async function submitProject(request: Request, input: ProjectSubmissionInput) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user?.id) {
+    return {
+      ok: false as const,
+      status: 401,
+      message: "Masuk ke akun mahasiswa untuk menginisiasi proyek.",
+    };
+  }
+
+  const creator = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+  if (!creator || creator.role !== UserRole.STUDENT) {
+    return {
+      ok: false as const,
+      status: 403,
+      message: "Inisiasi proyek hanya tersedia untuk akun mahasiswa.",
+    };
+  }
+
+  const academicTerm = await prisma.academicTerm.findUnique({
+    where: { id: input.academicTermId },
+    select: { id: true },
+  });
+  if (!academicTerm) {
+    return {
+      ok: false as const,
+      status: 400,
+      message: "Term akademik yang dipilih tidak tersedia.",
+    };
+  }
+
+  const project = await prisma.project.create({
+    data: {
+      slug: createProjectSlug(input.title),
+      title: input.title,
+      tagline: input.tagline,
+      description: input.description,
+      academicTermId: input.academicTermId,
+      angkatan: input.angkatan,
+      studyLevel: input.studyLevel,
+      projectType: input.projectType,
+      domain: input.domain,
+      courseName: input.courseName,
+      repoAccess: input.repoAccess,
+      repoUrl: input.repoUrl,
+      licenseName: input.licenseName,
+      liveDemoUrl: input.liveDemoUrl,
+      videoDemoUrl: input.videoDemoUrl,
+      publicationStatus: PublicationStatus.PENDING_REVIEW,
+      members: {
+        create: {
+          userId: creator.id,
+          memberRole: "CREATOR",
+          displayOrder: 0,
+        },
+      },
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      publicationStatus: true,
+      createdAt: true,
+    },
+  });
+
+  return { ok: true as const, project };
+}
