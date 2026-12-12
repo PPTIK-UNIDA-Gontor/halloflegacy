@@ -269,6 +269,7 @@ model Project {
   projectType            ProjectType
   domain                 String?
   courseName             String?
+  supervisorName         String?
   startedAt              DateTime?
   finishedAt             DateTime?
   publicationStatus      PublicationStatus @default(DRAFT)

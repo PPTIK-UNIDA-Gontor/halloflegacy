@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient, UserRole } from "@prisma/client";
+import { PrismaClient, SemesterType, UserRole } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
@@ -13,6 +13,15 @@ type SeedUserInput = {
   graduationYear?: number;
   githubUsername?: string;
   bio: string;
+};
+
+type SeedAcademicTermInput = {
+  academicYear: string;
+  semesterType: SemesterType;
+  semesterNumber: number;
+  startDate: Date;
+  endDate: Date;
+  label: string;
 };
 
 const DEFAULT_PASSWORD =
@@ -78,6 +87,25 @@ const SEED_USERS: SeedUserInput[] = [
     graduationYear: 2023,
     githubUsername: "dimasprasetyo",
     bio: "Alumni angkatan 2019 — kontributor proyek infrastruktur & open-source kampus.",
+  },
+];
+
+const SEED_ACADEMIC_TERMS: SeedAcademicTermInput[] = [
+  {
+    academicYear: "2026/2027",
+    semesterType: SemesterType.ODD,
+    semesterNumber: 1,
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-01-31T23:59:59.999Z"),
+    label: "Semester Ganjil 2026/2027",
+  },
+  {
+    academicYear: "2026/2027",
+    semesterType: SemesterType.EVEN,
+    semesterNumber: 2,
+    startDate: new Date("2027-02-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    label: "Semester Genap 2026/2027",
   },
 ];
 
@@ -156,6 +184,29 @@ async function main() {
             },
           });
         }
+
+        for (const term of SEED_ACADEMIC_TERMS) {
+          await prisma.academicTerm.upsert({
+            where: {
+              academicYear_semesterType_semesterNumber: {
+                academicYear: term.academicYear,
+                semesterType: term.semesterType,
+                semesterNumber: term.semesterNumber,
+              },
+            },
+            create: term,
+            update: {},
+          });
+        }
+
+        console.log("Seed term akademik berhasil dijalankan:");
+        console.table(
+          SEED_ACADEMIC_TERMS.map(({ academicYear, semesterType, label }) => ({
+            academicYear,
+            semesterType,
+            label,
+          })),
+        );
 
         return upsertedUser;
       });
