@@ -452,6 +452,7 @@ export default function StudentProjectsConsole() {
             {data.projects.map((project) => (
               <article
                 className="border border-[#f2eeda]/12 bg-[#1a1a1a] p-5 sm:p-7"
+                id={`project-${project.id}`}
                 key={project.id}
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row">

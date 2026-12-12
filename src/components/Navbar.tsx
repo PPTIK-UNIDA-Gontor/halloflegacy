@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { signOut, useSession } from '@/lib/auth/client';
+import NotificationBell from '@/components/notifications/NotificationBell';
 
 const menuGroups = [
   {
@@ -210,13 +211,16 @@ export default function Navbar() {
                     </Link>
                   )}
                   {session.user.role === 'STUDENT' && (
-                    <Link
-                      href="/proyek-saya"
-                      onClick={closeMenus}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-emerald-200 transition-colors hover:bg-emerald-400/20"
-                    >
-                      PROYEK SAYA
-                    </Link>
+                    <>
+                      <NotificationBell onNavigate={closeMenus} />
+                      <Link
+                        href="/proyek-saya"
+                        onClick={closeMenus}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-emerald-200 transition-colors hover:bg-emerald-400/20"
+                      >
+                        PROYEK SAYA
+                      </Link>
+                    </>
                   )}
                   {session.user.role === 'LECTURER' && (
                     <Link
@@ -366,13 +370,16 @@ export default function Navbar() {
                 (session?.user ? (
                   <>
                     {session.user.role === 'STUDENT' && (
-                      <Link
-                        href="/proyek-saya"
-                        onClick={closeMenus}
-                        className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20"
-                      >
-                        PROYEK SAYA
-                      </Link>
+                      <>
+                        <NotificationBell onNavigate={closeMenus} />
+                        <Link
+                          href="/proyek-saya"
+                          onClick={closeMenus}
+                          className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20"
+                        >
+                          PROYEK SAYA
+                        </Link>
+                      </>
                     )}
                     {session.user.role === 'ADMIN' && (
                       <Link
