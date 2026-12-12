@@ -98,6 +98,11 @@ export async function reviewProject(
         repoAccess: true,
         accessReason: true,
         isRepoArchived: true,
+        members: {
+          where: { memberRole: ProjectMemberRole.CREATOR },
+          select: { userId: true },
+          take: 1,
+        },
       },
     });
 
@@ -148,7 +153,7 @@ export async function reviewProject(
         ]
       : [];
 
-    await recordProjectActivity(tx, {
+    const activity = await recordProjectActivity(tx, {
       projectId,
       actor,
       activityType: activityTypeByStatus[input.publicationStatus],
@@ -157,6 +162,16 @@ export async function reviewProject(
       note: input.reviewNote,
       changedFields,
     });
+
+    const creatorId = previousReviewValues?.members[0]?.userId;
+    if (creatorId) {
+      await tx.projectNotification.create({
+        data: {
+          userId: creatorId,
+          projectActivityId: activity.id,
+        },
+      });
+    }
 
     return { ok: true as const };
   });
