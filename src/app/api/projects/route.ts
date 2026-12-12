@@ -1,0 +1,56 @@
+import { NextResponse } from "next/server";
+import { submitProject } from "@/lib/projects/service";
+import { validateProjectSubmission } from "@/lib/projects/validation";
+
+export async function POST(request: Request) {
+  let rawPayload: unknown;
+  try {
+    rawPayload = await request.json();
+  } catch {
+    return NextResponse.json(
+      { message: "Format JSON tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  if (!rawPayload || typeof rawPayload !== "object" || Array.isArray(rawPayload)) {
+    return NextResponse.json(
+      { message: "Payload proyek tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const validation = validateProjectSubmission(
+    rawPayload as Record<string, unknown>,
+  );
+  if (!validation.ok) {
+    return NextResponse.json(
+      { message: validation.message },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await submitProject(request, validation.data);
+    if (!result.ok) {
+      return NextResponse.json(
+        { message: result.message },
+        { status: result.status },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        project: result.project,
+        message: "Proyek berhasil diajukan dan menunggu kurasi.",
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    console.error("[POST /api/projects] Failed to submit project:", error);
+    return NextResponse.json(
+      { message: "Gagal menyimpan pengajuan proyek." },
+      { status: 500 },
+    );
+  }
+}
