@@ -179,7 +179,7 @@ export default function Navbar() {
               />
             </Link>
             <Link
-              href="/kolaborasi"
+              href="/inisiatif-proyek"
               onClick={closeMenus}
               aria-label="Inisiasi proyek"
               className="inline-flex h-10 w-8 items-center justify-center text-red-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
@@ -187,7 +187,7 @@ export default function Navbar() {
               <Ticket aria-hidden="true" className="h-5.5 w-5.5" />
             </Link>
             <Link
-              href="/kolaborasi"
+              href="/inisiatif-proyek"
               onClick={closeMenus}
               className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
             >
