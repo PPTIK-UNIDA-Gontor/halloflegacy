@@ -3,6 +3,7 @@ import { PrismaClient, SemesterType, UserRole } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
+import { CURATED_TECH_STACK_TAXONOMIES } from "../src/lib/projects/tech-stack";
 
 type SeedUserInput = {
   name: string;
@@ -168,29 +169,6 @@ async function main() {
           });
         }
 
-        for (const term of SEED_ACADEMIC_TERMS) {
-          await prisma.academicTerm.upsert({
-            where: {
-              academicYear_semesterType_semesterNumber: {
-                academicYear: term.academicYear,
-                semesterType: term.semesterType,
-                semesterNumber: term.semesterNumber,
-              },
-            },
-            create: term,
-            update: {},
-          });
-        }
-
-        console.log("Seed term akademik berhasil dijalankan:");
-        console.table(
-          SEED_ACADEMIC_TERMS.map(({ academicYear, semesterType, label }) => ({
-            academicYear,
-            semesterType,
-            label,
-          })),
-        );
-
         return upsertedUser;
       });
 
@@ -200,6 +178,45 @@ async function main() {
         nimOrNidn: user.nimOrNidn ?? "-",
       });
     }
+
+    for (const term of SEED_ACADEMIC_TERMS) {
+      await prisma.academicTerm.upsert({
+        where: {
+          academicYear_semesterType_semesterNumber: {
+            academicYear: term.academicYear,
+            semesterType: term.semesterType,
+            semesterNumber: term.semesterNumber,
+          },
+        },
+        create: term,
+        update: {},
+      });
+    }
+
+    console.log("Seed term akademik berhasil dijalankan:");
+    console.table(
+      SEED_ACADEMIC_TERMS.map(({ academicYear, semesterType, label }) => ({
+        academicYear,
+        semesterType,
+        label,
+      })),
+    );
+
+    for (const taxonomy of CURATED_TECH_STACK_TAXONOMIES) {
+      await prisma.taxonomy.upsert({
+        where: { slug: taxonomy.slug },
+        create: taxonomy,
+        update: {
+          category: taxonomy.category,
+          name: taxonomy.name,
+          iconKey: taxonomy.iconKey,
+        },
+      });
+    }
+
+    console.log(
+      `Seed taxonomy tech stack berhasil (${CURATED_TECH_STACK_TAXONOMIES.length} item terkurasi).`,
+    );
 
     console.log("Seed user berhasil dijalankan:");
     console.table(seededSummary);
