@@ -135,7 +135,7 @@ export default function ProjectSubmissionForm({
           setLoadingError(
             error instanceof Error
               ? error.message
-              : "Gagal memuat pilihan term akademik.",
+              :               "Gagal memuat pilihan term akademik.",
           );
         }
       })
@@ -167,6 +167,7 @@ export default function ProjectSubmissionForm({
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
       repoAccess,
+      supervisorName: String(formData.get("supervisorName") ?? ""),
       repoUrl: String(formData.get("repoUrl") ?? ""),
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
@@ -238,7 +239,7 @@ export default function ProjectSubmissionForm({
                 PENGAJUAN TERCATAT
               </p>
               <p className="mt-2 text-sm normal-case leading-6 text-[#d8d4c2]">
-                {submittedProject.title} telah dikirim dan menunggu kurasi.
+                {submittedProject.title} telah dikirim dan menunggu verifikasi dosen.
                 Statusnya belum dipublikasikan.
               </p>
             </div>
@@ -387,6 +388,18 @@ export default function ProjectSubmissionForm({
                   placeholder="Nama mata kuliah atau program terkait"
                 />
               </FormField>
+              <FormField
+                label="Nama dosen pembimbing"
+                hint="Tuliskan nama dosen secara manual. Dosen akan memverifikasi pengajuan."
+              >
+                <input
+                  autoComplete="name"
+                  className={fieldClassName}
+                  maxLength={160}
+                  name="supervisorName"
+                  placeholder="Nama dosen pembimbing (opsional)"
+                />
+              </FormField>
             </div>
           </FormSection>
 
@@ -457,7 +470,7 @@ export default function ProjectSubmissionForm({
 
           <div className="flex flex-col justify-between gap-5 border-t border-[#f2eeda]/12 pt-7 sm:flex-row sm:items-center">
             <p className="max-w-xl text-xs normal-case leading-6 text-[#8c8a7f]">
-              Setelah dikirim, proyek berstatus menunggu kurasi. Informasi
+              Setelah dikirim, proyek menunggu verifikasi dan keputusan dosen. Informasi
               repositori private atau restricted tidak akan dipublikasikan
               sebagai karya terverifikasi tanpa pemeriksaan.
             </p>
