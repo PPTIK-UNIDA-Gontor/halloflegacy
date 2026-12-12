@@ -214,7 +214,7 @@ export default function ProjectSubmissionForm({
                 Statusnya belum dipublikasikan.
               </p>
               <Link
-                className="mt-3 inline-flex items-center gap-2 text-xs tracking-[0.1em] text-emerald-200 hover:text-white"
+                className="mt-3 inline-flex items-center gap-2 text-xs tracking-widest text-emerald-200 hover:text-white"
                 href="/proyek-saya"
               >
                 LIHAT STATUS PENGAJUAN

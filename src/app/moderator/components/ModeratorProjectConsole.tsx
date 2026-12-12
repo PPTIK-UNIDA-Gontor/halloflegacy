@@ -122,7 +122,7 @@ function ProjectMetadataEditor({
           </p>
         </div>
         <button
-          className="inline-flex min-h-10 items-center justify-center gap-2 border border-amber-300/35 px-4 text-[10px] tracking-[0.1em] text-amber-200 hover:bg-amber-300/8"
+          className="inline-flex min-h-10 items-center justify-center gap-2 border border-amber-300/35 px-4 text-[10px] tracking-widest text-amber-200 hover:bg-amber-300/8"
           onClick={() => {
             setEditing((current) => !current);
             setErrorMessage(null);
@@ -174,7 +174,7 @@ function ProjectMetadataEditor({
           className="mt-6 grid gap-4 border-t border-white/10 pt-5 md:grid-cols-2"
           onSubmit={handleSubmit}
         >
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             JUDUL PROYEK *
             <input
               className={fieldClassName}
@@ -185,7 +185,7 @@ function ProjectMetadataEditor({
               required
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             TAGLINE
             <input
               className={fieldClassName}
@@ -194,7 +194,7 @@ function ProjectMetadataEditor({
               name="tagline"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5] md:col-span-2">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5] md:col-span-2">
             DESKRIPSI *
             <textarea
               className={`${fieldClassName} min-h-32 resize-y`}
@@ -205,7 +205,7 @@ function ProjectMetadataEditor({
               required
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             TERM AKADEMIK *
             <select
               className={fieldClassName}
@@ -220,7 +220,7 @@ function ProjectMetadataEditor({
               ))}
             </select>
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             ANGKATAN *
             <input
               className={fieldClassName}
@@ -232,7 +232,7 @@ function ProjectMetadataEditor({
               type="number"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             JENJANG *
             <select
               className={fieldClassName}
@@ -247,7 +247,7 @@ function ProjectMetadataEditor({
               ))}
             </select>
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             JENIS PROYEK *
             <select
               className={fieldClassName}
@@ -262,7 +262,7 @@ function ProjectMetadataEditor({
               ))}
             </select>
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             BIDANG / DOMAIN
             <input
               className={fieldClassName}
@@ -271,7 +271,7 @@ function ProjectMetadataEditor({
               name="domain"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             MATA KULIAH / KONTEKS
             <input
               className={fieldClassName}
@@ -280,7 +280,7 @@ function ProjectMetadataEditor({
               name="courseName"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             NAMA DOSEN PEMBIMBING
             <input
               className={fieldClassName}
@@ -289,7 +289,7 @@ function ProjectMetadataEditor({
               name="supervisorName"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             URL REPOSITORI
             <input
               className={fieldClassName}
@@ -298,7 +298,7 @@ function ProjectMetadataEditor({
               type="url"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             LISENSI
             <input
               className={fieldClassName}
@@ -307,7 +307,7 @@ function ProjectMetadataEditor({
               name="licenseName"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             LIVE DEMO
             <input
               className={fieldClassName}
@@ -316,7 +316,7 @@ function ProjectMetadataEditor({
               type="url"
             />
           </label>
-          <label className="text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             VIDEO DEMO
             <input
               className={fieldClassName}
@@ -340,7 +340,7 @@ function ProjectMetadataEditor({
               keputusan publikasi tetap menjadi wewenang dosen.
             </p>
             <button
-              className="inline-flex min-h-10 items-center gap-2 bg-amber-300 px-4 text-[10px] font-semibold tracking-[0.1em] text-[#141414] hover:bg-amber-200 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 bg-amber-300 px-4 text-[10px] font-semibold tracking-widest text-[#141414] hover:bg-amber-200 disabled:opacity-50"
               disabled={saving}
               type="submit"
             >
@@ -420,7 +420,7 @@ export default function ModeratorProjectConsole() {
               HALL OF LEGACY // METADATA REVIEW
             </p>
             <button
-              className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-[0.1em] hover:border-amber-300 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-widest hover:border-amber-300 disabled:opacity-50"
               disabled={refreshing || loading}
               onClick={() => void refreshProjects()}
               type="button"

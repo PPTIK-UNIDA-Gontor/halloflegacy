@@ -143,7 +143,7 @@ function ProjectReviewCard({
             </p>
           )}
         </div>
-        <div className="text-left text-[10px] tracking-[0.1em] text-[#8c8a7f] sm:text-right">
+        <div className="text-left text-[10px] tracking-widest text-[#8c8a7f] sm:text-right">
           <p>{PROJECT_TYPE_LABELS[project.projectType]}</p>
           <p className="mt-2">ANGKATAN {project.angkatan}</p>
           <p className="mt-2">DITERIMA {formatDate(project.createdAt)}</p>
@@ -280,7 +280,7 @@ function ProjectReviewCard({
             <h3 className="text-[10px] tracking-[0.14em] text-[#ee6436]">
               VALIDASI REPOSITORI
             </h3>
-            <label className="mt-3 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+            <label className="mt-3 block text-[10px] tracking-widest text-[#c8c4b5]">
               STATUS AKSES
               <select
                 className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
@@ -312,7 +312,7 @@ function ProjectReviewCard({
               />
               Repositori sudah diarsipkan
             </label>
-            <label className="mt-4 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+            <label className="mt-4 block text-[10px] tracking-widest text-[#c8c4b5]">
               ALASAN PEMBATASAN AKSES (OPSIONAL)
               <textarea
                 className="mt-2 min-h-20 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
@@ -323,7 +323,7 @@ function ProjectReviewCard({
                 value={accessReason}
               />
             </label>
-            <label className="mt-4 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+            <label className="mt-4 block text-[10px] tracking-widest text-[#c8c4b5]">
               CATATAN DOSEN / REVISI
               <textarea
                 className="mt-2 min-h-24 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
@@ -348,7 +348,7 @@ function ProjectReviewCard({
           {project.publicationStatus === "PENDING_REVIEW" ? (
             <div className="flex flex-wrap gap-2 border-t border-white/8 pt-5">
             <button
-              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-[0.1em] text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
               disabled={savingStatus !== null}
               onClick={() => void handleReview("REVISION_REQUESTED")}
               type="button"
@@ -361,7 +361,7 @@ function ProjectReviewCard({
               MINTA REVISI
             </button>
             <button
-              className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-[0.1em] text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-widest text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
               disabled={savingStatus !== null}
               onClick={() => void handleReview("PUBLISHED")}
               type="button"
@@ -374,7 +374,7 @@ function ProjectReviewCard({
               TERBITKAN
             </button>
             <button
-              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-[0.1em] text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
               disabled={savingStatus !== null}
               onClick={() => void handleReview("ARCHIVED")}
               type="button"
@@ -383,7 +383,7 @@ function ProjectReviewCard({
               ARSIPKAN
             </button>
             <button
-              className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-[0.1em] text-red-200 hover:bg-red-400/8 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-widest text-red-200 hover:bg-red-400/8 disabled:opacity-50"
               disabled={savingStatus !== null}
               onClick={() => void handleReview("UNAVAILABLE")}
               type="button"
@@ -490,7 +490,7 @@ export default function LecturerReviewConsole() {
               HALL OF LEGACY // LECTURER VERIFICATION
             </p>
             <button
-              className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-[0.1em] hover:border-sky-300 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-widest hover:border-sky-300 disabled:opacity-50"
               disabled={refreshing || loading}
               onClick={() => void refreshProjects()}
               type="button"
@@ -561,7 +561,7 @@ export default function LecturerReviewConsole() {
             <div className="flex flex-wrap gap-2">
               {filters.map((filter) => (
                 <button
-                  className={`border px-3 py-2 text-[9px] tracking-[0.1em] transition-colors ${
+                  className={`border px-3 py-2 text-[9px] tracking-widest transition-colors ${
                     statusFilter === filter.value
                       ? "border-sky-300/50 bg-sky-300/10 text-sky-100"
                       : "border-white/10 text-[#8c8a7f] hover:border-white/25 hover:text-white"
@@ -605,7 +605,7 @@ export default function LecturerReviewConsole() {
                   : "Tidak ada proyek dengan status tersebut."}
               </p>
               <Link
-                className="mt-5 inline-block text-xs tracking-[0.1em] text-sky-200 hover:text-white"
+                className="mt-5 inline-block text-xs tracking-widest text-sky-200 hover:text-white"
                 href="/hall-of-legacy"
               >
                 LIHAT HALL OF LEGACY
