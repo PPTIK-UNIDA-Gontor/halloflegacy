@@ -8,12 +8,20 @@ import {
   type ProjectActivityActor,
 } from "@/lib/projects/activity";
 import {
+  getCuratedTechStackOptions,
+  haveSameIdSet,
+  mapProjectTechStack,
+  projectTechStackSelect,
+  resolveTechStackTaxonomies,
+  syncProjectTechStack,
+} from "@/lib/projects/tech-stack-server";
+import {
   validateProjectMetadata,
   type ProjectMetadataInput,
 } from "./validation";
 
 export async function getModeratorProjects() {
-  const [projects, academicTerms] = await Promise.all([
+  const [projects, academicTerms, techStackOptions] = await Promise.all([
     prisma.project.findMany({
       orderBy: [{ updatedAt: "desc" }],
       select: {
@@ -38,6 +46,7 @@ export async function getModeratorProjects() {
         createdAt: true,
         updatedAt: true,
         academicTerm: { select: { label: true } },
+        taxonomies: projectTechStackSelect,
         members: {
           where: {
             memberRole: {
@@ -57,9 +66,17 @@ export async function getModeratorProjects() {
       orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
       select: { id: true, label: true },
     }),
+    getCuratedTechStackOptions(),
   ]);
 
-  return { projects, academicTerms };
+  return {
+    projects: projects.map(({ taxonomies, ...project }) => ({
+      ...project,
+      techStack: mapProjectTechStack(taxonomies),
+    })),
+    academicTerms,
+    techStackOptions,
+  };
 }
 
 export async function updateModeratorProject(
@@ -87,6 +104,7 @@ export async function updateModeratorProject(
         licenseName: true,
         liveDemoUrl: true,
         videoDemoUrl: true,
+        taxonomies: projectTechStackSelect,
       },
     });
     if (!project) {
@@ -103,6 +121,22 @@ export async function updateModeratorProject(
     }
 
     const input: ProjectMetadataInput = validation.data;
+    const techStack =
+      input.techStackIds !== undefined || input.customTechStacks !== undefined
+        ? await resolveTechStackTaxonomies(
+            tx,
+            input.techStackIds ?? [],
+            input.customTechStacks ?? [],
+          )
+        : null;
+    if (techStack && !techStack.ok) {
+      return {
+        ok: false as const,
+        reason: "invalid" as const,
+        message: techStack.message,
+      };
+    }
+
     const data = {
       title: input.title,
       tagline: input.tagline ?? null,
@@ -119,9 +153,19 @@ export async function updateModeratorProject(
       liveDemoUrl: input.liveDemoUrl ?? null,
       videoDemoUrl: input.videoDemoUrl ?? null,
     };
-    const changedFields = (Object.keys(data) as Array<keyof typeof data>).filter(
-      (field) => project[field] !== data[field],
+    const existingTechStackIds = project.taxonomies.map(
+      (item) => item.taxonomy.id,
     );
+    const techStackChanged =
+      techStack?.ok === true &&
+      !haveSameIdSet(existingTechStackIds, techStack.ids);
+
+    const changedFields = [
+      ...(Object.keys(data) as Array<keyof typeof data>).filter(
+        (field) => project[field] !== data[field],
+      ),
+      ...(techStackChanged ? ["techStack"] : []),
+    ];
     if (changedFields.length === 0) {
       return { ok: true as const };
     }
@@ -130,6 +174,9 @@ export async function updateModeratorProject(
       where: { id: projectId },
       data,
     });
+    if (techStack?.ok) {
+      await syncProjectTechStack(tx, projectId, techStack.ids);
+    }
     await recordProjectActivity(tx, {
       projectId,
       actor,

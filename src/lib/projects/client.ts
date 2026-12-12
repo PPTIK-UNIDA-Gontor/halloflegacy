@@ -7,6 +7,10 @@ import type {
   StudyLevel,
   UserRole,
 } from "@prisma/client";
+import type {
+  CustomTechStackInput,
+  TechStackOption,
+} from "./tech-stack";
 
 export type ProjectSubmissionTerm = {
   id: string;
@@ -20,6 +24,7 @@ export type ProjectSubmissionTerm = {
 
 export type ProjectSubmissionOptions = {
   academicTerms: ProjectSubmissionTerm[];
+  techStackOptions: TechStackOption[];
   message?: string;
 };
 
@@ -41,6 +46,8 @@ export type ProjectSubmissionPayload = {
   videoDemoUrl?: string;
   collaboratorIds: string[];
   collaboratorEmails: string[];
+  techStackIds?: string[];
+  customTechStacks?: CustomTechStackInput[];
 };
 
 export type ProjectCollaborator = {
@@ -110,6 +117,7 @@ export type StudentProject = {
   createdAt: string;
   updatedAt: string;
   academicTerm: { label: string };
+  techStack: TechStackOption[];
   activities: ProjectActivityRecord[];
   invitedEmails: string[];
 };
@@ -117,6 +125,7 @@ export type StudentProject = {
 export type StudentProjectsResponse = {
   projects: StudentProject[];
   academicTerms: ProjectSubmissionTerm[];
+  techStackOptions: TechStackOption[];
 };
 
 export type ResubmittedProjectResult = {

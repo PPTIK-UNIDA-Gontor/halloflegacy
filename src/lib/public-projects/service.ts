@@ -3,23 +3,38 @@ import "server-only";
 import {
   ProjectMemberRole,
   PublicationStatus,
-  RepoAccess,
+  TaxonomyCategory,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import type { PublicProject, PublicProjectGalleryData } from "./types";
+import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
+import {
+  mapPublicProjectDetail,
+  mapPublicProjectSummary,
+} from "./mapper";
+import type {
+  PublicProject,
+  PublicProjectDetail,
+  PublicProjectGalleryData,
+} from "./types";
 
-function safeHttpUrl(value: string | null): string | null {
-  if (!value) return null;
-
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:"
-      ? url.toString()
-      : null;
-  } catch {
-    return null;
-  }
-}
+const publicTechStackSelect = {
+  where: {
+    taxonomy: {
+      category: { in: [...TECH_STACK_CATEGORIES] as TaxonomyCategory[] },
+    },
+  },
+  select: {
+    taxonomy: {
+      select: {
+        id: true,
+        category: true,
+        name: true,
+        slug: true,
+        iconKey: true,
+      },
+    },
+  },
+} as const;
 
 export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
   const projects = await prisma.project.findMany({
@@ -37,6 +52,7 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
       domain: true,
       courseName: true,
       supervisorName: true,
+      publicationStatus: true,
       repoAccess: true,
       repoUrl: true,
       licenseName: true,
@@ -57,37 +73,13 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
           user: { select: { name: true } },
         },
       },
+      taxonomies: publicTechStackSelect,
     },
   });
 
-  const publicProjects: PublicProject[] = projects.map((project) => {
-    const sourceIsPublic =
-      project.repoAccess === RepoAccess.OPEN_SOURCE ||
-      project.repoAccess === RepoAccess.SOURCE_AVAILABLE;
-
-    return {
-      id: project.id,
-      slug: project.slug,
-      title: project.title,
-      tagline: project.tagline,
-      description: project.description,
-      angkatan: project.angkatan,
-      studyLevel: project.studyLevel,
-      projectType: project.projectType,
-      domain: project.domain,
-      courseName: project.courseName,
-      supervisorName: project.supervisorName,
-      repoAccess: project.repoAccess,
-      repoUrl: sourceIsPublic ? safeHttpUrl(project.repoUrl) : null,
-      licenseName: sourceIsPublic ? project.licenseName : null,
-      liveDemoUrl: sourceIsPublic ? safeHttpUrl(project.liveDemoUrl) : null,
-      videoDemoUrl: sourceIsPublic ? safeHttpUrl(project.videoDemoUrl) : null,
-      totalVotesCached: project.totalVotesCached,
-      createdAt: project.createdAt.toISOString(),
-      publishedAt: (project.reviewedAt ?? project.createdAt).toISOString(),
-      academicTermLabel: project.academicTerm.label,
-      members: project.members.map((member) => member.user.name),
-    };
+  const publicProjects: PublicProject[] = projects.flatMap((project) => {
+    const mapped = mapPublicProjectSummary(project);
+    return mapped ? [mapped] : [];
   });
 
   return {
@@ -100,4 +92,75 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
       ).size,
     },
   };
+}
+
+export async function getPublicProjectBySlug(
+  slug: string,
+): Promise<PublicProjectDetail | null> {
+  const normalizedSlug = slug.trim();
+  if (!normalizedSlug) return null;
+
+  const project = await prisma.project.findFirst({
+    where: {
+      slug: normalizedSlug,
+      publicationStatus: PublicationStatus.PUBLISHED,
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      tagline: true,
+      description: true,
+      angkatan: true,
+      studyLevel: true,
+      projectType: true,
+      domain: true,
+      courseName: true,
+      supervisorName: true,
+      publicationStatus: true,
+      repoAccess: true,
+      isRepoArchived: true,
+      accessReason: true,
+      repoUrl: true,
+      repoPlatform: true,
+      repoOrg: true,
+      repoBranch: true,
+      licenseName: true,
+      liveDemoUrl: true,
+      videoDemoUrl: true,
+      architectureDiagramUrl: true,
+      erdDiagramUrl: true,
+      totalVotesCached: true,
+      createdAt: true,
+      reviewedAt: true,
+      startedAt: true,
+      finishedAt: true,
+      academicTerm: { select: { label: true, academicYear: true } },
+      members: {
+        orderBy: { displayOrder: "asc" },
+        select: {
+          memberRole: true,
+          user: {
+            select: {
+              name: true,
+              angkatan: true,
+              githubUsername: true,
+            },
+          },
+        },
+      },
+      taxonomies: publicTechStackSelect,
+      media: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          mediaType: true,
+          url: true,
+          caption: true,
+        },
+      },
+    },
+  });
+
+  return mapPublicProjectDetail(project);
 }

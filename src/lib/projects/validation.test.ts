@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { validateProjectSubmission } from "./validation";
+import {
+  validateProjectSubmission,
+  validateTechStackTaxonomySelection,
+} from "./validation";
 import { MAX_PROJECT_COLLABORATORS } from "./options";
+import { MAX_PROJECT_TECH_STACK } from "./tech-stack";
 
 const validSubmission = {
   academicTermId: "term-1",
@@ -143,6 +147,146 @@ describe("validateProjectSubmission", () => {
     expect(result).toEqual({
       ok: false,
       message: "Nama dosen pembimbing maksimal 160 karakter.",
+    });
+  });
+
+  it("accepts and trims optional techStackIds", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      techStackIds: [" tax-ts ", "tax-next"],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { techStackIds: ["tax-ts", "tax-next"] },
+    });
+  });
+
+  it("rejects invalid, duplicate, or excessive techStackIds", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        techStackIds: "tax-ts",
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        techStackIds: ["tax-ts", "tax-ts"],
+      }),
+    ).toMatchObject({
+      ok: false,
+      message: "Tech stack tidak boleh dipilih lebih dari sekali.",
+    });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        techStackIds: Array.from(
+          { length: MAX_PROJECT_TECH_STACK + 1 },
+          (_, index) => `tax-${index}`,
+        ),
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it("accepts and normalizes valid customTechStacks", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      customTechStacks: [
+        { category: "TECH_LANGUAGE", name: "  C  " },
+        { category: "TECH_FRAMEWORK", name: "  Astro   SSR " },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        customTechStacks: [
+          { category: "TECH_LANGUAGE", name: "C" },
+          { category: "TECH_FRAMEWORK", name: "Astro SSR" },
+        ],
+      },
+    });
+  });
+
+  it("rejects invalid category, duplicate, or excessive combined customTechStacks", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        customTechStacks: [{ category: "PLATFORM", name: "Web" }],
+      }),
+    ).toMatchObject({
+      ok: false,
+      message: "Kategori tech stack custom tidak diizinkan.",
+    });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        customTechStacks: [
+          { category: "TECH_LANGUAGE", name: "Zig" },
+          { category: "TECH_LANGUAGE", name: "zig" },
+        ],
+      }),
+    ).toMatchObject({
+      ok: false,
+      message: "Tech stack custom tidak boleh duplikat dalam kategori yang sama.",
+    });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        techStackIds: Array.from(
+          { length: MAX_PROJECT_TECH_STACK },
+          (_, index) => `tax-${index}`,
+        ),
+        customTechStacks: [{ category: "TECH_INFRA_TOOLS", name: "Coolify" }],
+      }),
+    ).toMatchObject({ ok: false });
+  });
+});
+
+describe("validateTechStackTaxonomySelection", () => {
+  it("accepts allowed tech stack categories", () => {
+    const result = validateTechStackTaxonomySelection(
+      ["t-lang", "t-fw", "t-db", "t-infra"],
+      [
+        { id: "t-lang", category: "TECH_LANGUAGE" },
+        { id: "t-fw", category: "TECH_FRAMEWORK" },
+        { id: "t-db", category: "TECH_DATABASE" },
+        { id: "t-infra", category: "TECH_INFRA_TOOLS" },
+      ],
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      ids: ["t-lang", "t-fw", "t-db", "t-infra"],
+    });
+  });
+
+  it("rejects missing taxonomy IDs", () => {
+    const result = validateTechStackTaxonomySelection(
+      ["t-lang", "missing-id"],
+      [{ id: "t-lang", category: "TECH_LANGUAGE" }],
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Sebagian pilihan tech stack tidak ditemukan.",
+    });
+  });
+
+  it("rejects disallowed taxonomy categories such as PLATFORM or USE_CASE", () => {
+    const result = validateTechStackTaxonomySelection(
+      ["t-platform"],
+      [{ id: "t-platform", category: "PLATFORM" }],
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Kategori taxonomy tech stack tidak diizinkan.",
     });
   });
 });

@@ -49,4 +49,34 @@ describe("validateProjectMetadata", () => {
       message: "URL repositori wajib diisi untuk proyek open source.",
     });
   });
+
+  it("validates optional techStackIds on moderator metadata updates", () => {
+    const accepted = validateProjectMetadata(
+      {
+        ...validMetadata,
+        techStackIds: [" tax-1 ", "tax-2"],
+        customTechStacks: [{ category: "TECH_INFRA_TOOLS", name: " Coolify " }],
+      },
+      RepoAccess.OPEN_SOURCE,
+    );
+    expect(accepted).toMatchObject({
+      ok: true,
+      data: {
+        techStackIds: ["tax-1", "tax-2"],
+        customTechStacks: [{ category: "TECH_INFRA_TOOLS", name: "Coolify" }],
+      },
+    });
+
+    const rejected = validateProjectMetadata(
+      {
+        ...validMetadata,
+        techStackIds: ["tax-1", "tax-1"],
+      },
+      RepoAccess.OPEN_SOURCE,
+    );
+    expect(rejected).toMatchObject({
+      ok: false,
+      message: "Tech stack tidak boleh dipilih lebih dari sekali.",
+    });
+  });
 });

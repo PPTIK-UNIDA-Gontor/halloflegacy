@@ -4,6 +4,12 @@ import {
   StudyLevel,
 } from "@prisma/client";
 import { MAX_PROJECT_COLLABORATORS } from "./options";
+import {
+  isAllowedTechStackCategory,
+  MAX_CUSTOM_TECH_STACK_NAME_LENGTH,
+  MAX_PROJECT_TECH_STACK,
+  type CustomTechStackInput,
+} from "./tech-stack";
 
 export type ProjectSubmissionInput = {
   academicTermId: string;
@@ -23,6 +29,8 @@ export type ProjectSubmissionInput = {
   videoDemoUrl?: string;
   collaboratorIds?: string[];
   collaboratorEmails?: string[];
+  techStackIds?: string[];
+  customTechStacks?: CustomTechStackInput[];
 };
 
 export type ProjectSubmissionValidation =
@@ -157,6 +165,147 @@ function parseCollaboratorEmails(
   return { ok: true, value: emails };
 }
 
+function parseTechStackIds(
+  value: unknown,
+  maxCount: number,
+):
+  | { ok: true; value?: string[] }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true };
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Daftar tech stack tidak valid." };
+  }
+  if (value.length > maxCount) {
+    return {
+      ok: false,
+      message: `Maksimal ${maxCount} tech stack untuk satu proyek.`,
+    };
+  }
+
+  const ids: string[] = [];
+  for (const candidate of value) {
+    if (
+      typeof candidate !== "string" ||
+      candidate.trim().length === 0 ||
+      candidate.trim().length > 128
+    ) {
+      return { ok: false, message: "ID taxonomy tech stack tidak valid." };
+    }
+
+    const id = candidate.trim();
+    if (ids.includes(id)) {
+      return {
+        ok: false,
+        message: "Tech stack tidak boleh dipilih lebih dari sekali.",
+      };
+    }
+    ids.push(id);
+  }
+
+  return { ok: true, value: ids };
+}
+
+function parseCustomTechStacks(
+  value: unknown,
+  maxCount: number,
+):
+  | { ok: true; value?: CustomTechStackInput[] }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true };
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Daftar tech stack custom tidak valid." };
+  }
+  if (value.length > maxCount) {
+    return {
+      ok: false,
+      message: `Maksimal ${MAX_PROJECT_TECH_STACK} tech stack untuk satu proyek.`,
+    };
+  }
+
+  const items: CustomTechStackInput[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return { ok: false, message: "Item tech stack custom tidak valid." };
+    }
+
+    const record = candidate as Record<string, unknown>;
+    if (!isAllowedTechStackCategory(record.category)) {
+      return {
+        ok: false,
+        message: "Kategori tech stack custom tidak diizinkan.",
+      };
+    }
+
+    const rawName = typeof record.name === "string" ? record.name : "";
+    const normalizedName = rawName.trim().replace(/\s+/g, " ");
+    if (
+      normalizedName.length < 1 ||
+      normalizedName.length > MAX_CUSTOM_TECH_STACK_NAME_LENGTH
+    ) {
+      return {
+        ok: false,
+        message: `Nama tech stack custom harus terdiri dari 1-${MAX_CUSTOM_TECH_STACK_NAME_LENGTH} karakter.`,
+      };
+    }
+
+    const dedupeKey = `${record.category}:${normalizedName.toLowerCase()}`;
+    if (seenKeys.has(dedupeKey)) {
+      return {
+        ok: false,
+        message: "Tech stack custom tidak boleh duplikat dalam kategori yang sama.",
+      };
+    }
+
+    seenKeys.add(dedupeKey);
+    items.push({
+      category: record.category,
+      name: normalizedName,
+    });
+  }
+
+  return { ok: true, value: items };
+}
+
+export function validateTechStackTaxonomySelection(
+  requestedIds: readonly string[],
+  foundTaxonomies: ReadonlyArray<{ id: string; category: string }>,
+): { ok: true; ids: string[] } | { ok: false; message: string } {
+  const uniqueIds = new Set<string>();
+  for (const id of requestedIds) {
+    if (uniqueIds.has(id)) {
+      return {
+        ok: false,
+        message: "Tech stack tidak boleh dipilih lebih dari sekali.",
+      };
+    }
+    uniqueIds.add(id);
+  }
+
+  const taxonomyById = new Map(
+    foundTaxonomies.map((taxonomy) => [taxonomy.id, taxonomy]),
+  );
+
+  for (const id of uniqueIds) {
+    const taxonomy = taxonomyById.get(id);
+    if (!taxonomy) {
+      return {
+        ok: false,
+        message: "Sebagian pilihan tech stack tidak ditemukan.",
+      };
+    }
+    if (!isAllowedTechStackCategory(taxonomy.category)) {
+      return {
+        ok: false,
+        message: "Kategori taxonomy tech stack tidak diizinkan.",
+      };
+    }
+  }
+
+  return { ok: true, ids: [...uniqueIds] };
+}
+
 export function validateProjectSubmission(
   raw: Record<string, unknown>,
 ): ProjectSubmissionValidation {
@@ -215,6 +364,25 @@ export function validateProjectSubmission(
     Math.max(0, MAX_PROJECT_COLLABORATORS - rawCollaboratorCount),
   );
   if (!collaboratorEmails.ok) return collaboratorEmails;
+  const techStackIds = parseTechStackIds(
+    raw.techStackIds,
+    MAX_PROJECT_TECH_STACK,
+  );
+  if (!techStackIds.ok) return techStackIds;
+  const customTechStacks = parseCustomTechStacks(
+    raw.customTechStacks,
+    MAX_PROJECT_TECH_STACK,
+  );
+  if (!customTechStacks.ok) return customTechStacks;
+  if (
+    (techStackIds.value?.length ?? 0) + (customTechStacks.value?.length ?? 0) >
+    MAX_PROJECT_TECH_STACK
+  ) {
+    return {
+      ok: false,
+      message: `Maksimal ${MAX_PROJECT_TECH_STACK} tech stack untuk satu proyek.`,
+    };
+  }
   if (
     collaboratorIds.value.length + collaboratorEmails.value.length >
     MAX_PROJECT_COLLABORATORS
@@ -295,6 +463,12 @@ export function validateProjectSubmission(
         : {}),
       ...(raw.collaboratorEmails !== undefined
         ? { collaboratorEmails: collaboratorEmails.value }
+        : {}),
+      ...(techStackIds.value !== undefined
+        ? { techStackIds: techStackIds.value }
+        : {}),
+      ...(customTechStacks.value !== undefined
+        ? { customTechStacks: customTechStacks.value }
         : {}),
       ...(tagline.value ? { tagline: tagline.value } : {}),
       ...(domain.value ? { domain: domain.value } : {}),

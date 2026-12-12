@@ -1,8 +1,11 @@
 import type {
+  MediaType,
+  ProjectMemberRole,
   ProjectType,
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
+import type { TechStackOption } from "@/lib/projects/tech-stack";
 
 export type PublicProject = {
   id: string;
@@ -26,6 +29,37 @@ export type PublicProject = {
   publishedAt: string;
   academicTermLabel: string;
   members: string[];
+  techStack: TechStackOption[];
+};
+
+export type PublicProjectMember = {
+  name: string;
+  memberRole: ProjectMemberRole;
+  angkatan: number | null;
+  githubUsername: string | null;
+};
+
+export type PublicProjectMediaItem = {
+  id: string;
+  mediaType: MediaType;
+  url: string;
+  caption: string | null;
+};
+
+export type PublicProjectDetail = PublicProject & {
+  academicYear: string;
+  isRepoArchived: boolean;
+  accessReason: string | null;
+  repoPlatform: string | null;
+  repoOrg: string | null;
+  repoBranch: string | null;
+  architectureDiagramUrl: string | null;
+  erdDiagramUrl: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  creators: PublicProjectMember[];
+  supervisors: string[];
+  media: PublicProjectMediaItem[];
 };
 
 export type PublicProjectGalleryData = {

@@ -7,6 +7,7 @@ import type {
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord } from "@/lib/projects/client";
+import type { TechStackOption } from "@/lib/projects/tech-stack";
 import type { ProjectMetadataInput } from "./validation";
 
 export type ModeratorProject = {
@@ -31,6 +32,7 @@ export type ModeratorProject = {
   createdAt: string;
   updatedAt: string;
   academicTerm: { label: string };
+  techStack: TechStackOption[];
   members: Array<{
     memberRole: ProjectMemberRole;
     user: { id: string; name: string; email: string };
@@ -41,6 +43,7 @@ export type ModeratorProject = {
 export type ModeratorProjectsResponse = {
   projects: ModeratorProject[];
   academicTerms: Array<{ id: string; label: string }>;
+  techStackOptions: TechStackOption[];
 };
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {

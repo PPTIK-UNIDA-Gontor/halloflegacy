@@ -18,23 +18,34 @@ import {
   recordProjectActivity,
   type ProjectActivityActor,
 } from "./activity";
+import {
+  getCuratedTechStackOptions,
+  haveSameIdSet,
+  mapProjectTechStack,
+  projectTechStackSelect,
+  resolveTechStackTaxonomies,
+  syncProjectTechStack,
+} from "./tech-stack-server";
 import type { ProjectSubmissionInput } from "./validation";
 
 export async function getProjectSubmissionOptions() {
-  const academicTerms = await prisma.academicTerm.findMany({
-    orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
-    select: {
-      id: true,
-      academicYear: true,
-      semesterType: true,
-      semesterNumber: true,
-      startDate: true,
-      endDate: true,
-      label: true,
-    },
-  });
+  const [academicTerms, techStackOptions] = await Promise.all([
+    prisma.academicTerm.findMany({
+      orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+      select: {
+        id: true,
+        academicYear: true,
+        semesterType: true,
+        semesterNumber: true,
+        startDate: true,
+        endDate: true,
+        label: true,
+      },
+    }),
+    getCuratedTechStackOptions(),
+  ]);
 
-  return { academicTerms };
+  return { academicTerms, techStackOptions };
 }
 
 export async function searchStudentCollaborators(
@@ -314,6 +325,19 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       };
     }
 
+    const techStack = await resolveTechStackTaxonomies(
+      tx,
+      input.techStackIds ?? [],
+      input.customTechStacks ?? [],
+    );
+    if (!techStack.ok) {
+      return {
+        ok: false as const,
+        status: 400,
+        message: techStack.message,
+      };
+    }
+
     const project = await tx.project.create({
       data: {
         slug: createProjectSlug(input.title),
@@ -333,6 +357,15 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
         liveDemoUrl: input.liveDemoUrl,
         videoDemoUrl: input.videoDemoUrl,
         publicationStatus: PublicationStatus.PENDING_REVIEW,
+        ...(techStack.ids.length > 0
+          ? {
+              taxonomies: {
+                create: techStack.ids.map((taxonomyId) => ({
+                  taxonomyId,
+                })),
+              },
+            }
+          : {}),
         members: {
           create: [
             {
@@ -418,6 +451,7 @@ export async function getStudentProjects(studentId: string) {
         createdAt: true,
         updatedAt: true,
         academicTerm: { select: { label: true } },
+        taxonomies: projectTechStackSelect,
         activities: projectActivityListSelection,
         invitations: {
           where: {
@@ -445,7 +479,7 @@ export async function getStudentProjects(studentId: string) {
   ]);
 
   return {
-    projects: projects.map(({ members, invitations, ...project }) => {
+    projects: projects.map(({ members, invitations, taxonomies, ...project }) => {
       const isCreator = members.some(
         (member) =>
           member.userId === studentId &&
@@ -455,6 +489,7 @@ export async function getStudentProjects(studentId: string) {
       return {
         ...project,
         isCreator,
+        techStack: mapProjectTechStack(taxonomies),
         invitedEmails: isCreator
           ? invitations.map((invitation) => invitation.email)
           : [],
@@ -474,6 +509,7 @@ export async function getStudentProjects(studentId: string) {
       };
     }),
     academicTerms: options.academicTerms,
+    techStackOptions: options.techStackOptions,
   };
 }
 
@@ -507,6 +543,7 @@ export async function resubmitStudentProject(
           },
           select: { email: true },
         },
+        taxonomies: projectTechStackSelect,
       },
     });
 
@@ -560,6 +597,22 @@ export async function resubmitStudentProject(
         ok: false as const,
         status: 400,
         message: "Term akademik yang dipilih tidak tersedia.",
+      };
+    }
+
+    const techStack =
+      input.techStackIds !== undefined || input.customTechStacks !== undefined
+        ? await resolveTechStackTaxonomies(
+            tx,
+            input.techStackIds ?? [],
+            input.customTechStacks ?? [],
+          )
+        : null;
+    if (techStack && !techStack.ok) {
+      return {
+        ok: false as const,
+        status: 400,
+        message: techStack.message,
       };
     }
 
@@ -639,12 +692,24 @@ export async function resubmitStudentProject(
     });
     await saveInvitations(tx, projectId, collaborators.invitations);
 
+    const existingTechStackIds = project.taxonomies.map(
+      (item) => item.taxonomy.id,
+    );
+    const nextTechStackIds = techStack?.ok ? techStack.ids : existingTechStackIds;
+    const techStackChanged =
+      techStack?.ok === true &&
+      !haveSameIdSet(existingTechStackIds, nextTechStackIds);
+    if (techStack?.ok) {
+      await syncProjectTechStack(tx, projectId, techStack.ids);
+    }
+
     await recordProjectActivity(tx, {
       projectId,
       actor,
       activityType: "RESUBMITTED",
       fromStatus: PublicationStatus.REVISION_REQUESTED,
       toStatus: PublicationStatus.PENDING_REVIEW,
+      ...(techStackChanged ? { changedFields: ["techStack"] } : {}),
     });
 
     return {
