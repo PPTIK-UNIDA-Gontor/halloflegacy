@@ -16,44 +16,15 @@ import {
   type ProjectSubmissionPayload,
   type ProjectSubmissionResult,
 } from "@/lib/projects/client";
+import {
+  PROJECT_TYPES,
+  REPO_ACCESS_OPTIONS,
+  STUDY_LEVELS,
+} from "@/lib/projects/options";
 
 type ProjectSubmissionFormProps = {
   defaultAngkatan: number | null;
 };
-
-const PROJECT_TYPES = [
-  { value: "COURSEWORK", label: "Proyek Mata Kuliah" },
-  { value: "SKRIPSI_TA", label: "Skripsi / Tugas Akhir" },
-  { value: "KP", label: "Kerja Praktik" },
-  { value: "COMPETITION", label: "Kompetisi" },
-  { value: "RESEARCH", label: "Riset" },
-  { value: "SIDE_PROJECT", label: "Side Project" },
-  { value: "OPEN_SOURCE", label: "Kontribusi Open Source" },
-] satisfies Array<{
-  value: ProjectSubmissionPayload["projectType"];
-  label: string;
-}>;
-
-const STUDY_LEVELS = [
-  { value: "ROOKIE", label: "Rookie — Semester awal" },
-  { value: "VANGUARD", label: "Vanguard — Semester menengah" },
-  { value: "MASTERPIECE", label: "Masterpiece — Tingkat akhir" },
-  { value: "ALUMNI", label: "Alumni" },
-] satisfies Array<{
-  value: ProjectSubmissionPayload["studyLevel"];
-  label: string;
-}>;
-
-const REPO_ACCESS_OPTIONS = [
-  { value: "PRIVATE", label: "Private — Tidak dipublikasikan" },
-  { value: "OPEN_SOURCE", label: "Open source" },
-  { value: "SOURCE_AVAILABLE", label: "Source available" },
-  { value: "INTERNAL_RESTRICTED", label: "Internal / restricted" },
-  { value: "UNAVAILABLE", label: "Repositori tidak tersedia" },
-] satisfies Array<{
-  value: ProjectSubmissionPayload["repoAccess"];
-  label: string;
-}>;
 
 const fieldClassName =
   "mt-2 w-full rounded-md border border-[#f2eeda]/15 bg-[#111111] px-4 py-3 text-sm normal-case text-[#f2eeda] outline-none transition-colors placeholder:text-[#77756d] focus:border-[#ee6436]";
@@ -242,6 +213,13 @@ export default function ProjectSubmissionForm({
                 {submittedProject.title} telah dikirim dan menunggu verifikasi dosen.
                 Statusnya belum dipublikasikan.
               </p>
+              <Link
+                className="mt-3 inline-flex items-center gap-2 text-xs tracking-[0.1em] text-emerald-200 hover:text-white"
+                href="/proyek-saya"
+              >
+                LIHAT STATUS PENGAJUAN
+                <ExternalLink aria-hidden="true" className="h-3 w-3" />
+              </Link>
             </div>
           </div>
         )}

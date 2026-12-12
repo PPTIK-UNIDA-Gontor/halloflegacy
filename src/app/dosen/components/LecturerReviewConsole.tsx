@@ -7,6 +7,7 @@ import {
   Check,
   ExternalLink,
   LoaderCircle,
+  MessageSquareText,
   RefreshCw,
   ShieldCheck,
   TriangleAlert,
@@ -43,6 +44,7 @@ const PROJECT_TYPE_LABELS: Record<LecturerProject["projectType"], string> = {
 const STATUS_LABELS: Record<LecturerProject["publicationStatus"], string> = {
   DRAFT: "Draft",
   PENDING_REVIEW: "Menunggu verifikasi",
+  REVISION_REQUESTED: "Perlu revisi",
   PUBLISHED: "Terbit",
   ARCHIVED: "Diarsipkan",
   UNAVAILABLE: "Tidak tersedia",
@@ -81,6 +83,7 @@ function ProjectReviewCard({
   const [isRepoArchived, setIsRepoArchived] = useState(
     project.isRepoArchived,
   );
+  const [reviewNote, setReviewNote] = useState(project.reviewNote ?? "");
   const [savingStatus, setSavingStatus] =
     useState<LecturerReviewPayload["publicationStatus"] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -88,6 +91,11 @@ function ProjectReviewCard({
   async function handleReview(
     publicationStatus: LecturerReviewPayload["publicationStatus"],
   ) {
+    if (publicationStatus === "REVISION_REQUESTED" && !reviewNote.trim()) {
+      setErrorMessage("Isi catatan revisi sebelum mengirim permintaan revisi.");
+      return;
+    }
+
     setSavingStatus(publicationStatus);
     setErrorMessage(null);
     try {
@@ -96,6 +104,7 @@ function ProjectReviewCard({
         repoAccess,
         accessReason: accessReason.trim() || null,
         isRepoArchived,
+        reviewNote: reviewNote.trim() || null,
       });
       await onReviewed();
     } catch (error) {
@@ -121,7 +130,7 @@ function ProjectReviewCard({
             <span className="border border-amber-300/30 bg-amber-300/8 px-2.5 py-1 text-amber-200">
               {project.publicationStatus === "PENDING_REVIEW"
                 ? "MENUNGGU VERIFIKASI"
-                : project.publicationStatus.replaceAll("_", " ")}
+                : STATUS_LABELS[project.publicationStatus].toUpperCase()}
             </span>
             <span className="text-[#aaa79b]">{project.academicTerm.label}</span>
           </div>
@@ -149,6 +158,19 @@ function ProjectReviewCard({
           <p className="mt-3 whitespace-pre-wrap text-sm normal-case leading-6 text-[#c8c4b5]">
             {project.description}
           </p>
+          {project.reviewNote && (
+            <div className="mt-5 border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3">
+              <p className="text-[9px] tracking-[0.12em] text-amber-200">
+                CATATAN VERIFIKASI TERAKHIR
+                {project.reviewedAt
+                  ? ` · ${formatDate(project.reviewedAt)}`
+                  : ""}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap text-xs normal-case leading-5 text-[#d8d4c2]">
+                {project.reviewNote}
+              </p>
+            </div>
+          )}
           <dl className="mt-5 grid gap-3 text-xs normal-case sm:grid-cols-2">
             <div>
               <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">
@@ -301,6 +323,17 @@ function ProjectReviewCard({
                 value={accessReason}
               />
             </label>
+            <label className="mt-4 block text-[10px] tracking-[0.1em] text-[#c8c4b5]">
+              CATATAN DOSEN / REVISI
+              <textarea
+                className="mt-2 min-h-24 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
+                maxLength={2000}
+                onChange={(event) => setReviewNote(event.target.value)}
+                placeholder="Tuliskan bagian yang perlu diperbaiki mahasiswa"
+                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                value={reviewNote}
+              />
+            </label>
           </div>
 
           {errorMessage && (
@@ -314,6 +347,19 @@ function ProjectReviewCard({
 
           {project.publicationStatus === "PENDING_REVIEW" ? (
             <div className="flex flex-wrap gap-2 border-t border-white/8 pt-5">
+            <button
+              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-[0.1em] text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+              disabled={savingStatus !== null}
+              onClick={() => void handleReview("REVISION_REQUESTED")}
+              type="button"
+            >
+              {savingStatus === "REVISION_REQUESTED" ? (
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              MINTA REVISI
+            </button>
             <button
               className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-[0.1em] text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
               disabled={savingStatus !== null}
@@ -424,6 +470,7 @@ export default function LecturerReviewConsole() {
     { value: "ALL", label: "SEMUA" },
     { value: "DRAFT", label: "DRAFT" },
     { value: "PENDING_REVIEW", label: "MENUNGGU VERIFIKASI" },
+    { value: "REVISION_REQUESTED", label: "PERLU REVISI" },
     { value: "PUBLISHED", label: "TERBIT" },
     { value: "ARCHIVED", label: "DIARSIPKAN" },
     { value: "UNAVAILABLE", label: "TIDAK TERSEDIA" },
@@ -484,10 +531,11 @@ export default function LecturerReviewConsole() {
         {data && (
           <section
             aria-label="Ringkasan status proyek"
-            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"
           >
             <StatCard label="SELURUH PROYEK" value={data.stats.total} />
             <StatCard label="MENUNGGU VERIFIKASI" value={data.stats.pendingReview} />
+            <StatCard label="PERLU REVISI" value={data.stats.revisionRequested} />
             <StatCard label="SUDAH TERBIT" value={data.stats.published} />
             <StatCard label="DIARSIPKAN" value={data.stats.archived} />
             <StatCard label="TIDAK TERSEDIA" value={data.stats.unavailable} />
