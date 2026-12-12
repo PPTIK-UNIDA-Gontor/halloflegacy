@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
+  BookOpen,
   ChevronDown,
+  ClipboardList,
   LogIn,
   LogOut,
   Menu,
@@ -207,6 +209,29 @@ export default function Navbar() {
                       ADMIN
                     </Link>
                   )}
+                  {session.user.role === 'LECTURER' && (
+                    <Link
+                      href="/dosen"
+                      onClick={closeMenus}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-sky-200 transition-colors hover:bg-sky-400/20"
+                    >
+                      <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                      PANEL DOSEN
+                    </Link>
+                  )}
+                  {session.user.role === 'MODERATOR' && (
+                    <Link
+                      href="/moderator"
+                      onClick={closeMenus}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-amber-200 transition-colors hover:bg-amber-400/20"
+                    >
+                      <ClipboardList
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
+                      PANEL MODERATOR
+                    </Link>
+                  )}
                   <Link
                     href="/login"
                     onClick={closeMenus}
@@ -321,7 +346,7 @@ export default function Navbar() {
 
             <div className="flex flex-wrap items-center gap-3 border-b border-white/10 py-5">
               <Link
-                href="/kolaborasi"
+                href="/inisiatif-proyek"
                 onClick={closeMenus}
                 className="inline-flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black"
               >
@@ -339,6 +364,29 @@ export default function Navbar() {
                       >
                         <Shield aria-hidden="true" className="h-4 w-4" />
                         ADMIN PANEL
+                      </Link>
+                    )}
+                    {session.user.role === 'LECTURER' && (
+                      <Link
+                        href="/dosen"
+                        onClick={closeMenus}
+                        className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-400/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-400/20"
+                      >
+                        <BookOpen aria-hidden="true" className="h-4 w-4" />
+                        PANEL DOSEN
+                      </Link>
+                    )}
+                    {session.user.role === 'MODERATOR' && (
+                      <Link
+                        href="/moderator"
+                        onClick={closeMenus}
+                        className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
+                      >
+                        <ClipboardList
+                          aria-hidden="true"
+                          className="h-4 w-4"
+                        />
+                        PANEL MODERATOR
                       </Link>
                     )}
                     <button
@@ -380,7 +428,7 @@ export default function Navbar() {
                 DEWAN ARSITEK
               </Link>
               <Link
-                href="/kolaborasi"
+                href="/inisiatif-proyek"
                 onClick={closeMenus}
                 className="hover:text-white"
               >
