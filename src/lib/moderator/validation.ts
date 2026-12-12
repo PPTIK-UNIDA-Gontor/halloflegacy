@@ -6,7 +6,7 @@ import {
 
 export type ProjectMetadataInput = Omit<
   ProjectSubmissionInput,
-  "repoAccess" | "collaboratorIds"
+  "repoAccess" | "collaboratorIds" | "collaboratorEmails"
 >;
 
 export type ProjectMetadataValidation =

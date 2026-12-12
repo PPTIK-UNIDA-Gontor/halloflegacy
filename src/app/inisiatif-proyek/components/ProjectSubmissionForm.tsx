@@ -10,6 +10,7 @@ import {
   Send,
 } from "lucide-react";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
+import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
 import {
   getProjectSubmissionOptions,
   postProjectSubmission,
@@ -86,7 +87,7 @@ export default function ProjectSubmissionForm({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittedProject, setSubmittedProject] =
-    useState<ProjectSubmissionResult["project"] | null>(null);
+    useState<ProjectSubmissionResult | null>(null);
   const [projectType, setProjectType] =
     useState<ProjectSubmissionPayload["projectType"]>("COURSEWORK");
   const [studyLevel, setStudyLevel] =
@@ -94,6 +95,7 @@ export default function ProjectSubmissionForm({
   const [repoAccess, setRepoAccess] =
     useState<ProjectSubmissionPayload["repoAccess"]>("PRIVATE");
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
+  const [invitedEmails, setInvitedEmails] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,17 +149,19 @@ export default function ProjectSubmissionForm({
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
       collaboratorIds: collaborators.map((collaborator) => collaborator.id),
+      collaboratorEmails: invitedEmails,
     };
 
     setSubmitting(true);
     try {
       const result = await postProjectSubmission(payload);
-      setSubmittedProject(result.project);
+      setSubmittedProject(result);
       form.reset();
       setProjectType("COURSEWORK");
       setStudyLevel("ROOKIE");
       setRepoAccess("PRIVATE");
       setCollaborators([]);
+      setInvitedEmails([]);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -215,9 +219,13 @@ export default function ProjectSubmissionForm({
                 PENGAJUAN TERCATAT
               </p>
               <p className="mt-2 text-sm normal-case leading-6 text-[#d8d4c2]">
-                {submittedProject.title} telah dikirim dan menunggu verifikasi dosen.
+                {submittedProject.project.title} telah dikirim dan menunggu verifikasi dosen.
                 Statusnya belum dipublikasikan.
               </p>
+              <ProjectInvitationDrafts
+                invitations={submittedProject.invitations}
+                projectTitle={submittedProject.project.title}
+              />
               <Link
                 className="mt-3 inline-flex items-center gap-2 text-xs tracking-widest text-emerald-200 hover:text-white"
                 href="/proyek-saya"
@@ -453,12 +461,14 @@ export default function ProjectSubmissionForm({
 
           <FormSection number="03" title="Tim Kolaborator">
             <p className="mb-5 max-w-2xl text-sm normal-case leading-6 text-[#8c8a7f]">
-              Tambahkan mahasiswa yang terlibat dengan email akun terdaftar.
-              Anggota tim dapat melihat status proyek, sementara revisi tetap
-              dikirim oleh penginisiasi.
+              Cari akun mahasiswa yang sudah terdaftar atau masukkan email baru
+              untuk membuat undangan. Penerima yang mendaftar melalui tautan
+              undangan akan otomatis masuk sebagai collaborator.
             </p>
             <ProjectCollaboratorPicker
               onChange={setCollaborators}
+              invitedEmails={invitedEmails}
+              onInvitedEmailsChange={setInvitedEmails}
               value={collaborators}
             />
           </FormSection>

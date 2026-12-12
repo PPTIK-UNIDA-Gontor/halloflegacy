@@ -1,60 +1,32 @@
 import { NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
 import { requireRoleApi } from "@/lib/auth/server";
-import { findStudentCollaboratorByEmail } from "@/lib/projects/service";
+import { searchStudentCollaborators } from "@/lib/projects/service";
 
-export async function POST(request: Request) {
+export async function GET(request: Request) {
   const authResult = await requireRoleApi(request, [UserRole.STUDENT], {
     unauthenticatedMessage: "Masuk ke akun mahasiswa untuk mencari collaborator.",
     forbiddenMessage: "Pencarian collaborator hanya tersedia untuk mahasiswa.",
   });
   if (!authResult.ok) return authResult.response;
 
-  let rawPayload: unknown;
-  try {
-    rawPayload = await request.json();
-  } catch {
+  const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  if (query.length < 2 || query.length > 254) {
     return NextResponse.json(
-      { message: "Format JSON tidak valid." },
-      { status: 400 },
-    );
-  }
-
-  if (!rawPayload || typeof rawPayload !== "object" || Array.isArray(rawPayload)) {
-    return NextResponse.json(
-      { message: "Email collaborator tidak valid." },
-      { status: 400 },
-    );
-  }
-
-  const emailValue = (rawPayload as Record<string, unknown>).email;
-  if (
-    typeof emailValue !== "string" ||
-    emailValue.trim().length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue.trim())
-  ) {
-    return NextResponse.json(
-      { message: "Masukkan email akun mahasiswa yang valid." },
+      { message: "Masukkan minimal 2 karakter untuk mencari collaborator." },
       { status: 400 },
     );
   }
 
   try {
-    const collaborator = await findStudentCollaboratorByEmail(
-      emailValue.trim().toLowerCase(),
+    const collaborators = await searchStudentCollaborators(
+      query,
       authResult.actor.id,
     );
-    if (!collaborator) {
-      return NextResponse.json(
-        { message: "Akun mahasiswa dengan email tersebut tidak ditemukan." },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ collaborator });
+    return NextResponse.json({ collaborators });
   } catch (error) {
     console.error(
-      "[POST /api/projects/collaborators/lookup] Failed to find collaborator:",
+      "[GET /api/projects/collaborators/lookup] Failed to search collaborators:",
       error,
     );
     return NextResponse.json(

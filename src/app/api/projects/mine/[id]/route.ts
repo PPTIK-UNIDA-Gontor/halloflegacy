@@ -61,6 +61,7 @@ export async function PATCH(
 
     return NextResponse.json({
       project: result.project,
+      invitations: result.invitations,
       message: "Revisi berhasil dikirim dan menunggu verifikasi dosen.",
     });
   } catch (error) {

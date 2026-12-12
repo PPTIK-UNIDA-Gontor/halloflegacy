@@ -22,6 +22,7 @@ export type ProjectSubmissionInput = {
   liveDemoUrl?: string;
   videoDemoUrl?: string;
   collaboratorIds?: string[];
+  collaboratorEmails?: string[];
 };
 
 export type ProjectSubmissionValidation =
@@ -81,6 +82,7 @@ function parseOptionalUrl(
 
 function parseCollaboratorIds(
   value: unknown,
+  maxCount: number,
 ):
   | { ok: true; value: string[] }
   | { ok: false; message: string } {
@@ -88,10 +90,10 @@ function parseCollaboratorIds(
   if (!Array.isArray(value)) {
     return { ok: false, message: "Daftar collaborator tidak valid." };
   }
-  if (value.length > MAX_PROJECT_COLLABORATORS) {
+  if (value.length > maxCount) {
     return {
       ok: false,
-      message: `Maksimal ${MAX_PROJECT_COLLABORATORS} collaborator untuk satu proyek.`,
+      message: "Jumlah collaborator melebihi batas.",
     };
   }
 
@@ -116,6 +118,43 @@ function parseCollaboratorIds(
   }
 
   return { ok: true, value: ids };
+}
+
+function parseCollaboratorEmails(
+  value: unknown,
+  maxCount: number,
+):
+  | { ok: true; value: string[] }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value) || value.length > maxCount) {
+    return { ok: false, message: "Daftar email undangan tidak valid." };
+  }
+
+  const emails: string[] = [];
+  for (const candidate of value) {
+    if (
+      typeof candidate !== "string" ||
+      candidate.trim().length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate.trim())
+    ) {
+      return {
+        ok: false,
+        message: "Setiap undangan harus menggunakan alamat email yang valid.",
+      };
+    }
+
+    const email = candidate.trim().toLowerCase();
+    if (emails.includes(email)) {
+      return {
+        ok: false,
+        message: "Alamat email undangan tidak boleh duplikat.",
+      };
+    }
+    emails.push(email);
+  }
+
+  return { ok: true, value: emails };
 }
 
 export function validateProjectSubmission(
@@ -163,8 +202,28 @@ export function validateProjectSubmission(
   if (!isValueIn(raw.repoAccess, Object.values(RepoAccess))) {
     return { ok: false, message: "Status akses repositori tidak valid." };
   }
-  const collaboratorIds = parseCollaboratorIds(raw.collaboratorIds);
+  const rawCollaboratorCount = Array.isArray(raw.collaboratorIds)
+    ? raw.collaboratorIds.length
+    : 0;
+  const collaboratorIds = parseCollaboratorIds(
+    raw.collaboratorIds,
+    MAX_PROJECT_COLLABORATORS,
+  );
   if (!collaboratorIds.ok) return collaboratorIds;
+  const collaboratorEmails = parseCollaboratorEmails(
+    raw.collaboratorEmails,
+    Math.max(0, MAX_PROJECT_COLLABORATORS - rawCollaboratorCount),
+  );
+  if (!collaboratorEmails.ok) return collaboratorEmails;
+  if (
+    collaboratorIds.value.length + collaboratorEmails.value.length >
+    MAX_PROJECT_COLLABORATORS
+  ) {
+    return {
+      ok: false,
+      message: `Maksimal ${MAX_PROJECT_COLLABORATORS} collaborator untuk satu proyek.`,
+    };
+  }
 
   const tagline = parseOptionalText(raw, "tagline", "Tagline", 160);
   if (!tagline.ok) return tagline;
@@ -233,6 +292,9 @@ export function validateProjectSubmission(
       repoAccess: raw.repoAccess,
       ...(raw.collaboratorIds !== undefined
         ? { collaboratorIds: collaboratorIds.value }
+        : {}),
+      ...(raw.collaboratorEmails !== undefined
+        ? { collaboratorEmails: collaboratorEmails.value }
         : {}),
       ...(tagline.value ? { tagline: tagline.value } : {}),
       ...(domain.value ? { domain: domain.value } : {}),

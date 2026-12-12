@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { authClient, signOut, useSession } from "@/lib/auth/client";
+import { acceptProjectInvitation } from "@/lib/projects/client";
 
 type AuthMode = "login" | "register";
 
@@ -60,7 +61,16 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = resolveRedirectTarget(searchParams.get("redirect"));
+  const inviteToken = searchParams.get("invite");
+  const inviteEmail = searchParams.get("email");
+  const inviteQuery = inviteToken
+    ? `?${new URLSearchParams({
+        invite: inviteToken,
+        ...(inviteEmail ? { email: inviteEmail } : {}),
+      }).toString()}`
+    : "";
   const { data: session, isPending: sessionLoading } = useSession();
+  const processedInviteToken = useRef<string | null>(null);
 
   const [zoneTime, setZoneTime] = useState("WIB __ --:--");
   const [showPassword, setShowPassword] = useState(false);
@@ -71,7 +81,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Shared & Login fields
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(inviteEmail ?? "");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
 
@@ -101,6 +111,32 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (
+      !inviteToken ||
+      !session?.user ||
+      processedInviteToken.current === inviteToken
+    ) {
+      return;
+    }
+
+    processedInviteToken.current = inviteToken;
+    void acceptProjectInvitation(inviteToken)
+      .then(() => {
+        setSuccessMessage("Undangan diterima. Anda sudah bergabung ke proyek.");
+        router.replace("/proyek-saya");
+        router.refresh();
+      })
+      .catch((error: unknown) => {
+        processedInviteToken.current = null;
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Gagal menerima undangan proyek.",
+        );
+      });
+  }, [inviteToken, router, session?.user]);
+
   const isLogin = mode === "login";
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
@@ -129,6 +165,24 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
       if (error) {
         setErrorMessage(mapAuthError(error.message, error.code));
         return;
+      }
+
+      if (inviteToken) {
+        processedInviteToken.current = inviteToken;
+        try {
+          await acceptProjectInvitation(inviteToken);
+          setSuccessMessage("Undangan diterima. Mengarahkan ke proyek...");
+          router.push("/proyek-saya");
+          router.refresh();
+          return;
+        } catch (error) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Gagal menerima undangan proyek.",
+          );
+          return;
+        }
       }
 
       const signedInUser = data?.user as { role?: string } | undefined;
@@ -204,6 +258,24 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
       if (error) {
         setErrorMessage(mapAuthError(error.message, error.code));
         return;
+      }
+
+      if (inviteToken) {
+        processedInviteToken.current = inviteToken;
+        try {
+          await acceptProjectInvitation(inviteToken);
+          setSuccessMessage("Akun dibuat dan undangan collaborator diterima.");
+          router.push("/proyek-saya");
+          router.refresh();
+          return;
+        } catch (error) {
+          setErrorMessage(
+            error instanceof Error
+              ? `Akun berhasil dibuat, tetapi undangan belum diterima: ${error.message}`
+              : "Akun berhasil dibuat, tetapi undangan belum diterima.",
+          );
+          return;
+        }
       }
 
       setSuccessMessage("Akun kreator terdaftar. Mengarahkan ke beranda...");
@@ -312,7 +384,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                 {/* Mode Tabs */}
                 <div className="mb-7 grid grid-cols-2 gap-2 rounded-lg border border-[#f2eeda]/12 bg-[#1b1b1b] p-1.5">
                   <Link
-                    href="/login"
+                    href={`/login${inviteQuery}`}
                     className={`flex items-center justify-center rounded-md px-4 py-2.5 text-[11px] font-semibold tracking-[0.12em] transition-colors ${
                       isLogin
                         ? "bg-[#f2eeda] text-[#141414]!"
@@ -322,7 +394,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                     01 / LOGIN
                   </Link>
                   <Link
-                    href="/register"
+                    href={`/register${inviteQuery}`}
                     className={`flex items-center justify-center rounded-md px-4 py-2.5 text-[11px] font-semibold tracking-[0.12em] transition-colors ${
                       !isLogin
                         ? "bg-[#f2eeda] text-[#141414]!"
@@ -340,6 +412,14 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                   </div>
                 ) : session?.user ? (
                   <div className="space-y-6">
+                    {errorMessage && (
+                      <div
+                        className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs normal-case text-red-300"
+                        role="alert"
+                      >
+                        {errorMessage}
+                      </div>
+                    )}
                     <div className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 normal-case">
                       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                       <div className="space-y-1">
@@ -423,6 +503,13 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                     className="space-y-4"
                     noValidate
                   >
+                    {inviteToken && (
+                      <div className="rounded-lg border border-[#ee6436]/30 bg-[#ee6436]/8 px-4 py-3 text-xs normal-case leading-5 text-[#e2a66f]">
+                        {isLogin
+                          ? "Masuk dengan akun yang menerima undangan untuk bergabung ke proyek."
+                          : "Daftar menggunakan email penerima undangan agar otomatis ditambahkan ke proyek."}
+                      </div>
+                    )}
                     <div className="mb-2 space-y-1">
                       <h2 className="text-2xl font-medium uppercase leading-none tracking-[-0.01em] font-[SCHABO,sans-serif] text-[#f2eeda]">
                         {isLogin ? "Autentikasi Kreator" : "Registrasi Akun Baru"}
@@ -483,6 +570,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                         type="email"
                         autoComplete="email"
                         required
+                        readOnly={Boolean(inviteToken)}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="nama@kampus.ac.id"
@@ -685,7 +773,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                         <>
                           Belum punya akun kreator?{" "}
                           <Link
-                            href="/register"
+                            href={`/register${inviteQuery}`}
                             className="font-semibold text-[#f2eeda]! underline decoration-[#ee6436]/60 underline-offset-4 hover:text-[#ee6436]!"
                           >
                             Daftar sekarang
@@ -695,7 +783,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                         <>
                           Sudah memiliki akun?{" "}
                           <Link
-                            href="/login"
+                            href={`/login${inviteQuery}`}
                             className="font-semibold text-[#f2eeda]! underline decoration-[#ee6436]/60 underline-offset-4 hover:text-[#ee6436]!"
                           >
                             Masuk di sini

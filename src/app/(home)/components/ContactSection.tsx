@@ -1,58 +1,269 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 
-const ctaImages = [
-  "cta_img_01.jpg",
-  "cta_img_02.jpg",
-  "cta_img_03.jpg",
-  "cta_img_04.jpg",
-  "cta_img_05.jpg",
-  "cta_img_06.jpg",
-];
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+}
 
-export default function ContactSection() {
+export default function CtaSection() {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      if (!sectionRef.current) return;
+
+      // 1. Logo Animation (Scale dari 0 ke 1)
+      gsap.fromTo(
+        ".cta-logo",
+        { scale: 0 },
+        {
+          scale: 1,
+          duration: 0.5,
+          ease: "power1.out",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 25%",
+            toggleActions: "play reverse play reverse",
+          },
+        },
+      );
+
+      // 2. Copy Text Line Reveal Animation
+      const copyText = sectionRef.current.querySelector(".bodyCopy");
+      if (copyText) {
+        const split = new SplitText(copyText, {
+          type: "lines",
+          linesClass: "line",
+        });
+
+        split.lines.forEach((line) => {
+          const mask = document.createElement("div");
+          mask.className =
+            "line-mask relative overflow-hidden flex justify-center w-full";
+          line.parentNode?.insertBefore(mask, line);
+          mask.appendChild(line);
+        });
+
+        gsap.fromTo(
+          split.lines,
+          { yPercent: 100 },
+          {
+            yPercent: 0,
+            duration: 0.5,
+            ease: "power1.out",
+            stagger: 0.1,
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 25%",
+              toggleActions: "play reverse play reverse",
+            },
+          },
+        );
+      }
+
+      // 3. Button Fade In Animation
+      const btn = sectionRef.current.querySelector(".cta-btn-link");
+      if (btn) {
+        gsap.fromTo(
+          btn,
+          { y: 25, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.5,
+            ease: "power1.out",
+            delay: 0.3,
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 25%",
+              toggleActions: "play reverse play reverse",
+            },
+          },
+        );
+      }
+
+      // 4. Cards Scatter/Exploding Animation (Mengikuti logika CSS & JS asli)
+      const rows = gsap.utils.toArray<HTMLElement>(".cta-row");
+      const leftXValues = [-800, -900, -400];
+      const rightXValues = [800, 900, 400];
+      const leftRotationValues = [-30, -20, -35];
+      const rightRotationValues = [30, 20, 35];
+      const yValues = [100, -150, -400];
+
+      rows.forEach((row, index) => {
+        const cardLeft = row.querySelector(".cta-card-left");
+        const cardRight = row.querySelector(".cta-card-right");
+
+        if (cardLeft && cardRight) {
+          gsap.to([cardLeft, cardRight], {
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top center",
+              end: "150% bottom",
+              scrub: true,
+              onUpdate: (self) => {
+                const progress = self.progress;
+                // Menerapkan transformasi transformasi koordinat persis seperti fungsi asli kamu
+                gsap.set(cardLeft, {
+                  x: progress * leftXValues[index],
+                  y: progress * yValues[index],
+                  rotation: progress * leftRotationValues[index],
+                });
+                gsap.set(cardRight, {
+                  x: progress * rightXValues[index],
+                  y: progress * yValues[index],
+                  rotation: progress * rightRotationValues[index],
+                });
+              },
+            },
+          });
+        }
+      });
+
+      ScrollTrigger.refresh();
+    }, containerRef);
+
+    const handleLoad = () => ScrollTrigger.refresh();
+    window.addEventListener("load", handleLoad);
+
+    return () => {
+      ctx.revert();
+      window.removeEventListener("load", handleLoad);
+    };
+  }, []);
+
+  const rowsData = [
+    { left: "/hero.jpg", right: "/hero.jpg" },
+    { left: "/hero.jpg", right: "/hero.jpg" },
+    { left: "/hero.jpg", right: "/hero.jpg" },
+  ];
+
   return (
-    <section className="relative flex min-h-[1350px] flex-col justify-between px-6 py-16 max-[1000px]:min-h-[900px] max-[600px]:min-h-[760px] max-[600px]:p-4">
-      <div className="sticky top-1/5 z-[2] mx-auto my-40 flex flex-col items-center text-center max-[600px]:my-36">
-        <Image
-          alt="Identitas Hall of Legacy"
-          className="h-[150px] w-[150px] object-contain animate-[home-slow-turn_25s_linear_infinite] motion-reduce:animate-none max-[600px]:h-[110px] max-[600px]:w-[110px]"
-          height={150}
-          src="/index/logo_cta.png"
-          width={150}
-        />
-        <p className="my-6 mb-12 w-[min(100%,540px)] p-4 text-[clamp(1.05rem,1.15vw,1.35rem)] leading-[1.15] normal-case [font-family:Host_Grotesk,sans-serif]">
-          Punya karya, riset, atau proyek yang layak dikenal? Ceritakan
-          perjalanan dan kontribusinya bersama komunitas Teknik Informatika.
-        </p>
-        <a
-          className="relative inline-flex min-h-[60px] min-w-[200px] cursor-pointer items-center justify-center border border-[#262626] bg-[#141414] px-8 text-[0.75rem] tracking-[0.12em] text-[#8c8a7f] transition-colors duration-300 hover:border-[#8c8a7f] hover:text-[#f2eeda]"
-          href="/kolaborasi"
-        >
-          <span
-            aria-hidden="true"
-            className="before:absolute before:right-[-1px] before:bottom-1/4 before:h-5 before:w-px before:bg-[#f2eeda] before:content-[''] before:transition-transform after:absolute after:top-1/4 after:left-[-1px] after:h-5 after:w-px after:bg-[#f2eeda] after:content-[''] after:transition-transform"
-          />
-          Ajukan Karya
-        </a>
-      </div>
-      <div       className="pointer-events-none absolute inset-0 grid grid-cols-2 gap-x-6 gap-y-3 px-6 max-[600px]:gap-3 max-[600px]:px-1 [&>div:nth-child(even)]:mt-[40%]">
-        {ctaImages.map((image, index) => (
-          <div
-            className="relative h-[360px] overflow-hidden rounded-xl [clip-path:polygon(2rem_0,calc(100%_-_2rem)_0,100%_2rem,100%_calc(100%_-_2rem),calc(100%_-_2rem)_100%,2rem_100%,0_calc(100%_-_2rem),0_2rem)] max-[1000px]:h-[220px] max-[1000px]:[clip-path:none] max-[600px]:h-[155px] max-[600px]:rounded-lg"
-            key={image}
-          >
+    <div
+      ref={containerRef}
+      className="relative w-full overflow-hidden"
+    >
+      {/* SVG Gooey Filter yang dipanggil oleh class `.style-goo` */}
+      <svg className="absolute hidden">
+        <defs>
+          <filter id="goo">
+            <feGaussianBlur
+              in="SourceGraphic"
+              stdDeviation="10"
+              result="blur"
+            />
+            <feColorMatrix
+              in="blur"
+              mode="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
+              result="goo"
+            />
+            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          </filter>
+        </defs>
+      </svg>
+
+      <section
+        ref={sectionRef}
+        className="cta relative flex w-full flex-col items-center justify-center pt-24 select-none"
+      >
+        <div className="cta-content absolute top-[40%] left-1/2 z-20 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col items-center px-4 text-center">
+          <div className="cta-logo mb-6 h-37.5 w-37.5 overflow-hidden">
             <Image
-              alt=""
-              className="object-cover animate-[home-image-arrive_700ms_ease_both] motion-reduce:animate-none"
-              fill
-              loading="lazy"
-              sizes="(max-width: 700px) 100vw, 50vw"
-              src={`/index/${image}`}
-              style={{ animationDelay: `${index * 80}ms` }}
+              src="/hero.jpg"
+              alt="Hall Of Legacy Logo"
+              width={150}
+              height={150}
+              className="object-contain"
+              priority
             />
           </div>
-        ))}
-      </div>
-    </section>
+
+          <div className="cta-copy my-6 w-full max-w-md p-6">
+            <p className="bodyCopy text-sm leading-relaxed font-light tracking-wide text-[#b8b5a8] md:text-base">
+              Punya karya, riset, atau proyek teknologi yang layak dikenal?
+              Ajukan untuk diverifikasi dosen dan jadikan bagian dari Hall of
+              Legacy.
+            </p>
+          </div>
+
+          <div className="btn mt-4">
+            <Link
+              href="/inisiatif-proyek"
+              className="cta-btn-link group relative inline-flex min-h-14 items-center justify-center gap-3 bg-[#ee6436] px-7 text-xs font-semibold tracking-[0.14em] text-[#141414] uppercase transition-colors hover:bg-[#ff8055]"
+            >
+              <span className="btn-line absolute inset-y-0 left-0 w-px scale-y-0 bg-white transition-transform group-hover:scale-y-100"></span>
+              AJUKAN KARYA
+            </Link>
+          </div>
+        </div>
+
+        {/* Grid Row Kartu yang meledak/menyebar keluar saat scroll */}
+        <div className="pointer-events-none z-10 flex w-full max-w-500 flex-col gap-6 px-6">
+          {rowsData.map((row, index) => (
+            <div
+              key={index}
+              className="cta-row flex w-full justify-center gap-6"
+            >
+              {/* Kartu Kiri */}
+              <div
+                className="cta-card cta-card-left style-goo max-w-150px relative h-90 flex-1 overflow-hidden rounded-[0.75em] will-change-transform md:max-w-none"
+                style={{ filter: 'url("#goo")' }}
+              >
+                {/* Clip Path Sci-Fi diwarisi dari CSS asli */}
+                <div
+                  className="cta-card-frame relative h-full w-full bg-zinc-900"
+                  style={{
+                    clipPath:
+                      "polygon(2rem 0px, calc(100% - 2rem) 0px, 100% 2rem, 100% calc(100% - 2rem), calc(100% - 2rem) 100%, 2rem 100%, 0px calc(100% - 2rem), 0px 2rem)",
+                  }}
+                >
+                  <div className="cta-card-img absolute inset-0 h-full w-full">
+                    <Image
+                      src={row.left}
+                      alt={`Cta Left ${index}`}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="cta-card-gradient absolute inset-0 z-10 bg-linear-to-t from-black/65 to-transparent"></div>
+                </div>
+              </div>
+
+              {/* Kartu Kanan */}
+              <div
+                className="cta-card cta-card-right style-goo max-w-150px relative h-90 flex-1 overflow-hidden rounded-[0.75em] will-change-transform md:max-w-none"
+                style={{ filter: 'url("#goo")' }}
+              >
+                <div
+                  className="cta-card-frame relative h-full w-full bg-zinc-900"
+                  style={{
+                    clipPath:
+                      "polygon(2rem 0px, calc(100% - 2rem) 0px, 100% 2rem, 100% calc(100% - 2rem), calc(100% - 2rem) 100%, 2rem 100%, 0px calc(100% - 2rem), 0px 2rem)",
+                  }}
+                >
+                  <div className="cta-card-img absolute inset-0 h-full w-full">
+                    <Image
+                      src={row.right}
+                      alt={`Cta Right ${index}`}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="cta-card-gradient absolute inset-0 z-10 bg-linear-to-t from-black/65 to-transparent"></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

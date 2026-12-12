@@ -58,6 +58,46 @@ describe("validateProjectSubmission", () => {
     ).toMatchObject({ ok: false });
   });
 
+  it("accepts Gmail invitations and normalizes email casing", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      collaboratorEmails: ["  Teammate.Gmail@gmail.com  "],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { collaboratorEmails: ["teammate.gmail@gmail.com"] },
+    });
+  });
+
+  it("rejects invalid or duplicate invitation emails", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorEmails: ["not-an-email"],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorEmails: ["teammate@gmail.com", "TEAMMATE@gmail.com"],
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it("enforces the collaborator limit across accounts and email invitations", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorIds: Array.from({ length: MAX_PROJECT_COLLABORATORS }, (_, index) =>
+          `student-${index}`,
+        ),
+        collaboratorEmails: ["teammate@gmail.com"],
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
   it("requires a repository URL and license for open-source projects", () => {
     const result = validateProjectSubmission({
       ...validSubmission,

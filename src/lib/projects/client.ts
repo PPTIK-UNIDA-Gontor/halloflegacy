@@ -40,11 +40,13 @@ export type ProjectSubmissionPayload = {
   liveDemoUrl?: string;
   videoDemoUrl?: string;
   collaboratorIds: string[];
+  collaboratorEmails: string[];
 };
 
 export type ProjectCollaborator = {
   id: string;
   name: string;
+  email?: string;
 };
 
 export type StudentProjectMember = {
@@ -61,7 +63,13 @@ export type ProjectSubmissionResult = {
     publicationStatus: string;
     createdAt: string;
   };
+  invitations: ProjectInvitationDraft[];
   message?: string;
+};
+
+export type ProjectInvitationDraft = {
+  email: string;
+  token: string;
 };
 
 export type ProjectActivityRecord = {
@@ -103,6 +111,7 @@ export type StudentProject = {
   updatedAt: string;
   academicTerm: { label: string };
   activities: ProjectActivityRecord[];
+  invitedEmails: string[];
 };
 
 export type StudentProjectsResponse = {
@@ -115,6 +124,7 @@ export type ResubmittedProjectResult = {
     StudentProject,
     "id" | "slug" | "title" | "publicationStatus" | "updatedAt"
   >;
+  invitations: ProjectInvitationDraft[];
   message?: string;
 };
 
@@ -144,17 +154,27 @@ export async function postProjectSubmission(
   return parseResponse<ProjectSubmissionResult>(response);
 }
 
-export async function findProjectCollaboratorByEmail(
-  email: string,
-): Promise<ProjectCollaborator> {
-  const response = await fetch("/api/projects/collaborators/lookup", {
+export async function searchProjectCollaborators(
+  query: string,
+  signal?: AbortSignal,
+): Promise<ProjectCollaborator[]> {
+  const searchParams = new URLSearchParams({ q: query });
+  const response = await fetch(
+    `/api/projects/collaborators/lookup?${searchParams.toString()}`,
+    { cache: "no-store", signal },
+  );
+  return parseResponse<{ collaborators: ProjectCollaborator[] }>(response).then(
+    ({ collaborators }) => collaborators,
+  );
+}
+
+export async function acceptProjectInvitation(token: string): Promise<void> {
+  const response = await fetch("/api/projects/invitations/accept", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ token }),
   });
-  return parseResponse<{ collaborator: ProjectCollaborator }>(response).then(
-    ({ collaborator }) => collaborator,
-  );
+  await parseResponse<{ message?: string }>(response);
 }
 
 export async function getStudentProjects(): Promise<StudentProjectsResponse> {

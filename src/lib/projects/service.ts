@@ -1,6 +1,10 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+} from "node:crypto";
 import {
   Prisma,
   ProjectMemberRole,
@@ -33,41 +37,220 @@ export async function getProjectSubmissionOptions() {
   return { academicTerms };
 }
 
-export async function findStudentCollaboratorByEmail(
-  email: string,
+export async function searchStudentCollaborators(
+  query: string,
   requesterId: string,
 ) {
-  return prisma.user.findFirst({
+  return prisma.user.findMany({
     where: {
-      email: { equals: email, mode: "insensitive" },
       role: UserRole.STUDENT,
       id: { not: requesterId },
+      OR: [
+        { name: { contains: query, mode: "insensitive" } },
+        { email: { contains: query, mode: "insensitive" } },
+      ],
     },
-    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+    take: 8,
+    select: { id: true, name: true, email: true },
   });
 }
 
-async function validateCollaboratorIds(
+type PreparedInvitation = {
+  email: string;
+  token: string;
+  tokenHash: string;
+  expiresAt: Date;
+};
+
+type CollaboratorSelection =
+  | {
+      ok: true;
+      memberIds: string[];
+      pendingEmails: string[];
+      invitations: PreparedInvitation[];
+    }
+  | { ok: false; message: string };
+
+function prepareInvitation(email: string): PreparedInvitation {
+  const token = randomBytes(32).toString("base64url");
+  return {
+    email,
+    token,
+    tokenHash: createHash("sha256").update(token).digest("hex"),
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  };
+}
+
+async function resolveCollaborators(
   tx: Prisma.TransactionClient,
   collaboratorIds: string[],
-  excludedUserIds: string[],
-) {
-  if (collaboratorIds.some((id) => excludedUserIds.includes(id))) {
-    return null;
+  collaboratorEmails: string[],
+  creator: { id: string; email: string },
+  existingPendingEmails: string[] = [],
+): Promise<CollaboratorSelection> {
+  const selectedUsers = collaboratorIds.length
+    ? await tx.user.findMany({
+        where: { id: { in: collaboratorIds } },
+        select: { id: true, email: true, role: true },
+      })
+    : [];
+  if (
+    selectedUsers.length !== collaboratorIds.length ||
+    selectedUsers.some(
+      (user) => user.role !== UserRole.STUDENT || user.id === creator.id,
+    )
+  ) {
+    return {
+      ok: false,
+      message: "Pilih collaborator yang merupakan akun mahasiswa lain.",
+    };
   }
-  if (collaboratorIds.length === 0) return [];
 
-  const students = await tx.user.findMany({
-    where: {
-      id: { in: collaboratorIds },
-      role: UserRole.STUDENT,
-    },
-    select: { id: true },
+  const emails = collaboratorEmails.map((email) => email.toLowerCase());
+  if (emails.includes(creator.email.toLowerCase())) {
+    return {
+      ok: false,
+      message: "Email penginisiasi tidak dapat diundang sebagai collaborator.",
+    };
+  }
+
+  const usersByEmail = emails.length
+    ? await tx.user.findMany({
+        where: { email: { in: emails, mode: "insensitive" } },
+        select: { id: true, email: true, role: true },
+      })
+    : [];
+  const memberIds = [...collaboratorIds];
+  const pendingEmails: string[] = [];
+  const invitations: PreparedInvitation[] = [];
+
+  for (const email of emails) {
+    const user = usersByEmail.find(
+      (candidate) => candidate.email.toLowerCase() === email,
+    );
+    if (user) {
+      if (user.role !== UserRole.STUDENT) {
+        return {
+          ok: false,
+          message: "Email yang sudah terdaftar harus milik akun mahasiswa.",
+        };
+      }
+      if (memberIds.includes(user.id)) {
+        return {
+          ok: false,
+          message: "Akun collaborator tidak boleh dipilih lebih dari sekali.",
+        };
+      }
+      memberIds.push(user.id);
+      continue;
+    }
+
+    pendingEmails.push(email);
+    if (!existingPendingEmails.includes(email)) {
+      invitations.push(prepareInvitation(email));
+    }
+  }
+
+  return { ok: true, memberIds, pendingEmails, invitations };
+}
+
+async function saveInvitations(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  invitations: PreparedInvitation[],
+) {
+  if (invitations.length === 0) return;
+  await tx.projectInvitation.createMany({
+    data: invitations.map(({ email, tokenHash, expiresAt }) => ({
+      projectId,
+      email,
+      tokenHash,
+      expiresAt,
+    })),
   });
+}
 
-  return students.length === collaboratorIds.length
-    ? collaboratorIds
-    : null;
+export async function acceptProjectInvitation(
+  actor: ProjectActivityActor & { email: string },
+  token: string,
+) {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  return prisma.$transaction(async (tx) => {
+    const invitation = await tx.projectInvitation.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        projectId: true,
+        email: true,
+        expiresAt: true,
+        acceptedAt: true,
+      },
+    });
+
+    if (!invitation) {
+      return {
+        ok: false as const,
+        status: 404,
+        message: "Undangan tidak ditemukan atau tautannya tidak valid.",
+      };
+    }
+    if (invitation.email.toLowerCase() !== actor.email.toLowerCase()) {
+      return {
+        ok: false as const,
+        status: 403,
+        message: "Masuk dengan email yang menerima undangan tersebut.",
+      };
+    }
+    if (invitation.acceptedAt) {
+      return {
+        ok: false as const,
+        status: 409,
+        message: "Undangan ini sudah pernah digunakan.",
+      };
+    }
+    if (invitation.expiresAt <= new Date()) {
+      return {
+        ok: false as const,
+        status: 410,
+        message: "Undangan sudah kedaluwarsa. Minta penginisiasi mengirim ulang.",
+      };
+    }
+
+    const updated = await tx.projectInvitation.updateMany({
+      where: {
+        id: invitation.id,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { acceptedAt: new Date() },
+    });
+    if (updated.count !== 1) {
+      return {
+        ok: false as const,
+        status: 409,
+        message: "Undangan sudah digunakan atau kedaluwarsa.",
+      };
+    }
+
+    const maxOrder = await tx.projectMember.aggregate({
+      where: { projectId: invitation.projectId },
+      _max: { displayOrder: true },
+    });
+    await tx.projectMember.createMany({
+      data: [
+        {
+          projectId: invitation.projectId,
+          userId: actor.id,
+          memberRole: ProjectMemberRole.CONTRIBUTOR,
+          displayOrder: (maxOrder._max.displayOrder ?? 0) + 1,
+        },
+      ],
+      skipDuplicates: true,
+    });
+
+    return { ok: true as const };
+  });
 }
 
 function createProjectSlug(title: string): string {
@@ -94,7 +277,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
 
   const creator = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, email: true, role: true },
   });
   if (!creator || creator.role !== UserRole.STUDENT) {
     return {
@@ -117,17 +300,17 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
   }
 
   const result = await prisma.$transaction(async (tx) => {
-    const collaboratorIds = await validateCollaboratorIds(
+    const collaborators = await resolveCollaborators(
       tx,
       input.collaboratorIds ?? [],
-      [creator.id],
+      input.collaboratorEmails ?? [],
+      creator,
     );
-    if (!collaboratorIds) {
+    if (!collaborators.ok) {
       return {
         ok: false as const,
         status: 400,
-        message:
-          "Pastikan setiap collaborator adalah akun mahasiswa lain yang belum dipilih.",
+        message: collaborators.message,
       };
     }
 
@@ -157,7 +340,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
               memberRole: ProjectMemberRole.CREATOR,
               displayOrder: 0,
             },
-            ...collaboratorIds.map((userId, index) => ({
+            ...collaborators.memberIds.map((userId, index) => ({
               userId,
               memberRole: ProjectMemberRole.CONTRIBUTOR,
               displayOrder: index + 1,
@@ -183,7 +366,15 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       },
     });
 
-    return { ok: true as const, project };
+    await saveInvitations(tx, project.id, collaborators.invitations);
+    return {
+      ok: true as const,
+      project,
+      invitations: collaborators.invitations.map(({ email, token }) => ({
+        email,
+        token,
+      })),
+    };
   });
 
   return result;
@@ -228,6 +419,13 @@ export async function getStudentProjects(studentId: string) {
         updatedAt: true,
         academicTerm: { select: { label: true } },
         activities: projectActivityListSelection,
+        invitations: {
+          where: {
+            acceptedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { email: true },
+        },
         members: {
           where: {
             memberRole: {
@@ -247,7 +445,7 @@ export async function getStudentProjects(studentId: string) {
   ]);
 
   return {
-    projects: projects.map(({ members, ...project }) => {
+    projects: projects.map(({ members, invitations, ...project }) => {
       const isCreator = members.some(
         (member) =>
           member.userId === studentId &&
@@ -257,6 +455,9 @@ export async function getStudentProjects(studentId: string) {
       return {
         ...project,
         isCreator,
+        invitedEmails: isCreator
+          ? invitations.map((invitation) => invitation.email)
+          : [],
         ...(isCreator
           ? {}
           : {
@@ -297,7 +498,14 @@ export async function resubmitStudentProject(
         publicationStatus: true,
         members: {
           where: { memberRole: ProjectMemberRole.CREATOR },
-          select: { userId: true },
+          select: { userId: true, user: { select: { email: true } } },
+        },
+        invitations: {
+          where: {
+            acceptedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { email: true },
         },
       },
     });
@@ -319,7 +527,8 @@ export async function resubmitStudentProject(
     }
 
     const creatorId = project.members[0]?.userId;
-    if (!creatorId) {
+    const creatorEmail = project.members[0]?.user.email;
+    if (!creatorId || !creatorEmail) {
       return {
         ok: false as const,
         status: 409,
@@ -327,17 +536,18 @@ export async function resubmitStudentProject(
       };
     }
 
-    const collaboratorIds = await validateCollaboratorIds(
+    const collaborators = await resolveCollaborators(
       tx,
       input.collaboratorIds ?? [],
-      [actor.id, creatorId],
+      input.collaboratorEmails ?? [],
+      { id: creatorId, email: creatorEmail },
+      project.invitations.map((invitation) => invitation.email),
     );
-    if (!collaboratorIds) {
+    if (!collaborators.ok) {
       return {
         ok: false as const,
         status: 400,
-        message:
-          "Pastikan setiap collaborator adalah akun mahasiswa lain yang belum dipilih.",
+        message: collaborators.message,
       };
     }
 
@@ -397,18 +607,37 @@ export async function resubmitStudentProject(
       where: {
         projectId,
         memberRole: ProjectMemberRole.CONTRIBUTOR,
+        ...(collaborators.memberIds.length > 0
+          ? { userId: { notIn: collaborators.memberIds } }
+          : {}),
       },
     });
-    if (collaboratorIds.length > 0) {
+    if (collaborators.memberIds.length > 0) {
       await tx.projectMember.createMany({
-        data: collaboratorIds.map((userId, index) => ({
+        data: collaborators.memberIds.map((userId, index) => ({
           projectId,
           userId,
           memberRole: ProjectMemberRole.CONTRIBUTOR,
           displayOrder: index + 1,
         })),
+        skipDuplicates: true,
       });
     }
+    await tx.projectInvitation.deleteMany({
+      where: {
+        projectId,
+        acceptedAt: null,
+        ...(collaborators.pendingEmails.length > 0
+          ? {
+              OR: [
+                { expiresAt: { lte: new Date() } },
+                { email: { notIn: collaborators.pendingEmails } },
+              ],
+            }
+          : {}),
+      },
+    });
+    await saveInvitations(tx, projectId, collaborators.invitations);
 
     await recordProjectActivity(tx, {
       projectId,
@@ -430,6 +659,10 @@ export async function resubmitStudentProject(
           updatedAt: true,
         },
       }),
+      invitations: collaborators.invitations.map(({ email, token }) => ({
+        email,
+        token,
+      })),
     };
   });
 }

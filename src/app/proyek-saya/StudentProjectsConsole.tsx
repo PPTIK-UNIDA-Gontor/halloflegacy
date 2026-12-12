@@ -11,10 +11,13 @@ import {
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
+import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
 import {
   getStudentProjects,
   resubmitStudentProject,
   type ProjectCollaborator,
+  type ProjectInvitationDraft,
+  type ResubmittedProjectResult,
   type StudentProject,
   type StudentProjectsResponse,
 } from "@/lib/projects/client";
@@ -65,7 +68,7 @@ function ProjectEditForm({
   project: StudentProject;
   academicTerms: StudentProjectsResponse["academicTerms"];
   onCancel: () => void;
-  onSubmitted: (title: string) => Promise<void>;
+  onSubmitted: (result: ResubmittedProjectResult) => Promise<void>;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -74,6 +77,7 @@ function ProjectEditForm({
       memberRole === "CONTRIBUTOR" && id ? [{ id, name }] : [],
     ),
   );
+  const [invitedEmails, setInvitedEmails] = useState(project.invitedEmails);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,12 +107,13 @@ function ProjectEditForm({
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
       collaboratorIds: collaborators.map((collaborator) => collaborator.id),
+      collaboratorEmails: invitedEmails,
     };
 
     setSubmitting(true);
     try {
-      await resubmitStudentProject(project.id, payload);
-      await onSubmitted(payload.title);
+      const result = await resubmitStudentProject(project.id, payload);
+      await onSubmitted(result);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Gagal mengirim revisi.",
@@ -300,6 +305,8 @@ function ProjectEditForm({
         </h4>
         <ProjectCollaboratorPicker
           onChange={setCollaborators}
+          invitedEmails={invitedEmails}
+          onInvitedEmailsChange={setInvitedEmails}
           value={collaborators}
         />
       </div>
@@ -343,6 +350,10 @@ export default function StudentProjectsConsole() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [resubmissionInvitations, setResubmissionInvitations] = useState<{
+    projectTitle: string;
+    invitations: ProjectInvitationDraft[];
+  } | null>(null);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
   const refreshProjects = useCallback(async () => {
@@ -385,11 +396,15 @@ export default function StudentProjectsConsole() {
     };
   }, []);
 
-  async function handleResubmitted(title: string) {
+  async function handleResubmitted(result: ResubmittedProjectResult) {
     setEditingProjectId(null);
     setSuccessMessage(
-      `${title} berhasil dikirim ulang dan menunggu verifikasi dosen.`,
+      `${result.project.title} berhasil dikirim ulang dan menunggu verifikasi dosen.`,
     );
+    setResubmissionInvitations({
+      projectTitle: result.project.title,
+      invitations: result.invitations,
+    });
     await refreshProjects();
   }
 
@@ -452,7 +467,15 @@ export default function StudentProjectsConsole() {
               aria-hidden="true"
               className="h-5 w-5 shrink-0 text-emerald-300"
             />
-            {successMessage}
+            <div className="min-w-0 flex-1">
+              <p>{successMessage}</p>
+              {resubmissionInvitations && (
+                <ProjectInvitationDrafts
+                  invitations={resubmissionInvitations.invitations}
+                  projectTitle={resubmissionInvitations.projectTitle}
+                />
+              )}
+            </div>
           </div>
         )}
 
