@@ -151,7 +151,7 @@ Status akses harus ditampilkan sebagai badge pada kartu proyek dan halaman detai
 * Tahun akademik, semester, angkatan, mata kuliah, tingkat studi, dan tanggal mulai/selesai.
 * Jenis karya: proyek mata kuliah, KP, skripsi/tugas akhir, lomba, riset, side project, atau kontribusi open source.
 * Bidang/domain, individu atau tim, dosen pembimbing, serta hubungan *built upon* dengan karya lain.
-* Status: draft, menunggu verifikasi, terbit, aktif, diarsipkan, atau tidak lagi dapat diakses.
+* Status: draft, menunggu verifikasi, perlu revisi, terbit, aktif, diarsipkan, atau tidak lagi dapat diakses.
 
 ---
 
