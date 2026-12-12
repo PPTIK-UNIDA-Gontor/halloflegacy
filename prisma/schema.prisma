@@ -41,6 +41,7 @@ enum ProjectType {
 enum PublicationStatus {
   DRAFT
   PENDING_REVIEW
+  REVISION_REQUESTED
   PUBLISHED
   ARCHIVED
   UNAVAILABLE
@@ -273,6 +274,8 @@ model Project {
   startedAt              DateTime?
   finishedAt             DateTime?
   publicationStatus      PublicationStatus @default(DRAFT)
+  reviewNote             String?
+  reviewedAt             DateTime?
   repoAccess             RepoAccess        @default(PRIVATE)
   repoUrl                String?
   repoPlatform           String?
