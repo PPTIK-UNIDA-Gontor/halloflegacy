@@ -196,9 +196,7 @@ export default function AcademicTermConsole() {
           </Link>
           <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="text-[11px] tracking-[0.18em] text-[#ee6436]">
-                ADMIN CONSOLE // ACADEMIC CALENDAR
-              </p>
+          
               <h1 className="mt-3 font-[SCHABO,sans-serif] text-[clamp(3rem,7vw,6rem)] uppercase leading-[0.9]">
                 Term Akademik
               </h1>

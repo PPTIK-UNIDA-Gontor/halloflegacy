@@ -200,13 +200,13 @@ function ProjectCard({
         </dl>
 
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-white/10 pt-4">
-          <span className="text-[8px] tracking-[0.1em] text-[#77756d]">
+          <span className="text-[8px] tracking-widest text-[#77756d]">
             DITERBITKAN {formatDate(project.publishedAt).toUpperCase()}
           </span>
           <div className="flex flex-wrap gap-3">
             {project.repoUrl && (
               <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.1em] text-[#e2a66f] hover:text-white"
+                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
                 href={project.repoUrl}
                 rel="noreferrer"
                 target="_blank"
@@ -217,7 +217,7 @@ function ProjectCard({
             )}
             {project.liveDemoUrl && (
               <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.1em] text-[#e2a66f] hover:text-white"
+                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
                 href={project.liveDemoUrl}
                 rel="noreferrer"
                 target="_blank"
@@ -228,7 +228,7 @@ function ProjectCard({
             )}
             {project.videoDemoUrl && (
               <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.1em] text-[#e2a66f] hover:text-white"
+                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
                 href={project.videoDemoUrl}
                 rel="noreferrer"
                 target="_blank"
@@ -326,36 +326,26 @@ export default function ProjectGallery({
       />
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-[#f2eeda]/15 pb-10 sm:pb-14">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-[#ee6436]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#ee6436]" />
-              HALL OF LEGACY // PUBLIC ARCHIVE
-            </p>
-            <Link
-              className="inline-flex min-h-10 items-center gap-2 border border-[#ee6436]/50 px-4 text-[9px] tracking-[0.12em] text-[#ff936d] transition-colors hover:bg-[#ee6436] hover:text-[#141414]"
-              href="/inisiatif-proyek"
-            >
-              AJUKAN KARYA
-              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-end">
-            <div>
-              <p className="mb-4 text-[9px] tracking-[0.17em] text-[#aaa79b]">
-                KARYA TERBIT · TERVERIFIKASI DOSEN · TERBUKA UNTUK DIJELAJAHI
+          <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
+            <h1 className="font-[SCHABO,sans-serif] text-[clamp(4rem,11vw,9rem)] uppercase leading-[0.78] tracking-tight">
+              Hall of
+              <br />
+              <span className="text-[#ee6436]">Legacy</span>
+            </h1>
+            <div className="flex w-full max-w-md flex-col gap-6 lg:justify-self-end">
+              <Link
+                className="inline-flex min-h-10 w-fit self-end items-center gap-2 border border-[#ee6436]/50 px-4 text-[9px] tracking-[0.12em] text-[#ff936d] transition-colors hover:bg-[#ee6436] hover:text-[#141414]"
+                href="/inisiatif-proyek"
+              >
+                AJUKAN KARYA
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </Link>
+              <p className="text-sm normal-case leading-7 text-[#b8b5a8]">
+                Arsip hidup karya teknologi mahasiswa Teknik Informatika. Setiap
+                proyek di sini telah melewati verifikasi dosen dan dipilih untuk
+                menjadi bagian dari jejak inovasi.
               </p>
-              <h1 className="font-[SCHABO,sans-serif] text-[clamp(4rem,11vw,9rem)] uppercase leading-[0.78] tracking-[-0.025em]">
-                Hall of
-                <br />
-                <span className="text-[#ee6436]">Legacy.</span>
-              </h1>
             </div>
-            <p className="max-w-md text-sm normal-case leading-7 text-[#b8b5a8] lg:justify-self-end">
-              Arsip hidup karya teknologi mahasiswa Teknik Informatika. Setiap
-              proyek di sini telah melewati verifikasi dosen dan dipilih untuk
-              menjadi bagian dari jejak inovasi.
-            </p>
           </div>
         </header>
 
@@ -507,7 +497,7 @@ export default function ProjectGallery({
           </section>
         )}
 
-        <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-[9px] tracking-[0.1em] text-[#77756d]">
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-[9px] tracking-widest text-[#77756d]">
           <p>HANYA KARYA YANG TELAH DITERBITKAN DITAMPILKAN DI ARSIP PUBLIK.</p>
           <Link
             className="inline-flex items-center gap-1.5 transition-colors hover:text-white"

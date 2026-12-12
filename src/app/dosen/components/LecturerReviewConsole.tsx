@@ -487,10 +487,9 @@ export default function LecturerReviewConsole() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-9 border-b border-[#f2eeda]/15 pb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.17em] text-sky-200">
-              <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-              HALL OF LEGACY // LECTURER VERIFICATION
-            </p>
+            <h1 className="mt-5 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7vw,6.5rem)] uppercase leading-[0.9]">
+              Panel Dosen
+            </h1>
             <button
               className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-widest hover:border-sky-300 disabled:opacity-50"
               disabled={refreshing || loading}
@@ -504,9 +503,7 @@ export default function LecturerReviewConsole() {
               MUAT ULANG
             </button>
           </div>
-          <h1 className="mt-5 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7vw,6.5rem)] uppercase leading-[0.9]">
-            Panel Dosen
-          </h1>
+
           <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
             Semua dosen dapat memverifikasi seluruh proyek yang diajukan,
             memeriksa akses repositori, dan memutuskan status publikasinya.
@@ -536,8 +533,14 @@ export default function LecturerReviewConsole() {
             className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"
           >
             <StatCard label="SELURUH PROYEK" value={data.stats.total} />
-            <StatCard label="MENUNGGU VERIFIKASI" value={data.stats.pendingReview} />
-            <StatCard label="PERLU REVISI" value={data.stats.revisionRequested} />
+            <StatCard
+              label="MENUNGGU VERIFIKASI"
+              value={data.stats.pendingReview}
+            />
+            <StatCard
+              label="PERLU REVISI"
+              value={data.stats.revisionRequested}
+            />
             <StatCard label="SUDAH TERBIT" value={data.stats.published} />
             <StatCard label="DIARSIPKAN" value={data.stats.archived} />
             <StatCard label="TIDAK TERSEDIA" value={data.stats.unavailable} />
@@ -547,18 +550,19 @@ export default function LecturerReviewConsole() {
         <section>
           <div className="mb-5 flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
             <div>
-            <h2 className="font-[SCHABO,sans-serif] text-3xl uppercase">
-              Semua Proyek
-            </h2>
-            <p className="mt-2 text-xs normal-case text-[#8c8a7f]">
-              Daftar mencakup seluruh pengajuan dari semua mahasiswa dan dosen
-              pembimbing.
-            </p>
-            {data && (
-              <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
-                MENAMPILKAN {visibleProjects.length} DARI {data.projects.length} PROYEK
-              </span>
-            )}
+              <h2 className="font-[SCHABO,sans-serif] text-3xl uppercase">
+                Semua Proyek
+              </h2>
+              <p className="mt-2 text-xs normal-case text-[#8c8a7f]">
+                Daftar mencakup seluruh pengajuan dari semua mahasiswa dan dosen
+                pembimbing.
+              </p>
+              {data && (
+                <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
+                  MENAMPILKAN {visibleProjects.length} DARI{" "}
+                  {data.projects.length} PROYEK
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               {filters.map((filter) => (

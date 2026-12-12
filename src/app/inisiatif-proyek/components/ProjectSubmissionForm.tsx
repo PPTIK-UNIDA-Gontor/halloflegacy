@@ -180,10 +180,9 @@ export default function ProjectSubmissionForm({
         className="pointer-events-none fixed inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(242,238,218,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.045)_1px,transparent_1px)] [background-position:center] [background-size:60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
       <div className="mx-auto max-w-6xl">
-        <header className="mb-12 border-b border-[#f2eeda]/15 pb-9 sm:mb-16 sm:pb-12">
+        <header className="mb-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-[11px] tracking-[0.18em] text-[#ee6436]">
-              HALL OF LEGACY // SUBMIT LEGACY
             </p>
             <Link
               href="/hall-of-legacy"

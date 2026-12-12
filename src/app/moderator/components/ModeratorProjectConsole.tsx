@@ -418,9 +418,10 @@ export default function ModeratorProjectConsole() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-9 border-b border-[#f2eeda]/15 pb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-[10px] tracking-[0.17em] text-amber-200">
-              HALL OF LEGACY // METADATA REVIEW
-            </p>
+            <h1 className="mt-5 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7vw,6.5rem)] uppercase leading-[0.9]">
+              Panel Moderator
+            </h1>
+
             <button
               className="inline-flex min-h-10 items-center gap-2 border border-white/15 px-4 text-[10px] tracking-widest hover:border-amber-300 disabled:opacity-50"
               disabled={refreshing || loading}
@@ -433,14 +434,12 @@ export default function ModeratorProjectConsole() {
               />
               MUAT ULANG
             </button>
+            <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
+              Lihat semua proyek dan koreksi metadata yang kurang sesuai.
+              Moderator tidak mengubah status publikasi maupun hasil verifikasi
+              dosen.
+            </p>
           </div>
-          <h1 className="mt-5 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7vw,6.5rem)] uppercase leading-[0.9]">
-            Panel Moderator
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
-            Lihat semua proyek dan koreksi metadata yang kurang sesuai. Moderator
-            tidak mengubah status publikasi maupun hasil verifikasi dosen.
-          </p>
         </header>
 
         {errorMessage && (

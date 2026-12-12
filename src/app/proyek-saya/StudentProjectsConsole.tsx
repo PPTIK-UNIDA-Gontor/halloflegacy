@@ -418,7 +418,6 @@ export default function StudentProjectsConsole() {
         <header className="mb-10 border-b border-[#f2eeda]/15 pb-9">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-[11px] tracking-[0.18em] text-[#ee6436]">
-              HALL OF LEGACY // STUDENT TRACKING
             </p>
             <div className="flex flex-wrap gap-4">
               <Link
@@ -501,7 +500,7 @@ export default function StudentProjectsConsole() {
                       <span className="border border-[#ee6436]/35 bg-[#ee6436]/8 px-3 py-1 text-[9px] tracking-[0.12em] text-[#ff9a77]">
                         {STATUS_LABELS[project.publicationStatus].toUpperCase()}
                       </span>
-                      <span className="text-[10px] tracking-[0.1em] text-[#8c8a7f]">
+                      <span className="text-[10px] tracking-widest text-[#8c8a7f]">
                         {project.academicTerm.label}
                       </span>
                     </div>
@@ -522,7 +521,7 @@ export default function StudentProjectsConsole() {
                       </p>
                     </div>
                   </div>
-                  <div className="text-[10px] tracking-[0.1em] text-[#8c8a7f] sm:text-right">
+                  <div className="text-[10px] tracking-widest text-[#8c8a7f] sm:text-right">
                     <p>DIAJUKAN {formatDate(project.createdAt)}</p>
                     <p className="mt-2">DIPERBARUI {formatDate(project.updatedAt)}</p>
                   </div>
