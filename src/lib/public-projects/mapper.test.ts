@@ -56,6 +56,7 @@ function buildRawDetail(
       {
         memberRole: ProjectMemberRole.CREATOR,
         user: {
+          id: "user-nadia",
           name: "Nadia Putri",
           angkatan: 2023,
           githubUsername: "nadiaputri",
@@ -64,6 +65,7 @@ function buildRawDetail(
       {
         memberRole: ProjectMemberRole.CONTRIBUTOR,
         user: {
+          id: "user-aulia",
           name: "Aulia Rahman",
           angkatan: 2022,
           githubUsername: null,
@@ -156,6 +158,7 @@ describe("public project mappers", () => {
     expect(detail?.media).toHaveLength(1);
     expect(detail?.media[0]?.id).toBe("m-1");
     expect(detail?.creators).toHaveLength(2);
+    expect(detail?.creators[0]?.id).toBe("user-nadia");
     expect(detail?.supervisors).toEqual(["Dr. Hendra Wijaya, M.Kom."]);
   });
 

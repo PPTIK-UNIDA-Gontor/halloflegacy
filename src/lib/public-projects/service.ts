@@ -1,17 +1,21 @@
 import "server-only";
 
 import {
+  Prisma,
   ProjectMemberRole,
   PublicationStatus,
   TaxonomyCategory,
+  UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
 import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
 import {
+  mapPublicCreatorProfile,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
 } from "./mapper";
 import type {
+  PublicCreatorProfile,
   PublicProject,
   PublicProjectDetail,
   PublicProjectGalleryData,
@@ -36,45 +40,47 @@ const publicTechStackSelect = {
   },
 } as const;
 
+const publicProjectSummarySelect = {
+  id: true,
+  slug: true,
+  title: true,
+  tagline: true,
+  description: true,
+  angkatan: true,
+  studyLevel: true,
+  projectType: true,
+  domain: true,
+  courseName: true,
+  supervisorName: true,
+  publicationStatus: true,
+  repoAccess: true,
+  repoUrl: true,
+  licenseName: true,
+  liveDemoUrl: true,
+  videoDemoUrl: true,
+  totalVotesCached: true,
+  createdAt: true,
+  reviewedAt: true,
+  academicTerm: { select: { label: true } },
+  members: {
+    where: {
+      memberRole: {
+        in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
+      },
+    },
+    orderBy: { displayOrder: "asc" },
+    select: {
+      user: { select: { name: true } },
+    },
+  },
+  taxonomies: publicTechStackSelect,
+} satisfies Prisma.ProjectSelect;
+
 export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
   const projects = await prisma.project.findMany({
     where: { publicationStatus: PublicationStatus.PUBLISHED },
     orderBy: [{ reviewedAt: "desc" }, { createdAt: "desc" }],
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      tagline: true,
-      description: true,
-      angkatan: true,
-      studyLevel: true,
-      projectType: true,
-      domain: true,
-      courseName: true,
-      supervisorName: true,
-      publicationStatus: true,
-      repoAccess: true,
-      repoUrl: true,
-      licenseName: true,
-      liveDemoUrl: true,
-      videoDemoUrl: true,
-      totalVotesCached: true,
-      createdAt: true,
-      reviewedAt: true,
-      academicTerm: { select: { label: true } },
-      members: {
-        where: {
-          memberRole: {
-            in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
-          },
-        },
-        orderBy: { displayOrder: "asc" },
-        select: {
-          user: { select: { name: true } },
-        },
-      },
-      taxonomies: publicTechStackSelect,
-    },
+    select: publicProjectSummarySelect,
   });
 
   const publicProjects: PublicProject[] = projects.flatMap((project) => {
@@ -142,6 +148,7 @@ export async function getPublicProjectBySlug(
           memberRole: true,
           user: {
             select: {
+              id: true,
               name: true,
               angkatan: true,
               githubUsername: true,
@@ -163,4 +170,50 @@ export async function getPublicProjectBySlug(
   });
 
   return mapPublicProjectDetail(project);
+}
+
+export async function getPublicCreatorProfile(
+  userId: string,
+): Promise<PublicCreatorProfile | null> {
+  const normalizedUserId = userId.trim();
+  if (!normalizedUserId) return null;
+
+  const user = await prisma.user.findFirst({
+    where: {
+      id: normalizedUserId,
+      role: UserRole.STUDENT,
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      angkatan: true,
+      graduationYear: true,
+      bio: true,
+      githubUsername: true,
+      linkedinUrl: true,
+      projectMemberships: {
+        where: {
+          memberRole: {
+            in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
+          },
+          project: {
+            publicationStatus: PublicationStatus.PUBLISHED,
+          },
+        },
+        orderBy: [
+          { project: { reviewedAt: "desc" } },
+          { project: { createdAt: "desc" } },
+        ],
+        select: {
+          memberRole: true,
+          project: {
+            select: publicProjectSummarySelect,
+          },
+        },
+      },
+    },
+  });
+
+  return mapPublicCreatorProfile(user);
 }

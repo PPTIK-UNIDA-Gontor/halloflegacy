@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   Blocks,
@@ -19,11 +20,19 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
+import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
 } from "@/lib/public-projects/constants";
+import {
+  buildCatalogUrlWithTech,
+  extractUsedTechStackOptions,
+  filterAndSortGalleryProjects,
+  resolveSelectedTechSlug,
+  type GallerySortOrder,
+} from "@/lib/public-projects/gallery-filters";
 import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/types";
 
 const PROJECT_TYPES: Record<
@@ -66,8 +75,6 @@ const PROJECT_TYPES: Record<
     art: "from-[#68a875]/70 via-[#315b3b] to-[#191919]",
   },
 };
-
-type SortOrder = "newest" | "oldest" | "title";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
@@ -270,10 +277,14 @@ export default function ProjectGallery({
 }: {
   data: PublicProjectGalleryData;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [search, setSearch] = useState("");
   const [projectType, setProjectType] = useState<ProjectType | "ALL">("ALL");
   const [cohort, setCohort] = useState("ALL");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const [sortOrder, setSortOrder] = useState<GallerySortOrder>("newest");
 
   const cohorts = useMemo(
     () =>
@@ -283,57 +294,55 @@ export default function ProjectGallery({
     [data.projects],
   );
 
-  const visibleProjects = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("id-ID");
-    const filtered = data.projects.filter((project) => {
-      if (projectType !== "ALL" && project.projectType !== projectType) {
-        return false;
-      }
-      if (cohort !== "ALL" && String(project.angkatan) !== cohort) {
-        return false;
-      }
-      if (!query) return true;
+  const availableTechOptions = useMemo(
+    () => extractUsedTechStackOptions(data.projects),
+    [data.projects],
+  );
 
-      const searchableText = [
-        project.title,
-        project.tagline,
-        project.description,
-        project.domain,
-        project.courseName,
-        project.supervisorName,
-        project.academicTermLabel,
-        ...project.members,
-        ...project.techStack.map((item) => item.name),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("id-ID");
+  const groupedTechOptions = useMemo(
+    () => groupTechStackByCategory(availableTechOptions),
+    [availableTechOptions],
+  );
 
-      return searchableText.includes(query);
-    });
+  const rawTechParam = searchParams.get("tech");
+  const selectedTechSlug = useMemo(
+    () => resolveSelectedTechSlug(rawTechParam, availableTechOptions),
+    [availableTechOptions, rawTechParam],
+  );
 
-    return filtered.sort((left, right) => {
-      if (sortOrder === "title") {
-        return left.title.localeCompare(right.title, "id");
-      }
-
-      const leftDate = new Date(left.publishedAt).getTime();
-      const rightDate = new Date(right.publishedAt).getTime();
-      return sortOrder === "newest" ? rightDate - leftDate : leftDate - rightDate;
-    });
-  }, [cohort, data.projects, projectType, search, sortOrder]);
+  const visibleProjects = useMemo(
+    () =>
+      filterAndSortGalleryProjects(data.projects, {
+        search,
+        projectType,
+        cohort,
+        techSlug: selectedTechSlug,
+        sortOrder,
+      }),
+    [cohort, data.projects, projectType, search, selectedTechSlug, sortOrder],
+  );
 
   const hasFilters =
     search.length > 0 ||
     projectType !== "ALL" ||
     cohort !== "ALL" ||
+    selectedTechSlug !== "ALL" ||
     sortOrder !== "newest";
+
+  function handleTechChange(nextSlug: string) {
+    const nextUrl = buildCatalogUrlWithTech(pathname, searchParams, nextSlug);
+    router.replace(nextUrl, { scroll: false });
+  }
 
   function clearFilters() {
     setSearch("");
     setProjectType("ALL");
     setCohort("ALL");
     setSortOrder("newest");
+    if (rawTechParam !== null) {
+      const nextUrl = buildCatalogUrlWithTech(pathname, searchParams, "ALL");
+      router.replace(nextUrl, { scroll: false });
+    }
   }
 
   return (
@@ -398,7 +407,13 @@ export default function ProjectGallery({
         </section>
 
         <section aria-label="Filter proyek" className="py-8 sm:py-10">
-          <div className="grid gap-3 lg:grid-cols-[minmax(16rem,1.5fr)_repeat(3,minmax(9rem,0.65fr))]">
+          <div
+            className={`grid gap-3 ${
+              groupedTechOptions.length > 0
+                ? "lg:grid-cols-[minmax(14rem,1.4fr)_repeat(4,minmax(8.5rem,0.65fr))]"
+                : "lg:grid-cols-[minmax(16rem,1.5fr)_repeat(3,minmax(9rem,0.65fr))]"
+            }`}
+          >
             <label className="relative block">
               <span className="sr-only">Cari proyek</span>
               <Search
@@ -445,12 +460,36 @@ export default function ProjectGallery({
                 ))}
               </select>
             </label>
+            {groupedTechOptions.length > 0 && (
+              <label>
+                <span className="sr-only">Filter tech stack</span>
+                <select
+                  className="h-12 w-full border border-white/15 bg-[#1a1a1a] px-3 text-[10px] tracking-[0.08em] outline-none focus:border-[#ee6436]"
+                  onChange={(event) => handleTechChange(event.target.value)}
+                  value={selectedTechSlug}
+                >
+                  <option value="ALL">SEMUA TECH STACK</option>
+                  {groupedTechOptions.map((group) => (
+                    <optgroup
+                      key={group.category}
+                      label={group.label.toUpperCase()}
+                    >
+                      {group.items.map((tech) => (
+                        <option key={tech.id} value={tech.slug}>
+                          {tech.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               <span className="sr-only">Urutkan proyek</span>
               <select
                 className="h-12 w-full border border-white/15 bg-[#1a1a1a] px-3 text-[10px] tracking-[0.08em] outline-none focus:border-[#ee6436]"
                 onChange={(event) =>
-                  setSortOrder(event.target.value as SortOrder)
+                  setSortOrder(event.target.value as GallerySortOrder)
                 }
                 value={sortOrder}
               >
@@ -460,6 +499,66 @@ export default function ProjectGallery({
               </select>
             </label>
           </div>
+
+          {groupedTechOptions.length > 0 && (
+            <div
+              aria-label="Filter tech stack per kategori"
+              className="mt-4 border border-white/10 bg-[#181818] p-4"
+              role="group"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[9px] tracking-[0.14em] text-[#8c8a7f]">
+                  FILTER TECH STACK
+                </span>
+                <button
+                  aria-pressed={selectedTechSlug === "ALL"}
+                  className={`cursor-pointer border px-2.5 py-1 text-[9px] tracking-[0.1em] transition-colors ${
+                    selectedTechSlug === "ALL"
+                      ? "border-[#f2eeda] bg-[#f2eeda] text-[#141414]"
+                      : "border-white/15 bg-[#141414] text-[#aaa79b] hover:border-white/35 hover:text-white"
+                  }`}
+                  onClick={() => handleTechChange("ALL")}
+                  type="button"
+                >
+                  SEMUA
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {groupedTechOptions.map((group) => (
+                  <div
+                    className="border border-white/8 bg-[#141414] p-3"
+                    key={group.category}
+                  >
+                    <p className="mb-2 text-[9px] tracking-[0.12em] text-[#ee6436]">
+                      {group.shortLabel.toUpperCase()}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.items.map((tech) => {
+                        const active = selectedTechSlug === tech.slug;
+                        return (
+                          <button
+                            aria-pressed={active}
+                            className={`cursor-pointer border px-2.5 py-1 text-[11px] normal-case transition-colors ${
+                              active
+                                ? "border-[#ee6436] bg-[#ee6436]/20 text-[#ff9a77]"
+                                : "border-white/12 bg-[#1a1a1a] text-[#c8c4b5] hover:border-white/35 hover:text-white"
+                            }`}
+                            key={tech.id}
+                            onClick={() =>
+                              handleTechChange(active ? "ALL" : tech.slug)
+                            }
+                            type="button"
+                          >
+                            {tech.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[9px] tracking-[0.12em] text-[#8c8a7f]">
             <p>
               MENAMPILKAN {visibleProjects.length} DARI {data.projects.length}{" "}

@@ -349,15 +349,18 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                   </p>
                   {project.creators.length > 0 ? (
                     <ul className="mt-2.5 space-y-2.5">
-                      {project.creators.map((creator, index) => (
+                      {project.creators.map((creator) => (
                         <li
                           className="flex items-start justify-between gap-3 border border-white/10 bg-[#141414] px-3.5 py-2.5"
-                          key={`${creator.name}-${index}`}
+                          key={`${creator.id}-${creator.memberRole}`}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium normal-case text-[#f2eeda]">
+                            <Link
+                              className="block truncate text-xs font-medium normal-case text-[#f2eeda] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#ff9a77] hover:decoration-[#ee6436]"
+                              href={`/kreator/${encodeURIComponent(creator.id)}`}
+                            >
                               {creator.name}
-                            </p>
+                            </Link>
                             <p className="mt-0.5 text-[10px] normal-case text-[#8c8a7f]">
                               {MEMBER_ROLE_LABELS[creator.memberRole]}
                               {creator.angkatan

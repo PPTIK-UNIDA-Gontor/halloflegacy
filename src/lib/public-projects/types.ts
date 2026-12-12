@@ -33,10 +33,27 @@ export type PublicProject = {
 };
 
 export type PublicProjectMember = {
+  id: string;
   name: string;
   memberRole: ProjectMemberRole;
   angkatan: number | null;
   githubUsername: string | null;
+};
+
+export type PublicCreatorProject = PublicProject & {
+  memberRole: ProjectMemberRole;
+};
+
+export type PublicCreatorProfile = {
+  id: string;
+  name: string;
+  angkatan: number | null;
+  graduationYear: number | null;
+  bio: string | null;
+  githubUsername: string | null;
+  githubUrl: string | null;
+  linkedinUrl: string | null;
+  projects: PublicCreatorProject[];
 };
 
 export type PublicProjectMediaItem = {

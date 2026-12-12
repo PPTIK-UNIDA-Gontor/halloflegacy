@@ -6,13 +6,19 @@ import {
   RepoAccess,
   StudyLevel,
   TaxonomyCategory,
+  UserRole,
 } from "@prisma/client";
 import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
   type TechStackOption,
 } from "@/lib/projects/tech-stack";
-import type { PublicProject, PublicProjectDetail } from "./types";
+import type {
+  PublicCreatorProfile,
+  PublicCreatorProject,
+  PublicProject,
+  PublicProjectDetail,
+} from "./types";
 
 export function safeHttpUrl(value: string | null): string | null {
   if (!value) return null;
@@ -32,6 +38,37 @@ export function isPublicSourceAccess(repoAccess: RepoAccess): boolean {
     repoAccess === RepoAccess.OPEN_SOURCE ||
     repoAccess === RepoAccess.SOURCE_AVAILABLE
   );
+}
+
+const GITHUB_USERNAME_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+
+export function resolveGithubProfileLink(
+  rawUsername: string | null,
+): { username: string; url: string } | null {
+  if (!rawUsername) return null;
+  const cleaned = rawUsername.trim().replace(/^@+/, "");
+  if (!GITHUB_USERNAME_PATTERN.test(cleaned)) {
+    return null;
+  }
+
+  const url = safeHttpUrl(`https://github.com/${encodeURIComponent(cleaned)}`);
+  return url ? { username: cleaned, url } : null;
+}
+
+export function safeLinkedInProfileUrl(value: string | null): string | null {
+  const safeUrl = safeHttpUrl(value);
+  if (!safeUrl) return null;
+
+  try {
+    const parsed = new URL(safeUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "linkedin.com" || host.endsWith(".linkedin.com")) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 type RawTaxonomyLink = {
@@ -112,6 +149,7 @@ export type RawPublicProjectDetail = Omit<RawPublicProjectSummary, "members"> & 
   members: Array<{
     memberRole: ProjectMemberRole;
     user: {
+      id: string;
       name: string;
       angkatan: number | null;
       githubUsername: string | null;
@@ -175,6 +213,7 @@ export function mapPublicProjectDetail(
         member.memberRole === ProjectMemberRole.CONTRIBUTOR,
     )
     .map((member) => ({
+      id: member.user.id,
       name: member.user.name,
       memberRole: member.memberRole,
       angkatan: member.user.angkatan,
@@ -247,5 +286,80 @@ export function mapPublicProjectDetail(
     supervisors,
     techStack: mapTechStack(project.taxonomies),
     media,
+  };
+}
+
+export type RawPublicCreatorProfile = {
+  id: string;
+  name: string;
+  role: UserRole;
+  angkatan: number | null;
+  graduationYear: number | null;
+  bio: string | null;
+  githubUsername: string | null;
+  linkedinUrl: string | null;
+  projectMemberships: Array<{
+    memberRole: ProjectMemberRole;
+    project: RawPublicProjectSummary;
+  }>;
+};
+
+export function mapPublicCreatorProfile(
+  user: RawPublicCreatorProfile | null,
+): PublicCreatorProfile | null {
+  if (!user || user.role !== UserRole.STUDENT) {
+    return null;
+  }
+
+  const projectsById = new Map<string, PublicCreatorProject>();
+
+  for (const membership of user.projectMemberships) {
+    if (
+      membership.memberRole !== ProjectMemberRole.CREATOR &&
+      membership.memberRole !== ProjectMemberRole.CONTRIBUTOR
+    ) {
+      continue;
+    }
+
+    const mappedProject = mapPublicProjectSummary(membership.project);
+    if (!mappedProject) {
+      continue;
+    }
+
+    const existing = projectsById.get(mappedProject.id);
+    if (
+      !existing ||
+      (existing.memberRole !== ProjectMemberRole.CREATOR &&
+        membership.memberRole === ProjectMemberRole.CREATOR)
+    ) {
+      projectsById.set(mappedProject.id, {
+        ...mappedProject,
+        memberRole: membership.memberRole,
+      });
+    }
+  }
+
+  const projects = Array.from(projectsById.values()).sort(
+    (left, right) =>
+      new Date(right.publishedAt).getTime() -
+      new Date(left.publishedAt).getTime(),
+  );
+
+  if (projects.length === 0) {
+    return null;
+  }
+
+  const github = resolveGithubProfileLink(user.githubUsername);
+
+  return {
+    id: user.id,
+    name: user.name,
+    angkatan: user.angkatan,
+    graduationYear: user.graduationYear,
+    bio: user.bio?.trim() || null,
+    githubUsername: github?.username ?? null,
+    githubUrl: github?.url ?? null,
+    linkedinUrl: safeLinkedInProfileUrl(user.linkedinUrl),
+    projects,
   };
 }
