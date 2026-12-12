@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
+import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import {
   getLecturerProjects,
   submitLecturerReview,
@@ -171,6 +172,7 @@ function ProjectReviewCard({
               </p>
             </div>
           )}
+          <ProjectActivityTimeline activities={project.activities} />
           <dl className="mt-5 grid gap-3 text-xs normal-case sm:grid-cols-2">
             <div>
               <dt className="text-[9px] uppercase tracking-[0.12em] text-[#8c8a7f]">

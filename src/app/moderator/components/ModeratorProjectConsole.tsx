@@ -9,6 +9,7 @@ import {
   Save,
   X,
 } from "lucide-react";
+import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import {
   getModeratorProjects,
   updateModeratorProject,
@@ -357,6 +358,7 @@ function ProjectMetadataEditor({
           </div>
         </form>
       )}
+      <ProjectActivityTimeline activities={project.activities} />
     </article>
   );
 }

@@ -29,8 +29,8 @@ async function ProjectInitiationContent() {
 
   if (creator.role !== UserRole.STUDENT) {
     return (
-      <main className="relative isolate min-h-screen overflow-hidden bg-[#141414] px-5 pb-20 pt-32 text-[#f2eeda] sm:px-8">
-        <div className="mx-auto max-w-3xl border border-[#ee6436]/30 bg-[#1a1a1a] p-8 sm:p-12">
+      <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[#141414] px-5 py-24 text-[#f2eeda] sm:px-8">
+        <div className="w-full max-w-3xl border border-[#ee6436]/30 bg-[#1a1a1a] p-8 sm:p-12">
           <p className="text-xs tracking-[0.18em] text-[#ee6436]">
             AKSES TERBATAS // STUDENT PORTAL
           </p>

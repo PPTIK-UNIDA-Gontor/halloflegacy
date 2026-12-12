@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Send,
 } from "lucide-react";
+import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import {
   getStudentProjects,
   resubmitStudentProject,
@@ -495,6 +496,8 @@ export default function StudentProjectsConsole() {
                     </p>
                   </div>
                 )}
+
+                <ProjectActivityTimeline activities={project.activities} />
 
                 {project.publicationStatus === "REVISION_REQUESTED" &&
                   editingProjectId !== project.id && (
