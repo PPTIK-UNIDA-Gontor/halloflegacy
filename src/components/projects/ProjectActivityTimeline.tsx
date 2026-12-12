@@ -50,6 +50,7 @@ const FIELD_LABELS: Record<string, string> = {
   licenseName: "Lisensi",
   liveDemoUrl: "Live demo",
   videoDemoUrl: "Video demo",
+  techStack: "Tech stack",
 };
 
 function formatDate(value: string) {

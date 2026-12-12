@@ -12,6 +12,7 @@ import {
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
+import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
   getStudentProjects,
   resubmitStudentProject,
@@ -22,6 +23,7 @@ import {
   type StudentProjectsResponse,
 } from "@/lib/projects/client";
 import type { ProjectSubmissionPayload } from "@/lib/projects/client";
+import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPES,
   REPO_ACCESS_OPTIONS,
@@ -62,11 +64,13 @@ function formatDate(value: string) {
 function ProjectEditForm({
   project,
   academicTerms,
+  techStackOptions,
   onCancel,
   onSubmitted,
 }: {
   project: StudentProject;
   academicTerms: StudentProjectsResponse["academicTerms"];
+  techStackOptions: StudentProjectsResponse["techStackOptions"];
   onCancel: () => void;
   onSubmitted: (result: ResubmittedProjectResult) => Promise<void>;
 }) {
@@ -78,6 +82,12 @@ function ProjectEditForm({
     ),
   );
   const [invitedEmails, setInvitedEmails] = useState(project.invitedEmails);
+  const [techStackIds, setTechStackIds] = useState<string[]>(() =>
+    project.techStack.map((item) => item.id),
+  );
+  const [customTechStacks, setCustomTechStacks] = useState<
+    CustomTechStackInput[]
+  >([]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,6 +118,8 @@ function ProjectEditForm({
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
       collaboratorIds: collaborators.map((collaborator) => collaborator.id),
       collaboratorEmails: invitedEmails,
+      techStackIds,
+      customTechStacks,
     };
 
     setSubmitting(true);
@@ -298,6 +310,19 @@ function ProjectEditForm({
             type="url"
           />
         </label>
+      </div>
+      <div className="border-t border-white/10 pt-5">
+        <h4 className="mb-4 text-[10px] tracking-[0.12em] text-[#d8d4c2]">
+          TECH STACK (OPSIONAL)
+        </h4>
+        <ProjectTechStackPicker
+          customValue={customTechStacks}
+          disabled={submitting}
+          onChange={setTechStackIds}
+          onCustomChange={setCustomTechStacks}
+          options={techStackOptions}
+          value={techStackIds}
+        />
       </div>
       <div className="border-t border-white/10 pt-5">
         <h4 className="mb-4 text-[10px] tracking-[0.12em] text-[#d8d4c2]">
@@ -538,6 +563,19 @@ export default function StudentProjectsConsole() {
                   </p>
                 )}
 
+                {project.techStack.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {project.techStack.map((item) => (
+                      <span
+                        className="rounded border border-[#f2eeda]/15 bg-[#121212] px-2.5 py-1 text-[10px] normal-case text-[#d8d4c2]"
+                        key={item.id}
+                      >
+                        {item.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {project.reviewNote && (
                   <div className="mt-5 border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3">
                     <p className="text-[9px] tracking-[0.12em] text-amber-200">
@@ -573,6 +611,7 @@ export default function StudentProjectsConsole() {
                     onCancel={() => setEditingProjectId(null)}
                     onSubmitted={handleResubmitted}
                     project={project}
+                    techStackOptions={data.techStackOptions}
                   />
                 )}
               </article>

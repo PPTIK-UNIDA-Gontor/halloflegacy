@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
+import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
   getProjectSubmissionOptions,
   postProjectSubmission,
@@ -19,6 +20,7 @@ import {
   type ProjectSubmissionPayload,
   type ProjectSubmissionResult,
 } from "@/lib/projects/client";
+import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPES,
   REPO_ACCESS_OPTIONS,
@@ -96,6 +98,10 @@ export default function ProjectSubmissionForm({
     useState<ProjectSubmissionPayload["repoAccess"]>("PRIVATE");
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
   const [invitedEmails, setInvitedEmails] = useState<string[]>([]);
+  const [techStackIds, setTechStackIds] = useState<string[]>([]);
+  const [customTechStacks, setCustomTechStacks] = useState<
+    CustomTechStackInput[]
+  >([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -150,6 +156,8 @@ export default function ProjectSubmissionForm({
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
       collaboratorIds: collaborators.map((collaborator) => collaborator.id),
       collaboratorEmails: invitedEmails,
+      techStackIds,
+      customTechStacks,
     };
 
     setSubmitting(true);
@@ -162,6 +170,8 @@ export default function ProjectSubmissionForm({
       setRepoAccess("PRIVATE");
       setCollaborators([]);
       setInvitedEmails([]);
+      setTechStackIds([]);
+      setCustomTechStacks([]);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -458,7 +468,24 @@ export default function ProjectSubmissionForm({
             </div>
           </FormSection>
 
-          <FormSection number="03" title="Tim Kolaborator">
+          <FormSection number="03" title="Tech Stack (Opsional)">
+            <p className="mb-5 max-w-2xl text-sm normal-case leading-6 text-[#8c8a7f]">
+              Pilih bahasa pemrograman, framework, database, atau tools
+              infrastruktur yang digunakan pada proyek ini. Jika belum tersedia
+              di daftar, pilih &ldquo;Lain-lain&rdquo; pada kategori terkait.
+            </p>
+            <ProjectTechStackPicker
+              customValue={customTechStacks}
+              disabled={submitting}
+              loading={loadingOptions}
+              onChange={setTechStackIds}
+              onCustomChange={setCustomTechStacks}
+              options={options?.techStackOptions ?? []}
+              value={techStackIds}
+            />
+          </FormSection>
+
+          <FormSection number="04" title="Tim Kolaborator">
             <p className="mb-5 max-w-2xl text-sm normal-case leading-6 text-[#8c8a7f]">
               Cari akun mahasiswa yang sudah terdaftar atau masukkan email baru
               untuk membuat undangan. Penerima yang mendaftar melalui tautan

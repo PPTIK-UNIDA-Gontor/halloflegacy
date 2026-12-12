@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
   getModeratorProjects,
   updateModeratorProject,
@@ -17,6 +18,7 @@ import {
   type ModeratorProjectsResponse,
 } from "@/lib/moderator/client";
 import type { ProjectMetadataInput } from "@/lib/moderator/validation";
+import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
 
 const PROJECT_TYPES = [
   { value: "COURSEWORK", label: "Proyek Mata Kuliah" },
@@ -41,15 +43,23 @@ const fieldClassName =
 function ProjectMetadataEditor({
   project,
   academicTerms,
+  techStackOptions,
   onSaved,
 }: {
   project: ModeratorProject;
   academicTerms: ModeratorProjectsResponse["academicTerms"];
+  techStackOptions: ModeratorProjectsResponse["techStackOptions"];
   onSaved: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [techStackIds, setTechStackIds] = useState<string[]>(() =>
+    project.techStack.map((item) => item.id),
+  );
+  const [customTechStacks, setCustomTechStacks] = useState<
+    CustomTechStackInput[]
+  >([]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,6 +86,8 @@ function ProjectMetadataEditor({
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
+      techStackIds,
+      customTechStacks,
     };
 
     try {
@@ -125,7 +137,14 @@ function ProjectMetadataEditor({
         <button
           className="inline-flex min-h-10 items-center justify-center gap-2 border border-amber-300/35 px-4 text-[10px] tracking-widest text-amber-200 hover:bg-amber-300/8"
           onClick={() => {
-            setEditing((current) => !current);
+            setEditing((current) => {
+              const next = !current;
+              if (next) {
+                setTechStackIds(project.techStack.map((item) => item.id));
+                setCustomTechStacks([]);
+              }
+              return next;
+            });
             setErrorMessage(null);
           }}
           type="button"
@@ -169,6 +188,18 @@ function ProjectMetadataEditor({
               </a>
             )}
           </div>
+          {project.techStack.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {project.techStack.map((item) => (
+                <span
+                  className="rounded border border-white/12 bg-[#121212] px-2.5 py-1 text-[10px] normal-case text-[#c8c4b5]"
+                  key={item.id}
+                >
+                  {item.name}
+                </span>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <form
@@ -327,6 +358,20 @@ function ProjectMetadataEditor({
             />
           </label>
 
+          <div className="border-t border-white/10 pt-4 md:col-span-2">
+            <p className="mb-3 text-[10px] tracking-widest text-[#c8c4b5]">
+              TECH STACK (OPSIONAL)
+            </p>
+            <ProjectTechStackPicker
+              customValue={customTechStacks}
+              disabled={saving}
+              onChange={setTechStackIds}
+              onCustomChange={setCustomTechStacks}
+              options={techStackOptions}
+              value={techStackIds}
+            />
+          </div>
+
           {errorMessage && (
             <p
               className="border border-red-400/30 bg-red-400/8 p-3 text-xs normal-case text-red-200 md:col-span-2"
@@ -479,6 +524,7 @@ export default function ModeratorProjectConsole() {
                   key={project.id}
                   onSaved={refreshProjects}
                   project={project}
+                  techStackOptions={data.techStackOptions}
                 />
               ))}
             </div>
