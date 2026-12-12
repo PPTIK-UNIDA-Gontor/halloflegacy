@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
+import { requireRoleApi } from "@/lib/auth/server";
+import { updateModeratorProject } from "@/lib/moderator/service";
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const authResult = await requireRoleApi(
+    request,
+    [UserRole.MODERATOR, UserRole.ADMIN],
+    {
+      unauthenticatedMessage: "Masuk untuk mengedit metadata proyek.",
+      forbiddenMessage: "Hanya moderator yang dapat mengedit metadata proyek.",
+    },
+  );
+  if (!authResult.ok) return authResult.response;
+
+  let rawPayload: unknown;
+  try {
+    rawPayload = await request.json();
+  } catch {
+    return NextResponse.json(
+      { message: "Format JSON tidak valid." },
+      { status: 400 },
+    );
+  }
+  if (!rawPayload || typeof rawPayload !== "object" || Array.isArray(rawPayload)) {
+    return NextResponse.json(
+      { message: "Data perubahan proyek tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const { id } = await context.params;
+  try {
+    const result = await updateModeratorProject(
+      id,
+      rawPayload as Record<string, unknown>,
+    );
+    if (!result.ok) {
+      if (result.reason === "not-found") {
+        return NextResponse.json(
+          { message: "Proyek tidak ditemukan." },
+          { status: 404 },
+        );
+      }
+      return NextResponse.json(
+        { message: result.message },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json({ projectId: id });
+  } catch (error) {
+    console.error("[PATCH /api/moderator/projects/[id]] Failed:", error);
+    return NextResponse.json(
+      { message: "Gagal menyimpan perubahan metadata proyek." },
+      { status: 500 },
+    );
+  }
+}
