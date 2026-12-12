@@ -23,6 +23,8 @@ export async function getLecturerProjects() {
       courseName: true,
       supervisorName: true,
       publicationStatus: true,
+      reviewNote: true,
+      reviewedAt: true,
       repoAccess: true,
       repoUrl: true,
       licenseName: true,
@@ -57,6 +59,9 @@ export async function getLecturerProjects() {
     pendingReview: projects.filter(
       (project) => project.publicationStatus === "PENDING_REVIEW",
     ).length,
+    revisionRequested: projects.filter(
+      (project) => project.publicationStatus === "REVISION_REQUESTED",
+    ).length,
     published: projects.filter(
       (project) => project.publicationStatus === "PUBLISHED",
     ).length,
@@ -86,6 +91,8 @@ export async function reviewProject(
         repoAccess: input.repoAccess,
         accessReason: input.accessReason,
         isRepoArchived: input.isRepoArchived,
+        reviewNote: input.reviewNote,
+        reviewedAt: new Date(),
         repoLastCheckedAt: new Date(),
       },
     });

@@ -19,6 +19,8 @@ export type LecturerProject = {
   domain: string | null;
   courseName: string | null;
   publicationStatus: PublicationStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
   repoAccess: RepoAccess;
   repoUrl: string | null;
   licenseName: string | null;
@@ -41,6 +43,7 @@ export type LecturerProjectsResponse = {
   stats: {
     total: number;
     pendingReview: number;
+    revisionRequested: number;
     published: number;
     archived: number;
     unavailable: number;
@@ -49,10 +52,15 @@ export type LecturerProjectsResponse = {
 };
 
 export type LecturerReviewPayload = {
-  publicationStatus: "PUBLISHED" | "ARCHIVED" | "UNAVAILABLE";
+  publicationStatus:
+    | "REVISION_REQUESTED"
+    | "PUBLISHED"
+    | "ARCHIVED"
+    | "UNAVAILABLE";
   repoAccess: RepoAccess;
   accessReason: string | null;
   isRepoArchived: boolean;
+  reviewNote: string | null;
 };
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {

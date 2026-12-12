@@ -1,12 +1,17 @@
 import { RepoAccess } from "@prisma/client";
 
-type ReviewPublicationStatus = "PUBLISHED" | "ARCHIVED" | "UNAVAILABLE";
+type ReviewPublicationStatus =
+  | "REVISION_REQUESTED"
+  | "PUBLISHED"
+  | "ARCHIVED"
+  | "UNAVAILABLE";
 
 export type LecturerReviewInput = {
   publicationStatus: ReviewPublicationStatus;
   repoAccess: RepoAccess;
   accessReason: string | null;
   isRepoArchived: boolean;
+  reviewNote: string | null;
 };
 
 export type LecturerReviewValidation =
@@ -24,6 +29,7 @@ export function validateLecturerReview(
   raw: Record<string, unknown>,
 ): LecturerReviewValidation {
   const allowedStatuses = [
+    "REVISION_REQUESTED",
     "PUBLISHED",
     "ARCHIVED",
     "UNAVAILABLE",
@@ -51,6 +57,26 @@ export function validateLecturerReview(
     };
   }
 
+  const reviewNote =
+    raw.reviewNote === undefined || raw.reviewNote === null
+      ? ""
+      : typeof raw.reviewNote === "string"
+        ? raw.reviewNote.trim()
+        : null;
+  if (
+    reviewNote === null ||
+    reviewNote.length > 2000 ||
+    (raw.publicationStatus === "REVISION_REQUESTED" && !reviewNote)
+  ) {
+    return {
+      ok: false,
+      message:
+        raw.publicationStatus === "REVISION_REQUESTED"
+          ? "Catatan revisi wajib diisi dan maksimal 2000 karakter."
+          : "Catatan dosen maksimal 2000 karakter.",
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -58,6 +84,7 @@ export function validateLecturerReview(
       repoAccess: raw.repoAccess,
       accessReason: accessReason || null,
       isRepoArchived: raw.isRepoArchived,
+      reviewNote: reviewNote || null,
     },
   };
 }

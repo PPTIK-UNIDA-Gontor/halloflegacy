@@ -6,6 +6,7 @@ const validReview = {
   repoAccess: "OPEN_SOURCE",
   isRepoArchived: false,
   accessReason: "",
+  reviewNote: "",
 };
 
 describe("validateLecturerReview", () => {
@@ -34,6 +35,35 @@ describe("validateLecturerReview", () => {
     expect(result).toEqual({
       ok: false,
       message: "Status arsip repositori tidak valid.",
+    });
+  });
+
+  it("requires a note when requesting revisions", () => {
+    const result = validateLecturerReview({
+      ...validReview,
+      publicationStatus: "REVISION_REQUESTED",
+      reviewNote: "   ",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Catatan revisi wajib diisi dan maksimal 2000 karakter.",
+    });
+  });
+
+  it("accepts a revision request with a note", () => {
+    const result = validateLecturerReview({
+      ...validReview,
+      publicationStatus: "REVISION_REQUESTED",
+      reviewNote: "Mohon lengkapi deskripsi dampak proyek.",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        publicationStatus: "REVISION_REQUESTED",
+        reviewNote: "Mohon lengkapi deskripsi dampak proyek.",
+      },
     });
   });
 });
