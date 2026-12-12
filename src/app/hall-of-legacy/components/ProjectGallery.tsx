@@ -19,6 +19,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
+import {
+  PROJECT_TYPE_LABELS,
+  REPO_ACCESS_LABELS,
+  STUDY_LEVEL_LABELS,
+} from "@/lib/public-projects/constants";
 import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/types";
 
 const PROJECT_TYPES: Record<
@@ -26,56 +31,41 @@ const PROJECT_TYPES: Record<
   { label: string; Icon: LucideIcon; art: string }
 > = {
   SKRIPSI_TA: {
-    label: "Skripsi / Tugas Akhir",
+    label: PROJECT_TYPE_LABELS.SKRIPSI_TA,
     Icon: GraduationCap,
     art: "from-[#f2783e]/70 via-[#792b26] to-[#191919]",
   },
   KP: {
-    label: "Kerja Praktik",
+    label: PROJECT_TYPE_LABELS.KP,
     Icon: BriefcaseBusiness,
     art: "from-[#d9ae4a]/70 via-[#67502a] to-[#191919]",
   },
   COURSEWORK: {
-    label: "Proyek Mata Kuliah",
+    label: PROJECT_TYPE_LABELS.COURSEWORK,
     Icon: BookOpen,
     art: "from-[#46a4aa]/70 via-[#23565d] to-[#191919]",
   },
   COMPETITION: {
-    label: "Kompetisi",
+    label: PROJECT_TYPE_LABELS.COMPETITION,
     Icon: Trophy,
     art: "from-[#cf5685]/70 via-[#6e2b51] to-[#191919]",
   },
   RESEARCH: {
-    label: "Riset",
+    label: PROJECT_TYPE_LABELS.RESEARCH,
     Icon: FlaskConical,
     art: "from-[#9a78ce]/70 via-[#493968] to-[#191919]",
   },
   SIDE_PROJECT: {
-    label: "Side Project",
+    label: PROJECT_TYPE_LABELS.SIDE_PROJECT,
     Icon: Sparkles,
     art: "from-[#5e91d6]/70 via-[#2b456b] to-[#191919]",
   },
   OPEN_SOURCE: {
-    label: "Open Source",
+    label: PROJECT_TYPE_LABELS.OPEN_SOURCE,
     Icon: Code2,
     art: "from-[#68a875]/70 via-[#315b3b] to-[#191919]",
   },
 };
-
-const STUDY_LEVEL_LABELS = {
-  ROOKIE: "Rookie",
-  VANGUARD: "Vanguard",
-  MASTERPIECE: "Masterpiece",
-  ALUMNI: "Alumni",
-} as const;
-
-const REPO_ACCESS_LABELS = {
-  OPEN_SOURCE: "OPEN SOURCE",
-  SOURCE_AVAILABLE: "SOURCE AVAILABLE",
-  PRIVATE: "PRIVATE SOURCE",
-  INTERNAL_RESTRICTED: "RESTRICTED SOURCE",
-  UNAVAILABLE: "SOURCE UNAVAILABLE",
-} as const;
 
 type SortOrder = "newest" | "oldest" | "title";
 
@@ -199,6 +189,24 @@ function ProjectCard({
           )}
         </dl>
 
+        {project.techStack.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/10 pt-4">
+            {project.techStack.slice(0, 4).map((tech) => (
+              <span
+                className="border border-white/12 bg-[#141414] px-2 py-0.5 text-[9px] normal-case text-[#c8c4b5]"
+                key={tech.id}
+              >
+                {tech.name}
+              </span>
+            ))}
+            {project.techStack.length > 4 && (
+              <span className="border border-white/10 px-2 py-0.5 text-[9px] text-[#8c8a7f]">
+                +{project.techStack.length - 4}
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-white/10 pt-4">
           <span className="text-[8px] tracking-widest text-[#77756d]">
             DITERBITKAN {formatDate(project.publishedAt).toUpperCase()}
@@ -239,10 +247,19 @@ function ProjectCard({
             )}
           </div>
         </div>
-        <p className="mt-3 text-[8px] tracking-[0.11em] text-[#77756d]">
-          {REPO_ACCESS_LABELS[project.repoAccess]}
-          {project.licenseName ? ` · ${project.licenseName}` : ""}
-        </p>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/8 pt-3.5">
+          <p className="text-[8px] tracking-[0.11em] text-[#77756d]">
+            {REPO_ACCESS_LABELS[project.repoAccess]}
+            {project.licenseName ? ` · ${project.licenseName}` : ""}
+          </p>
+          <Link
+            className="inline-flex shrink-0 items-center gap-1.5 border border-[#f2eeda]/20 px-3 py-1.5 text-[9px] tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:bg-[#ee6436] hover:text-[#141414]"
+            href={`/hall-of-legacy/${encodeURIComponent(project.slug)}`}
+          >
+            LIHAT DETAIL
+            <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
+          </Link>
+        </div>
       </div>
     </article>
   );
@@ -286,6 +303,7 @@ export default function ProjectGallery({
         project.supervisorName,
         project.academicTermLabel,
         ...project.members,
+        ...project.techStack.map((item) => item.name),
       ]
         .filter(Boolean)
         .join(" ")
