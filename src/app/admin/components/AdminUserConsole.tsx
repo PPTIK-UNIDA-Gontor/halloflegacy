@@ -335,10 +335,7 @@ export default function AdminUserConsole({
                   }}
                   className="relative inline-flex min-h-13 cursor-pointer items-center gap-2.5 border border-[#262626] bg-[#1a1a1a] px-7 text-[11px] font-semibold tracking-[0.14em] text-[#f2eeda] transition-colors hover:border-[#8c8a7f] hover:bg-[#242424]"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="before:absolute before:right-1px before:bottom-1/4 before:h-5 before:w-px before:bg-[#f2eeda] before:content-[''] after:absolute after:top-1/4 after:left-px after:h-5 after:w-px after:bg-[#f2eeda] after:content-['']"
-                  />
+                  
                   <Plus className="h-4 w-4 text-[#ee6436]" />
                   TAMBAH AKUN BARU
                 </button>

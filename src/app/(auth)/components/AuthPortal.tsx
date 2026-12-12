@@ -262,9 +262,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
               </div>
 
               <div className="space-y-6">
-                <p className="relative pl-4 text-[11px] tracking-[0.16em] text-[#8c8a7f] before:absolute before:left-0 before:top-1/2 before:h-[0.45rem] before:w-[0.45rem] before:-translate-y-1/2 before:rounded-full before:bg-[#ee6436] before:content-['']">
-                  Ruang Apresiasi Teknik Informatika
-                </p>
+                
                 <h1 className="animate-[home-rise-in_900ms_150ms_both] text-[clamp(3.6rem,7.2vw,6.8rem)] font-medium uppercase leading-[0.92] tracking-[-0.02em] font-[SCHABO,sans-serif] motion-reduce:animate-none">
                   {isLogin ? (
                     <>
@@ -425,11 +423,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                       <h2 className="text-2xl font-medium uppercase leading-none tracking-[-0.01em] font-[SCHABO,sans-serif] text-[#f2eeda]">
                         {isLogin ? "Autentikasi Kreator" : "Registrasi Akun Baru"}
                       </h2>
-                      <p className="normal-case text-xs text-[#8c8a7f] font-[Host_Grotesk,sans-serif]">
-                        {isLogin
-                          ? "Masukkan email dan kata sandi akun Hall of Legacy Anda."
-                          : "Lengkapi identitas akun untuk mengakses ruang kurasi karya."}
-                      </p>
+                   
                     </div>
 
                     {errorMessage && (
@@ -546,9 +540,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                           />
                           Ingat sesi ini
                         </label>
-                        <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]/70">
-                          BETTER AUTH SESSION
-                        </span>
+                   
                       </div>
                     ) : (
                       <>
