@@ -307,6 +307,7 @@ model Project {
 
   academicTerm     AcademicTerm      @relation(fields: [academicTermId], references: [id])
   members          ProjectMember[]
+  invitations      ProjectInvitation[]
   activities       ProjectActivity[]
   media            ProjectMedia[]
   taxonomies       ProjectTaxonomy[]
@@ -372,6 +373,21 @@ model ProjectMember {
 
   @@unique([projectId, userId, memberRole])
   @@index([userId, memberRole])
+}
+
+model ProjectInvitation {
+  id         String    @id @default(cuid())
+  projectId  String
+  email      String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, email])
+  @@index([email, acceptedAt, expiresAt])
 }
 
 model ProjectMedia {
