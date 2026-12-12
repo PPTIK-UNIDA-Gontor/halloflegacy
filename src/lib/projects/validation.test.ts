@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { validateProjectSubmission } from "./validation";
+import { MAX_PROJECT_COLLABORATORS } from "./options";
 
 const validSubmission = {
   academicTermId: "term-1",
@@ -15,6 +16,46 @@ const validSubmission = {
 describe("validateProjectSubmission", () => {
   it("accepts a valid initial project submission", () => {
     expect(validateProjectSubmission(validSubmission).ok).toBe(true);
+  });
+
+  it("accepts and trims collaborator account IDs", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      collaboratorIds: [" student-1 "],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { collaboratorIds: ["student-1"] },
+    });
+  });
+
+  it("rejects duplicate or excessive collaborator IDs", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorIds: ["student-1", "student-1"],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorIds: Array.from(
+          { length: MAX_PROJECT_COLLABORATORS + 1 },
+          (_, index) => `student-${index}`,
+        ),
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it("rejects a collaborator list with invalid values", () => {
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        collaboratorIds: "student-1",
+      }),
+    ).toMatchObject({ ok: false });
   });
 
   it("requires a repository URL and license for open-source projects", () => {

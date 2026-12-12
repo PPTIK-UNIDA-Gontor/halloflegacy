@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import {
+  Prisma,
   ProjectMemberRole,
   PublicationStatus,
   UserRole,
@@ -30,6 +31,43 @@ export async function getProjectSubmissionOptions() {
   });
 
   return { academicTerms };
+}
+
+export async function findStudentCollaboratorByEmail(
+  email: string,
+  requesterId: string,
+) {
+  return prisma.user.findFirst({
+    where: {
+      email: { equals: email, mode: "insensitive" },
+      role: UserRole.STUDENT,
+      id: { not: requesterId },
+    },
+    select: { id: true, name: true },
+  });
+}
+
+async function validateCollaboratorIds(
+  tx: Prisma.TransactionClient,
+  collaboratorIds: string[],
+  excludedUserIds: string[],
+) {
+  if (collaboratorIds.some((id) => excludedUserIds.includes(id))) {
+    return null;
+  }
+  if (collaboratorIds.length === 0) return [];
+
+  const students = await tx.user.findMany({
+    where: {
+      id: { in: collaboratorIds },
+      role: UserRole.STUDENT,
+    },
+    select: { id: true },
+  });
+
+  return students.length === collaboratorIds.length
+    ? collaboratorIds
+    : null;
 }
 
 function createProjectSlug(title: string): string {
@@ -78,54 +116,77 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
     };
   }
 
-  const project = await prisma.project.create({
-    data: {
-      slug: createProjectSlug(input.title),
-      title: input.title,
-      tagline: input.tagline,
-      description: input.description,
-      academicTermId: input.academicTermId,
-      angkatan: input.angkatan,
-      studyLevel: input.studyLevel,
-      projectType: input.projectType,
-      domain: input.domain,
-      courseName: input.courseName,
-      supervisorName: input.supervisorName,
-      repoAccess: input.repoAccess,
-      repoUrl: input.repoUrl,
-      licenseName: input.licenseName,
-      liveDemoUrl: input.liveDemoUrl,
-      videoDemoUrl: input.videoDemoUrl,
-      publicationStatus: PublicationStatus.PENDING_REVIEW,
-      members: {
-        create: [
-          {
-            userId: creator.id,
-            memberRole: ProjectMemberRole.CREATOR,
-            displayOrder: 0,
+  const result = await prisma.$transaction(async (tx) => {
+    const collaboratorIds = await validateCollaboratorIds(
+      tx,
+      input.collaboratorIds ?? [],
+      [creator.id],
+    );
+    if (!collaboratorIds) {
+      return {
+        ok: false as const,
+        status: 400,
+        message:
+          "Pastikan setiap collaborator adalah akun mahasiswa lain yang belum dipilih.",
+      };
+    }
+
+    const project = await tx.project.create({
+      data: {
+        slug: createProjectSlug(input.title),
+        title: input.title,
+        tagline: input.tagline,
+        description: input.description,
+        academicTermId: input.academicTermId,
+        angkatan: input.angkatan,
+        studyLevel: input.studyLevel,
+        projectType: input.projectType,
+        domain: input.domain,
+        courseName: input.courseName,
+        supervisorName: input.supervisorName,
+        repoAccess: input.repoAccess,
+        repoUrl: input.repoUrl,
+        licenseName: input.licenseName,
+        liveDemoUrl: input.liveDemoUrl,
+        videoDemoUrl: input.videoDemoUrl,
+        publicationStatus: PublicationStatus.PENDING_REVIEW,
+        members: {
+          create: [
+            {
+              userId: creator.id,
+              memberRole: ProjectMemberRole.CREATOR,
+              displayOrder: 0,
+            },
+            ...collaboratorIds.map((userId, index) => ({
+              userId,
+              memberRole: ProjectMemberRole.CONTRIBUTOR,
+              displayOrder: index + 1,
+            })),
+          ],
+        },
+        activities: {
+          create: {
+            actorUserId: creator.id,
+            actorName: creator.name,
+            actorRole: creator.role,
+            activityType: "SUBMITTED",
+            toStatus: PublicationStatus.PENDING_REVIEW,
           },
-        ],
-      },
-      activities: {
-        create: {
-          actorUserId: creator.id,
-          actorName: creator.name,
-          actorRole: creator.role,
-          activityType: "SUBMITTED",
-          toStatus: PublicationStatus.PENDING_REVIEW,
         },
       },
-    },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      publicationStatus: true,
-      createdAt: true,
-    },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        publicationStatus: true,
+        createdAt: true,
+      },
+    });
+
+    return { ok: true as const, project };
   });
 
-  return { ok: true as const, project };
+  return result;
 }
 
 export async function getStudentProjects(studentId: string) {
@@ -135,7 +196,9 @@ export async function getStudentProjects(studentId: string) {
         members: {
           some: {
             userId: studentId,
-            memberRole: ProjectMemberRole.CREATOR,
+            memberRole: {
+              in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
+            },
           },
         },
       },
@@ -165,12 +228,52 @@ export async function getStudentProjects(studentId: string) {
         updatedAt: true,
         academicTerm: { select: { label: true } },
         activities: projectActivityListSelection,
+        members: {
+          where: {
+            memberRole: {
+              in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
+            },
+          },
+          orderBy: { displayOrder: "asc" },
+          select: {
+            userId: true,
+            memberRole: true,
+            user: { select: { name: true } },
+          },
+        },
       },
     }),
     getProjectSubmissionOptions(),
   ]);
 
-  return { projects, academicTerms: options.academicTerms };
+  return {
+    projects: projects.map(({ members, ...project }) => {
+      const isCreator = members.some(
+        (member) =>
+          member.userId === studentId &&
+          member.memberRole === ProjectMemberRole.CREATOR,
+      );
+
+      return {
+        ...project,
+        isCreator,
+        ...(isCreator
+          ? {}
+          : {
+              repoUrl: null,
+              liveDemoUrl: null,
+              videoDemoUrl: null,
+              licenseName: null,
+            }),
+        members: members.map((member) => ({
+          id: isCreator ? member.userId : null,
+          name: member.user.name,
+          memberRole: member.memberRole,
+        })),
+      };
+    }),
+    academicTerms: options.academicTerms,
+  };
 }
 
 export async function resubmitStudentProject(
@@ -189,7 +292,14 @@ export async function resubmitStudentProject(
           },
         },
       },
-      select: { id: true, publicationStatus: true },
+      select: {
+        id: true,
+        publicationStatus: true,
+        members: {
+          where: { memberRole: ProjectMemberRole.CREATOR },
+          select: { userId: true },
+        },
+      },
     });
 
     if (!project) {
@@ -205,6 +315,29 @@ export async function resubmitStudentProject(
         ok: false as const,
         status: 409,
         message: "Proyek ini tidak sedang menunggu revisi.",
+      };
+    }
+
+    const creatorId = project.members[0]?.userId;
+    if (!creatorId) {
+      return {
+        ok: false as const,
+        status: 409,
+        message: "Penginisiasi proyek tidak ditemukan.",
+      };
+    }
+
+    const collaboratorIds = await validateCollaboratorIds(
+      tx,
+      input.collaboratorIds ?? [],
+      [actor.id, creatorId],
+    );
+    if (!collaboratorIds) {
+      return {
+        ok: false as const,
+        status: 400,
+        message:
+          "Pastikan setiap collaborator adalah akun mahasiswa lain yang belum dipilih.",
       };
     }
 
@@ -258,6 +391,23 @@ export async function resubmitStudentProject(
         status: 409,
         message: "Status proyek berubah. Muat ulang halaman lalu coba lagi.",
       };
+    }
+
+    await tx.projectMember.deleteMany({
+      where: {
+        projectId,
+        memberRole: ProjectMemberRole.CONTRIBUTOR,
+      },
+    });
+    if (collaboratorIds.length > 0) {
+      await tx.projectMember.createMany({
+        data: collaboratorIds.map((userId, index) => ({
+          projectId,
+          userId,
+          memberRole: ProjectMemberRole.CONTRIBUTOR,
+          displayOrder: index + 1,
+        })),
+      });
     }
 
     await recordProjectActivity(tx, {

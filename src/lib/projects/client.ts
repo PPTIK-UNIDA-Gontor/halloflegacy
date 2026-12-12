@@ -1,5 +1,6 @@
 import type {
   ProjectActivityType,
+  ProjectMemberRole,
   PublicationStatus,
   ProjectType,
   RepoAccess,
@@ -38,6 +39,18 @@ export type ProjectSubmissionPayload = {
   supervisorName?: string;
   liveDemoUrl?: string;
   videoDemoUrl?: string;
+  collaboratorIds: string[];
+};
+
+export type ProjectCollaborator = {
+  id: string;
+  name: string;
+};
+
+export type StudentProjectMember = {
+  id: string | null;
+  name: string;
+  memberRole: ProjectMemberRole;
 };
 
 export type ProjectSubmissionResult = {
@@ -81,6 +94,8 @@ export type StudentProject = {
   licenseName: string | null;
   liveDemoUrl: string | null;
   videoDemoUrl: string | null;
+  members: StudentProjectMember[];
+  isCreator: boolean;
   publicationStatus: PublicationStatus;
   reviewNote: string | null;
   reviewedAt: string | null;
@@ -127,6 +142,19 @@ export async function postProjectSubmission(
     body: JSON.stringify(payload),
   });
   return parseResponse<ProjectSubmissionResult>(response);
+}
+
+export async function findProjectCollaboratorByEmail(
+  email: string,
+): Promise<ProjectCollaborator> {
+  const response = await fetch("/api/projects/collaborators/lookup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  return parseResponse<{ collaborator: ProjectCollaborator }>(response).then(
+    ({ collaborator }) => collaborator,
+  );
 }
 
 export async function getStudentProjects(): Promise<StudentProjectsResponse> {

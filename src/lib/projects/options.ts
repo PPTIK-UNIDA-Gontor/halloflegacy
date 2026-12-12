@@ -1,5 +1,7 @@
 import type { ProjectSubmissionPayload } from "./client";
 
+export const MAX_PROJECT_COLLABORATORS = 10;
+
 export const PROJECT_TYPES = [
   { value: "COURSEWORK", label: "Proyek Mata Kuliah" },
   { value: "SKRIPSI_TA", label: "Skripsi / Tugas Akhir" },

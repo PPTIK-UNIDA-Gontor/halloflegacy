@@ -3,6 +3,7 @@ import {
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
+import { MAX_PROJECT_COLLABORATORS } from "./options";
 
 export type ProjectSubmissionInput = {
   academicTermId: string;
@@ -20,6 +21,7 @@ export type ProjectSubmissionInput = {
   supervisorName?: string;
   liveDemoUrl?: string;
   videoDemoUrl?: string;
+  collaboratorIds?: string[];
 };
 
 export type ProjectSubmissionValidation =
@@ -77,6 +79,45 @@ function parseOptionalUrl(
   return parsedText;
 }
 
+function parseCollaboratorIds(
+  value: unknown,
+):
+  | { ok: true; value: string[] }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Daftar collaborator tidak valid." };
+  }
+  if (value.length > MAX_PROJECT_COLLABORATORS) {
+    return {
+      ok: false,
+      message: `Maksimal ${MAX_PROJECT_COLLABORATORS} collaborator untuk satu proyek.`,
+    };
+  }
+
+  const ids: string[] = [];
+  for (const candidate of value) {
+    if (
+      typeof candidate !== "string" ||
+      candidate.trim().length === 0 ||
+      candidate.trim().length > 128
+    ) {
+      return { ok: false, message: "Daftar collaborator tidak valid." };
+    }
+
+    const id = candidate.trim();
+    if (ids.includes(id)) {
+      return {
+        ok: false,
+        message: "Akun collaborator tidak boleh dipilih lebih dari sekali.",
+      };
+    }
+    ids.push(id);
+  }
+
+  return { ok: true, value: ids };
+}
+
 export function validateProjectSubmission(
   raw: Record<string, unknown>,
 ): ProjectSubmissionValidation {
@@ -122,6 +163,8 @@ export function validateProjectSubmission(
   if (!isValueIn(raw.repoAccess, Object.values(RepoAccess))) {
     return { ok: false, message: "Status akses repositori tidak valid." };
   }
+  const collaboratorIds = parseCollaboratorIds(raw.collaboratorIds);
+  if (!collaboratorIds.ok) return collaboratorIds;
 
   const tagline = parseOptionalText(raw, "tagline", "Tagline", 160);
   if (!tagline.ok) return tagline;
@@ -188,6 +231,9 @@ export function validateProjectSubmission(
       studyLevel: raw.studyLevel,
       projectType: raw.projectType,
       repoAccess: raw.repoAccess,
+      ...(raw.collaboratorIds !== undefined
+        ? { collaboratorIds: collaboratorIds.value }
+        : {}),
       ...(tagline.value ? { tagline: tagline.value } : {}),
       ...(domain.value ? { domain: domain.value } : {}),
       ...(courseName.value ? { courseName: courseName.value } : {}),
