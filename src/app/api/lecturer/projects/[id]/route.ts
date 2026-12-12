@@ -46,7 +46,7 @@ export async function PATCH(
 
   const { id } = await context.params;
   try {
-    const result = await reviewProject(id, validation.data);
+    const result = await reviewProject(id, validation.data, authResult.actor);
     if (!result.ok) {
       if (result.reason === "not-found") {
         return NextResponse.json(

@@ -48,7 +48,7 @@ export async function PATCH(
   const { id } = await context.params;
   try {
     const result = await resubmitStudentProject(
-      authResult.actor.id,
+      authResult.actor,
       id,
       validation.data,
     );

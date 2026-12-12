@@ -38,6 +38,7 @@ export async function PATCH(
     const result = await updateModeratorProject(
       id,
       rawPayload as Record<string, unknown>,
+      authResult.actor,
     );
     if (!result.ok) {
       if (result.reason === "not-found") {
