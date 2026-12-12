@@ -1,4 +1,5 @@
 import type {
+  PublicationStatus,
   ProjectType,
   RepoAccess,
   StudyLevel,
@@ -48,6 +49,45 @@ export type ProjectSubmissionResult = {
   message?: string;
 };
 
+export type StudentProject = {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string | null;
+  description: string;
+  academicTermId: string;
+  angkatan: number;
+  studyLevel: StudyLevel;
+  projectType: ProjectType;
+  domain: string | null;
+  courseName: string | null;
+  supervisorName: string | null;
+  repoAccess: RepoAccess;
+  repoUrl: string | null;
+  licenseName: string | null;
+  liveDemoUrl: string | null;
+  videoDemoUrl: string | null;
+  publicationStatus: PublicationStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  academicTerm: { label: string };
+};
+
+export type StudentProjectsResponse = {
+  projects: StudentProject[];
+  academicTerms: ProjectSubmissionTerm[];
+};
+
+export type ResubmittedProjectResult = {
+  project: Pick<
+    StudentProject,
+    "id" | "slug" | "title" | "publicationStatus" | "updatedAt"
+  >;
+  message?: string;
+};
+
 async function parseResponse<T>(response: Response): Promise<T> {
   const data = (await response.json()) as T & { message?: string };
   if (!response.ok) {
@@ -72,4 +112,23 @@ export async function postProjectSubmission(
     body: JSON.stringify(payload),
   });
   return parseResponse<ProjectSubmissionResult>(response);
+}
+
+export async function getStudentProjects(): Promise<StudentProjectsResponse> {
+  const response = await fetch("/api/projects/mine", {
+    cache: "no-store",
+  });
+  return parseResponse<StudentProjectsResponse>(response);
+}
+
+export async function resubmitStudentProject(
+  projectId: string,
+  payload: ProjectSubmissionPayload,
+): Promise<ResubmittedProjectResult> {
+  const response = await fetch(`/api/projects/mine/${projectId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse<ResubmittedProjectResult>(response);
 }
