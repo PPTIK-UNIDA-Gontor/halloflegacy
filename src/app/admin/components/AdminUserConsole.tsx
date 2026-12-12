@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import {
+  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -315,6 +317,13 @@ export default function AdminUserConsole({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/admin/academic-terms"
+                  className="inline-flex min-h-13 items-center gap-2 border border-[#f2eeda]/20 bg-[#141414]/80 px-5 text-[11px] font-semibold tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:text-[#ee6436]"
+                >
+                  <CalendarDays aria-hidden="true" className="h-4 w-4" />
+                  TERM AKADEMIK
+                </Link>
                 <button
                   type="button"
                   onClick={() => void fetchUsers()}
