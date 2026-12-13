@@ -175,9 +175,9 @@ export default function CtaSection() {
         className="cta relative flex w-full flex-col items-center justify-center pt-24 select-none"
       >
         <div className="cta-content absolute top-[40%] left-1/2 z-20 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col items-center px-4 text-center">
-          <div className="cta-logo mb-6 h-37.5 w-37.5 overflow-hidden">
+          <div className="cta-logo mb-6 overflow-hidden">
             <Image
-              src="/hero.jpg"
+              src="/maskot.png"
               alt="Hall Of Legacy Logo"
               width={150}
               height={150}

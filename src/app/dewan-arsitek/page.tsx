@@ -63,9 +63,6 @@ async function DewanArsitekContent() {
         </div>
 
         <header className="border-b border-[#f2eeda]/15 pb-10">
-          <p className="text-[10px] tracking-[0.16em] text-[#ee6436]">
-            DEWAN KURASI & PENGGERAK KARYA
-          </p>
           <h1 className="mt-4 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7.5vw,6.2rem)] uppercase leading-[0.88] tracking-tight">
             Dewan Arsitek
           </h1>
