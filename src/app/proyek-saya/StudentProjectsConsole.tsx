@@ -12,6 +12,7 @@ import {
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
+import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import { StudentBadgesPanel } from "@/components/projects/StudentBadgesPanel";
 import {
@@ -66,12 +67,14 @@ function ProjectEditForm({
   project,
   academicTerms,
   techStackOptions,
+  supervisors,
   onCancel,
   onSubmitted,
 }: {
   project: StudentProject;
   academicTerms: StudentProjectsResponse["academicTerms"];
   techStackOptions: StudentProjectsResponse["techStackOptions"];
+  supervisors: StudentProjectsResponse["supervisors"];
   onCancel: () => void;
   onSubmitted: (result: ResubmittedProjectResult) => Promise<void>;
 }) {
@@ -109,7 +112,7 @@ function ProjectEditForm({
       ) as ProjectSubmissionPayload["projectType"],
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
-      supervisorName: String(formData.get("supervisorName") ?? ""),
+      supervisorId: String(formData.get("supervisorId") ?? ""),
       repoAccess: String(
         formData.get("repoAccess"),
       ) as ProjectSubmissionPayload["repoAccess"],
@@ -253,11 +256,12 @@ function ProjectEditForm({
         </label>
         <label className="block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
           DOSEN PEMBIMBING
-          <input
+          <ProjectSupervisorPicker
             className={fieldClassName}
-            defaultValue={project.supervisorName ?? ""}
-            maxLength={160}
-            name="supervisorName"
+            currentSupervisorId={project.supervisorId}
+            currentSupervisorName={project.supervisorName}
+            disabled={submitting}
+            supervisors={supervisors}
           />
         </label>
         <label className="block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
@@ -612,6 +616,7 @@ export default function StudentProjectsConsole() {
                     onCancel={() => setEditingProjectId(null)}
                     onSubmitted={handleResubmitted}
                     project={project}
+                    supervisors={data.supervisors ?? []}
                     techStackOptions={data.techStackOptions}
                   />
                 )}
