@@ -33,7 +33,10 @@ const menuGroups = [
   },
   {
     label: 'KARYA',
-    links: [{ label: 'Hall of Legacy', href: '/hall-of-legacy' }],
+    links: [
+      { label: 'Hall of Legacy', href: '/hall-of-legacy' },
+      { label: 'Leaderboard', href: '/leaderboard' },
+    ],
   },
   {
     label: 'TEKNOLOGI',

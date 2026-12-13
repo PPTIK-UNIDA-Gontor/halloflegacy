@@ -10,13 +10,14 @@ import {
   type ModeratorProject,
   type ModeratorProjectsResponse,
 } from "@/lib/moderator/client";
+import type { AwardType } from "@prisma/client";
 import {
-  CURATED_AWARD_META,
+  ALL_AWARD_META,
+  ALL_AWARD_TYPES,
   CURATED_AWARD_TYPES,
   MAX_AWARD_NOTES_LENGTH,
   MAX_PERIOD_LABEL_LENGTH,
-  getCuratedAwardLabel,
-  type CuratedAwardType,
+  getAwardLabel,
 } from "@/lib/projects/awards";
 
 type ModeratorNominationsPanelProps = {
@@ -53,7 +54,7 @@ export function ModeratorNominationsPanel({
     .sort((left, right) => left.title.localeCompare(right.title, "id-ID"));
 
   const [projectId, setProjectId] = useState("");
-  const [awardType, setAwardType] = useState<CuratedAwardType>(
+  const [awardType, setAwardType] = useState<AwardType>(
     CURATED_AWARD_TYPES[0],
   );
   const [periodLabel, setPeriodLabel] = useState("");
@@ -130,7 +131,7 @@ export function ModeratorNominationsPanel({
             Berikan penghargaan kurasi hanya untuk proyek terbit (
             <span className="text-[#d8d4c2]">PUBLISHED</span>). Kategori{" "}
             <span className="text-[#d8d4c2]">People&apos;s Choice</span>{" "}
-            dinonaktifkan sementara hingga jalur vote terverifikasi tersedia.
+            membutuhkan minimal 1 vote tervalidasi pada proyek terkait.
           </p>
         </div>
         <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
@@ -170,13 +171,13 @@ export function ModeratorNominationsPanel({
             className={fieldClassName}
             disabled={submitting || loading}
             onChange={(event) =>
-              setAwardType(event.target.value as CuratedAwardType)
+              setAwardType(event.target.value as AwardType)
             }
             value={awardType}
           >
-            {CURATED_AWARD_TYPES.map((type) => (
+            {ALL_AWARD_TYPES.map((type) => (
               <option key={type} value={type}>
-                {CURATED_AWARD_META[type].label}
+                {ALL_AWARD_META[type].label}
               </option>
             ))}
           </select>
@@ -237,7 +238,7 @@ export function ModeratorNominationsPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
           <p className="text-xs normal-case text-[#8c8a7f]">
-            {CURATED_AWARD_META[awardType].description}
+            {ALL_AWARD_META[awardType].description}
           </p>
           <button
             className="inline-flex min-h-10 items-center gap-2 bg-amber-300 px-4 text-[10px] font-semibold tracking-widest text-[#141414] hover:bg-amber-200 disabled:opacity-50"
@@ -270,7 +271,7 @@ export function ModeratorNominationsPanel({
           <ul className="grid gap-3 md:grid-cols-2">
             {nominations.map((nomination) => {
               const awardLabel =
-                getCuratedAwardLabel(nomination.awardType) ??
+                getAwardLabel(nomination.awardType, true) ??
                 nomination.awardType;
               const isPublished =
                 nomination.project.publicationStatus === "PUBLISHED";
