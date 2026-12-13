@@ -17,8 +17,9 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { CURATED_AWARD_META } from "@/lib/projects/awards";
+import { ALL_AWARD_META } from "@/lib/projects/awards";
 import { LINEAGE_RELATION_LABELS } from "@/lib/projects/lineage";
+import { ProjectVoteButton } from "@/components/projects/ProjectVoteButton";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
@@ -243,7 +244,7 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
 
                 <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                   {project.awards.map((award) => {
-                    const meta = CURATED_AWARD_META[award.awardType];
+                    const meta = ALL_AWARD_META[award.awardType];
                     return (
                       <li
                         className="border border-white/12 bg-[#141414] p-4"
@@ -417,6 +418,11 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
 
           {/* Sidebar Metadata */}
           <aside className="space-y-6">
+            <ProjectVoteButton
+              initialVotes={project.totalVotesCached}
+              projectId={project.id}
+            />
+
             {/* Academic Metadata */}
             <section className="border border-[#f2eeda]/12 bg-[#191919] p-6">
               <p className="text-[10px] tracking-[0.14em] text-[#ee6436]">

@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
-import { CURATED_AWARD_META } from "@/lib/projects/awards";
+import { ALL_AWARD_META } from "@/lib/projects/awards";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
@@ -224,7 +224,7 @@ function ProjectCard({
                 key={award.id}
               >
                 <Award aria-hidden="true" className="h-2.5 w-2.5" />
-                {CURATED_AWARD_META[award.awardType].label}
+                {ALL_AWARD_META[award.awardType].label}
               </span>
             ))}
             {(project.awards?.length ?? 0) > 2 && (
