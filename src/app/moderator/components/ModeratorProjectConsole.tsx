@@ -17,6 +17,7 @@ import {
   type LineageCandidateProject,
 } from "@/components/projects/ProjectLineageEditor";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
+import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
 import {
   getModeratorNominations,
   getModeratorProjects,
@@ -72,12 +73,14 @@ function ProjectMetadataEditor({
   project,
   academicTerms,
   techStackOptions,
+  supervisors,
   publishedProjects,
   onSaved,
 }: {
   project: ModeratorProject;
   academicTerms: ModeratorProjectsResponse["academicTerms"];
   techStackOptions: ModeratorProjectsResponse["techStackOptions"];
+  supervisors: ModeratorProjectsResponse["supervisors"];
   publishedProjects: LineageCandidateProject[];
   onSaved: () => Promise<void>;
 }) {
@@ -122,7 +125,7 @@ function ProjectMetadataEditor({
       ) as ProjectMetadataInput["projectType"],
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
-      supervisorName: String(formData.get("supervisorName") ?? ""),
+      supervisorId: String(formData.get("supervisorId") ?? ""),
       repoUrl: String(formData.get("repoUrl") ?? ""),
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
@@ -403,12 +406,13 @@ function ProjectMetadataEditor({
             />
           </label>
           <label className="text-[10px] tracking-widest text-[#c8c4b5]">
-            NAMA DOSEN PEMBIMBING
-            <input
+            DOSEN PEMBIMBING
+            <ProjectSupervisorPicker
               className={fieldClassName}
-              defaultValue={project.supervisorName ?? ""}
-              maxLength={160}
-              name="supervisorName"
+              currentSupervisorId={project.supervisorId}
+              currentSupervisorName={project.supervisorName}
+              disabled={saving}
+              supervisors={supervisors}
             />
           </label>
           <label className="text-[10px] tracking-widest text-[#c8c4b5]">
@@ -644,6 +648,7 @@ export default function ModeratorProjectConsole() {
                   key={project.id}
                   onSaved={refreshProjects}
                   project={project}
+                  supervisors={data.supervisors ?? []}
                   publishedProjects={data.projects
                     .filter((item) => item.publicationStatus === "PUBLISHED")
                     .map((item) => ({
