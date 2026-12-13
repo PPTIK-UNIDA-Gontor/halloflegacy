@@ -3,15 +3,16 @@ import "server-only";
 import { prisma } from "@/lib/database/prisma";
 import { type ProjectActivityActor } from "@/lib/projects/activity";
 import {
-  CURATED_AWARD_TYPES,
+  ALL_AWARD_TYPES,
   validateNominationCreationRules,
   validateNominationInput,
 } from "@/lib/projects/awards";
+import type { AwardType } from "@prisma/client";
 
 export async function getModeratorNominations() {
   return prisma.nominations.findMany({
     where: {
-      awardType: { in: [...CURATED_AWARD_TYPES] },
+      awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
     },
     orderBy: [{ awardedAt: "desc" }],
     select: {
@@ -73,21 +74,33 @@ export async function createModeratorNomination(
       };
     }
 
-    const existingNominations = await tx.nominations.findMany({
-      where: {
-        projectId: input.projectId,
-        awardType: input.awardType,
-      },
-      select: {
-        awardType: true,
-        periodLabel: true,
-      },
-    });
+    const [existingNominations, verifiedAgg] = await Promise.all([
+      tx.nominations.findMany({
+        where: {
+          projectId: input.projectId,
+          awardType: input.awardType,
+        },
+        select: {
+          awardType: true,
+          periodLabel: true,
+        },
+      }),
+      tx.voteBatch.aggregate({
+        where: {
+          projectId: input.projectId,
+          isFlaggedBot: false,
+        },
+        _sum: { clicksValid: true },
+      }),
+    ]);
+
+    const verifiedVoteCount = verifiedAgg._sum.clicksValid ?? 0;
 
     const check = validateNominationCreationRules({
       projectStatus: project.publicationStatus,
       existingNominations,
       input,
+      verifiedVoteCount,
     });
 
     if (!check.ok) {

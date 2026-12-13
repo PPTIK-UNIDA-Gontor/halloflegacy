@@ -128,17 +128,29 @@ export type RawPublicAwardHighlight = RawPublicNomination & {
     title: string;
     angkatan: number;
     publicationStatus: PublicationStatus;
+    totalVotesCached?: number;
     academicTerm: { label: string };
   };
 };
+
+function isEligiblePublicAward(
+  awardType: AwardType,
+  hasVerifiedVotes: boolean,
+): boolean {
+  return (
+    isCuratedAwardType(awardType) ||
+    (awardType === AwardType.PEOPLES_CHOICE && hasVerifiedVotes)
+  );
+}
 
 export function mapPublicCuratedNominations(
   rows: ReadonlyArray<RawPublicAwardHighlight>,
 ): PublicHomeAwardHighlight[] {
   return rows.flatMap((row) => {
+    const hasVerifiedVotes = (row.project.totalVotesCached ?? 0) > 0;
     if (
       row.project.publicationStatus !== PublicationStatus.PUBLISHED ||
-      !isCuratedAwardType(row.awardType)
+      !isEligiblePublicAward(row.awardType, hasVerifiedVotes)
     ) {
       return [];
     }
@@ -164,10 +176,11 @@ export function mapPublicCuratedNominations(
 
 function mapCuratedAwards(
   nominations: RawPublicNomination[] | undefined,
+  hasVerifiedVotes: boolean,
 ): PublicProjectAwardItem[] {
   if (!nominations) return [];
   return nominations.flatMap((item) =>
-    isCuratedAwardType(item.awardType)
+    isEligiblePublicAward(item.awardType, hasVerifiedVotes)
       ? [
           {
             id: item.id,
@@ -311,7 +324,7 @@ export function mapPublicProjectSummary(
     academicTermLabel: project.academicTerm.label,
     members: project.members.map((member) => member.user.name),
     techStack: mapTechStack(project.taxonomies),
-    awards: mapCuratedAwards(project.nominations),
+    awards: mapCuratedAwards(project.nominations, project.totalVotesCached > 0),
   };
 }
 
@@ -423,7 +436,7 @@ export function mapPublicProjectDetail(
     media,
     originProjects,
     continuationProjects,
-    awards: mapCuratedAwards(project.nominations),
+    awards: mapCuratedAwards(project.nominations, project.totalVotesCached > 0),
   };
 }
 

@@ -10,7 +10,6 @@ import type {
 import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord } from "@/lib/projects/client";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
-import type { CuratedAwardType } from "@/lib/projects/awards";
 import type { ProjectMetadataInput } from "./validation";
 
 export type ModeratorNomination = {
@@ -126,7 +125,7 @@ export async function getModeratorNominations(): Promise<{
 
 export async function createModeratorNomination(payload: {
   projectId: string;
-  awardType: CuratedAwardType;
+  awardType: AwardType;
   periodLabel?: string | null;
   notes?: string | null;
 }): Promise<{ nomination: ModeratorNomination }> {

@@ -278,7 +278,7 @@ describe("public project mappers", () => {
     ]);
   });
 
-  it("maps curated awards for published projects and excludes PEOPLES_CHOICE", () => {
+  it("maps curated awards for published projects and hides PEOPLES_CHOICE when verified votes are zero", () => {
     const nominations = [
       {
         id: "nom-1",
@@ -291,13 +291,15 @@ describe("public project mappers", () => {
         id: "nom-peoples",
         awardType: AwardType.PEOPLES_CHOICE,
         periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Belum boleh tampil",
+        notes: "Belum boleh tampil jika vote 0",
         awardedAt: new Date("2026-11-02T00:00:00.000Z"),
       },
     ];
 
-    const detail = mapPublicProjectDetail(buildRawDetail({ nominations }));
-    expect(detail?.awards).toEqual([
+    const detailNoVotes = mapPublicProjectDetail(
+      buildRawDetail({ totalVotesCached: 0, nominations }),
+    );
+    expect(detailNoVotes?.awards).toEqual([
       {
         id: "nom-1",
         awardType: AwardType.BEST_UI_UX,
@@ -307,7 +309,12 @@ describe("public project mappers", () => {
       },
     ]);
 
-    const summaryRaw = buildRawDetail({ nominations });
+    const detailWithVerifiedVotes = mapPublicProjectDetail(
+      buildRawDetail({ totalVotesCached: 12, nominations }),
+    );
+    expect(detailWithVerifiedVotes?.awards).toHaveLength(2);
+
+    const summaryRaw = buildRawDetail({ totalVotesCached: 0, nominations });
     const summary = mapPublicProjectSummary({
       ...summaryRaw,
       members: summaryRaw.members.map((m) => ({ user: { name: m.user.name } })),
@@ -329,7 +336,7 @@ describe("public project mappers", () => {
     expect(mapPublicProjectDetail(draftWithAwards)).toBeNull();
   });
 
-  it("maps curated home award highlights only for published projects and excludes PEOPLES_CHOICE", () => {
+  it("maps curated home award highlights only for published projects and excludes unverified PEOPLES_CHOICE", () => {
     const highlights = mapPublicCuratedNominations([
       {
         id: "hl-1",
@@ -343,6 +350,7 @@ describe("public project mappers", () => {
           title: "Edge Vision Lab",
           angkatan: 2023,
           publicationStatus: PublicationStatus.PUBLISHED,
+          totalVotesCached: 0,
           academicTerm: { label: "Semester Ganjil 2026/2027" },
         },
       },
@@ -358,6 +366,7 @@ describe("public project mappers", () => {
           title: "Edge Vision Lab",
           angkatan: 2023,
           publicationStatus: PublicationStatus.PUBLISHED,
+          totalVotesCached: 0,
           academicTerm: { label: "Semester Ganjil 2026/2027" },
         },
       },

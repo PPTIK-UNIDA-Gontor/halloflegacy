@@ -1,4 +1,5 @@
 import type {
+  AwardType,
   LineageRelationType,
   MediaType,
   ProjectMemberRole,
@@ -6,12 +7,11 @@ import type {
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
-import type { CuratedAwardType } from "@/lib/projects/awards";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
 
 export type PublicProjectAwardItem = {
   id: string;
-  awardType: CuratedAwardType;
+  awardType: AwardType;
   periodLabel: string | null;
   notes: string | null;
   awardedAt: string;

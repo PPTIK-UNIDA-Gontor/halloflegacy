@@ -8,6 +8,11 @@ export const CURATED_AWARD_TYPES = [
   AwardType.THE_PIONEER,
 ] as const;
 
+export const ALL_AWARD_TYPES = [
+  ...CURATED_AWARD_TYPES,
+  AwardType.PEOPLES_CHOICE,
+] as const;
+
 export type CuratedAwardType = (typeof CURATED_AWARD_TYPES)[number];
 
 export const CURATED_AWARD_META: Record<
@@ -36,11 +41,36 @@ export const CURATED_AWARD_META: Record<
   },
 };
 
+export const ALL_AWARD_META: Record<
+  AwardType,
+  { label: string; description: string }
+> = {
+  ...CURATED_AWARD_META,
+  PEOPLES_CHOICE: {
+    label: "The People's Choice",
+    description: "Penghargaan pilihan publik berdasarkan vote tervalidasi.",
+  },
+};
+
 export const MAX_PERIOD_LABEL_LENGTH = 80;
 export const MAX_AWARD_NOTES_LENGTH = 500;
 
 export function isCuratedAwardType(value: unknown): value is CuratedAwardType {
   return CURATED_AWARD_TYPES.some((type) => type === value);
+}
+
+export function isValidAwardType(value: unknown): value is AwardType {
+  return ALL_AWARD_TYPES.some((type) => type === value);
+}
+
+export function getAwardLabel(
+  awardType: AwardType,
+  hasVerifiedVotes = true,
+): string | null {
+  if (awardType === AwardType.PEOPLES_CHOICE && !hasVerifiedVotes) {
+    return null;
+  }
+  return ALL_AWARD_META[awardType]?.label ?? null;
 }
 
 export function getCuratedAwardLabel(awardType: AwardType): string | null {
@@ -69,7 +99,7 @@ export function isSameAwardPeriod(
 
 export type ValidatedNominationInput = {
   projectId: string;
-  awardType: CuratedAwardType;
+  awardType: AwardType;
   periodLabel: string | null;
   notes: string | null;
 };
@@ -93,15 +123,7 @@ export function validateNominationInput(
     return { ok: false, message: "Proyek penerima penghargaan wajib dipilih." };
   }
 
-  if (record.awardType === AwardType.PEOPLES_CHOICE) {
-    return {
-      ok: false,
-      message:
-        "Penghargaan People's Choice belum tersedia sebelum sistem vote terverifikasi.",
-    };
-  }
-
-  if (!isCuratedAwardType(record.awardType)) {
+  if (!isValidAwardType(record.awardType)) {
     return { ok: false, message: "Jenis penghargaan tidak valid." };
   }
 
@@ -150,6 +172,7 @@ export function validateNominationCreationRules({
   projectStatus,
   existingNominations,
   input,
+  verifiedVoteCount = 0,
 }: {
   projectStatus: PublicationStatus;
   existingNominations: ReadonlyArray<{
@@ -157,12 +180,24 @@ export function validateNominationCreationRules({
     periodLabel: string | null;
   }>;
   input: ValidatedNominationInput;
+  verifiedVoteCount?: number;
 }): { ok: true } | { ok: false; message: string } {
   if (projectStatus !== PublicationStatus.PUBLISHED) {
     return {
       ok: false,
       message:
         "Penghargaan hanya dapat diberikan kepada proyek yang berstatus PUBLISHED.",
+    };
+  }
+
+  if (
+    input.awardType === AwardType.PEOPLES_CHOICE &&
+    verifiedVoteCount <= 0
+  ) {
+    return {
+      ok: false,
+      message:
+        "Penghargaan People's Choice hanya dapat diberikan untuk proyek yang memiliki vote tervalidasi.",
     };
   }
 

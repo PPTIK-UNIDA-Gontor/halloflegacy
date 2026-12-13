@@ -9,7 +9,7 @@ import {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { CURATED_AWARD_TYPES } from "@/lib/projects/awards";
+import { ALL_AWARD_TYPES } from "@/lib/projects/awards";
 import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
 import {
   mapPublicCreatorProfile,
@@ -46,7 +46,7 @@ const publicTechStackSelect = {
 
 const publicCuratedNominationsSelect = {
   where: {
-    awardType: { in: [...CURATED_AWARD_TYPES] as AwardType[] },
+    awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
   },
   orderBy: { awardedAt: "desc" as const },
   select: {
@@ -124,7 +124,7 @@ export async function getPublicCuratedNominations(
 ): Promise<PublicHomeAwardHighlight[]> {
   const rows = await prisma.nominations.findMany({
     where: {
-      awardType: { in: [...CURATED_AWARD_TYPES] as AwardType[] },
+      awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
       project: { publicationStatus: PublicationStatus.PUBLISHED },
     },
     orderBy: [{ awardedAt: "desc" }],
@@ -142,6 +142,7 @@ export async function getPublicCuratedNominations(
           title: true,
           angkatan: true,
           publicationStatus: true,
+          totalVotesCached: true,
           academicTerm: { select: { label: true } },
         },
       },

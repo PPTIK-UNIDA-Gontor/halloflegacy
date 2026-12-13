@@ -102,20 +102,40 @@ describe("curated award authorization", () => {
 });
 
 describe("curated award validation and creation rules", () => {
-  it("excludes PEOPLES_CHOICE until verified votes exist", () => {
+  it("requires verified votes (> 0) to award PEOPLES_CHOICE", () => {
     expect(CURATED_AWARD_TYPES).not.toContain(AwardType.PEOPLES_CHOICE);
     expect(getCuratedAwardLabel(AwardType.PEOPLES_CHOICE)).toBeNull();
 
-    const rejected = validateNominationInput({
+    const parsed = validateNominationInput({
       projectId: "proj-1",
       awardType: AwardType.PEOPLES_CHOICE,
       periodLabel: "Semester Ganjil 2026/2027",
     });
-    expect(rejected).toEqual({
-      ok: false,
-      message:
-        "Penghargaan People's Choice belum tersedia sebelum sistem vote terverifikasi.",
-    });
+    expect(parsed.ok).toBe(true);
+
+    if (parsed.ok) {
+      expect(
+        validateNominationCreationRules({
+          projectStatus: PublicationStatus.PUBLISHED,
+          existingNominations: [],
+          input: parsed.data,
+          verifiedVoteCount: 0,
+        }),
+      ).toEqual({
+        ok: false,
+        message:
+          "Penghargaan People's Choice hanya dapat diberikan untuk proyek yang memiliki vote tervalidasi.",
+      });
+
+      expect(
+        validateNominationCreationRules({
+          projectStatus: PublicationStatus.PUBLISHED,
+          existingNominations: [],
+          input: parsed.data,
+          verifiedVoteCount: 15,
+        }),
+      ).toEqual({ ok: true });
+    }
   });
 
   it("validates and normalizes valid curated award payloads", () => {
