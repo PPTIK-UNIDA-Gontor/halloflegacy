@@ -1,4 +1,5 @@
 import type {
+  AwardType,
   LineageRelationType,
   ProjectMemberRole,
   ProjectType,
@@ -9,7 +10,29 @@ import type {
 import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord } from "@/lib/projects/client";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
+import type { CuratedAwardType } from "@/lib/projects/awards";
 import type { ProjectMetadataInput } from "./validation";
+
+export type ModeratorNomination = {
+  id: string;
+  projectId: string;
+  awardType: AwardType;
+  periodLabel: string | null;
+  notes: string | null;
+  awardedAt: string;
+  project: {
+    id: string;
+    slug: string;
+    title: string;
+    angkatan: number;
+    publicationStatus: PublicationStatus;
+  };
+  curatedByUser: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+};
 
 export type ModeratorLineageLink = {
   id: string;
@@ -89,5 +112,38 @@ export async function updateModeratorProject(
       method: "PATCH",
       body: JSON.stringify(payload),
     },
+  );
+}
+
+export async function getModeratorNominations(): Promise<{
+  nominations: ModeratorNomination[];
+}> {
+  return requestJson<{ nominations: ModeratorNomination[] }>(
+    "/api/moderator/nominations",
+    { cache: "no-store" },
+  );
+}
+
+export async function createModeratorNomination(payload: {
+  projectId: string;
+  awardType: CuratedAwardType;
+  periodLabel?: string | null;
+  notes?: string | null;
+}): Promise<{ nomination: ModeratorNomination }> {
+  return requestJson<{ nomination: ModeratorNomination }>(
+    "/api/moderator/nominations",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function deleteModeratorNomination(
+  nominationId: string,
+): Promise<void> {
+  await requestJson<{ deletedId: string }>(
+    `/api/moderator/nominations/${encodeURIComponent(nominationId)}`,
+    { method: "DELETE" },
   );
 }
