@@ -166,6 +166,48 @@ export async function getPublicProjectBySlug(
           caption: true,
         },
       },
+      incomingLineages: {
+        where: {
+          sourceProject: { publicationStatus: PublicationStatus.PUBLISHED },
+        },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          relationType: true,
+          notes: true,
+          sourceProject: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              angkatan: true,
+              publicationStatus: true,
+              academicTerm: { select: { label: true } },
+            },
+          },
+        },
+      },
+      outgoingLineages: {
+        where: {
+          targetProject: { publicationStatus: PublicationStatus.PUBLISHED },
+        },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          relationType: true,
+          notes: true,
+          targetProject: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              angkatan: true,
+              publicationStatus: true,
+              academicTerm: { select: { label: true } },
+            },
+          },
+        },
+      },
     },
   });
 

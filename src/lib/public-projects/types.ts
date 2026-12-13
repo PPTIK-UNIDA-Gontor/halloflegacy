@@ -1,4 +1,5 @@
 import type {
+  LineageRelationType,
   MediaType,
   ProjectMemberRole,
   ProjectType,
@@ -63,6 +64,16 @@ export type PublicProjectMediaItem = {
   caption: string | null;
 };
 
+export type PublicProjectLineageItem = {
+  id: string;
+  slug: string;
+  title: string;
+  angkatan: number;
+  relationType: LineageRelationType;
+  notes: string | null;
+  academicTermLabel: string;
+};
+
 export type PublicProjectDetail = PublicProject & {
   academicYear: string;
   isRepoArchived: boolean;
@@ -77,6 +88,8 @@ export type PublicProjectDetail = PublicProject & {
   creators: PublicProjectMember[];
   supervisors: string[];
   media: PublicProjectMediaItem[];
+  originProjects: PublicProjectLineageItem[];
+  continuationProjects: PublicProjectLineageItem[];
 };
 
 export type PublicProjectGalleryData = {

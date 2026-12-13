@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  LineageRelationType,
   MediaType,
   ProjectMemberRole,
   ProjectType,
@@ -115,6 +116,8 @@ function buildRawDetail(
         caption: "Unsafe link",
       },
     ],
+    incomingLineages: [],
+    outgoingLineages: [],
     ...overrides,
   };
 }
@@ -185,5 +188,91 @@ describe("public project mappers", () => {
       expect(detail?.media).toEqual([]);
       expect(detail?.accessReason).toBe("Data internal laboratorium");
     }
+  });
+
+  it("maps published bidirectional lineage relations and filters out unpublished related projects", () => {
+    const detail = mapPublicProjectDetail(
+      buildRawDetail({
+        incomingLineages: [
+          {
+            id: "lin-in-published",
+            relationType: LineageRelationType.BUILT_UPON,
+            notes: "Menggunakan arsitektur sensor versi 1",
+            sourceProject: {
+              id: "proj-origin",
+              slug: "campus-sensor-v1",
+              title: "Campus Sensor v1",
+              angkatan: 2022,
+              publicationStatus: PublicationStatus.PUBLISHED,
+              academicTerm: { label: "Semester Genap 2025/2026" },
+            },
+          },
+          {
+            id: "lin-in-draft",
+            relationType: LineageRelationType.INSPIRED_BY,
+            notes: "Draft rahasia",
+            sourceProject: {
+              id: "proj-draft",
+              slug: "secret-draft",
+              title: "Secret Draft",
+              angkatan: 2024,
+              publicationStatus: PublicationStatus.DRAFT,
+              academicTerm: { label: "Semester Ganjil 2026/2027" },
+            },
+          },
+        ],
+        outgoingLineages: [
+          {
+            id: "lin-out-published",
+            relationType: LineageRelationType.FORKED_EXTENSION,
+            notes: null,
+            targetProject: {
+              id: "proj-next",
+              slug: "smart-campus-ai",
+              title: "Smart Campus AI",
+              angkatan: 2024,
+              publicationStatus: PublicationStatus.PUBLISHED,
+              academicTerm: { label: "Semester Ganjil 2026/2027" },
+            },
+          },
+          {
+            id: "lin-out-archived",
+            relationType: LineageRelationType.BUILT_UPON,
+            notes: "Diarsipkan",
+            targetProject: {
+              id: "proj-archived",
+              slug: "old-fork",
+              title: "Old Fork",
+              angkatan: 2024,
+              publicationStatus: PublicationStatus.ARCHIVED,
+              academicTerm: { label: "Semester Ganjil 2026/2027" },
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(detail?.originProjects).toEqual([
+      {
+        id: "proj-origin",
+        slug: "campus-sensor-v1",
+        title: "Campus Sensor v1",
+        angkatan: 2022,
+        relationType: LineageRelationType.BUILT_UPON,
+        notes: "Menggunakan arsitektur sensor versi 1",
+        academicTermLabel: "Semester Genap 2025/2026",
+      },
+    ]);
+    expect(detail?.continuationProjects).toEqual([
+      {
+        id: "proj-next",
+        slug: "smart-campus-ai",
+        title: "Smart Campus AI",
+        angkatan: 2024,
+        relationType: LineageRelationType.FORKED_EXTENSION,
+        notes: null,
+        academicTermLabel: "Semester Ganjil 2026/2027",
+      },
+    ]);
   });
 });

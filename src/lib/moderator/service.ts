@@ -1,12 +1,20 @@
 import "server-only";
 
-import { ProjectActivityType, ProjectMemberRole } from "@prisma/client";
+import {
+  ProjectActivityType,
+  ProjectMemberRole,
+  type LineageRelationType,
+} from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
 import {
   projectActivityListSelection,
   recordProjectActivity,
   type ProjectActivityActor,
 } from "@/lib/projects/activity";
+import {
+  validateLineageGraphUpdate,
+  type NormalizedLineageDraft,
+} from "@/lib/projects/lineage";
 import {
   getCuratedTechStackOptions,
   haveSameIdSet,
@@ -17,8 +25,22 @@ import {
 } from "@/lib/projects/tech-stack-server";
 import {
   validateProjectMetadata,
-  type ProjectMetadataInput,
+  type ValidatedProjectMetadata,
 } from "./validation";
+
+function normalizeLineageSignature(
+  items: ReadonlyArray<{
+    projectId: string;
+    relationType: LineageRelationType;
+    notes: string | null;
+  }>,
+): string {
+  return JSON.stringify(
+    [...items]
+      .sort((a, b) => a.projectId.localeCompare(b.projectId))
+      .map((item) => [item.projectId, item.relationType, item.notes ?? ""]),
+  );
+}
 
 export async function getModeratorProjects() {
   const [projects, academicTerms, techStackOptions] = await Promise.all([
@@ -47,6 +69,40 @@ export async function getModeratorProjects() {
         updatedAt: true,
         academicTerm: { select: { label: true } },
         taxonomies: projectTechStackSelect,
+        incomingLineages: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            relationType: true,
+            notes: true,
+            sourceProject: {
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                angkatan: true,
+                publicationStatus: true,
+              },
+            },
+          },
+        },
+        outgoingLineages: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            relationType: true,
+            notes: true,
+            targetProject: {
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                angkatan: true,
+                publicationStatus: true,
+              },
+            },
+          },
+        },
         members: {
           where: {
             memberRole: {
@@ -70,10 +126,28 @@ export async function getModeratorProjects() {
   ]);
 
   return {
-    projects: projects.map(({ taxonomies, ...project }) => ({
-      ...project,
-      techStack: mapProjectTechStack(taxonomies),
-    })),
+    projects: projects.map(
+      ({ taxonomies, incomingLineages, outgoingLineages, ...project }) => ({
+        ...project,
+        techStack: mapProjectTechStack(taxonomies),
+        incomingLineages: incomingLineages.map(
+          ({ id, relationType, notes, sourceProject }) => ({
+            id,
+            relationType,
+            notes,
+            relatedProject: sourceProject,
+          }),
+        ),
+        outgoingLineages: outgoingLineages.map(
+          ({ id, relationType, notes, targetProject }) => ({
+            id,
+            relationType,
+            notes,
+            relatedProject: targetProject,
+          }),
+        ),
+      }),
+    ),
     academicTerms,
     techStackOptions,
   };
@@ -89,6 +163,7 @@ export async function updateModeratorProject(
       where: { id: projectId },
       select: {
         id: true,
+        publicationStatus: true,
         repoAccess: true,
         title: true,
         tagline: true,
@@ -105,13 +180,31 @@ export async function updateModeratorProject(
         liveDemoUrl: true,
         videoDemoUrl: true,
         taxonomies: projectTechStackSelect,
+        incomingLineages: {
+          select: {
+            sourceProjectId: true,
+            relationType: true,
+            notes: true,
+          },
+        },
+        outgoingLineages: {
+          select: {
+            targetProjectId: true,
+            relationType: true,
+            notes: true,
+          },
+        },
       },
     });
     if (!project) {
       return { ok: false as const, reason: "not-found" as const };
     }
 
-    const validation = validateProjectMetadata(rawInput, project.repoAccess);
+    const validation = validateProjectMetadata(
+      rawInput,
+      project.repoAccess,
+      projectId,
+    );
     if (!validation.ok) {
       return {
         ok: false as const,
@@ -120,7 +213,7 @@ export async function updateModeratorProject(
       };
     }
 
-    const input: ProjectMetadataInput = validation.data;
+    const input: ValidatedProjectMetadata = validation.data;
     const techStack =
       input.techStackIds !== undefined || input.customTechStacks !== undefined
         ? await resolveTechStackTaxonomies(
@@ -135,6 +228,81 @@ export async function updateModeratorProject(
         reason: "invalid" as const,
         message: techStack.message,
       };
+    }
+
+    const updatingLineages =
+      input.incomingLineages !== undefined ||
+      input.outgoingLineages !== undefined;
+
+    let nextIncomingLineages: NormalizedLineageDraft[] | null = null;
+    let nextOutgoingLineages: NormalizedLineageDraft[] | null = null;
+    let lineageChanged = false;
+
+    if (updatingLineages) {
+      const requestedIncoming = input.incomingLineages;
+      const requestedOutgoing = input.outgoingLineages;
+
+      const referencedIds = [
+        ...new Set([
+          ...(requestedIncoming ?? []).map((item) => item.projectId),
+          ...(requestedOutgoing ?? []).map((item) => item.projectId),
+        ]),
+      ];
+
+      const [referencedProjects, existingEdges] = await Promise.all([
+        referencedIds.length > 0
+          ? tx.project.findMany({
+              where: { id: { in: referencedIds } },
+              select: { id: true, publicationStatus: true },
+            })
+          : Promise.resolve([]),
+        tx.projectLineage.findMany({
+          select: { sourceProjectId: true, targetProjectId: true },
+        }),
+      ]);
+
+      const lineageCheck = validateLineageGraphUpdate({
+        projectId,
+        currentProjectStatus: project.publicationStatus,
+        requestedIncoming,
+        requestedOutgoing,
+        referencedProjects,
+        existingEdges,
+      });
+
+      if (!lineageCheck.ok) {
+        return {
+          ok: false as const,
+          reason: "invalid" as const,
+          message: lineageCheck.message,
+        };
+      }
+
+      if (requestedIncoming !== undefined) {
+        nextIncomingLineages = requestedIncoming;
+        const currentSig = normalizeLineageSignature(
+          project.incomingLineages.map((item) => ({
+            projectId: item.sourceProjectId,
+            relationType: item.relationType,
+            notes: item.notes,
+          })),
+        );
+        const nextSig = normalizeLineageSignature(requestedIncoming);
+        if (currentSig !== nextSig) lineageChanged = true;
+      }
+
+      if (requestedOutgoing !== undefined) {
+        nextOutgoingLineages = requestedOutgoing;
+        const currentSig = normalizeLineageSignature(
+          project.outgoingLineages.map((item) => ({
+            projectId: item.targetProjectId,
+            relationType: item.relationType,
+            notes: item.notes,
+          })),
+        );
+        const nextSig = normalizeLineageSignature(requestedOutgoing);
+        if (currentSig !== nextSig) lineageChanged = true;
+      }
     }
 
     const data = {
@@ -165,6 +333,7 @@ export async function updateModeratorProject(
         (field) => project[field] !== data[field],
       ),
       ...(techStackChanged ? ["techStack"] : []),
+      ...(lineageChanged ? ["lineage"] : []),
     ];
     if (changedFields.length === 0) {
       return { ok: true as const };
@@ -176,6 +345,36 @@ export async function updateModeratorProject(
     });
     if (techStack?.ok) {
       await syncProjectTechStack(tx, projectId, techStack.ids);
+    }
+    if (nextIncomingLineages !== null) {
+      await tx.projectLineage.deleteMany({
+        where: { targetProjectId: projectId },
+      });
+      if (nextIncomingLineages.length > 0) {
+        await tx.projectLineage.createMany({
+          data: nextIncomingLineages.map((item) => ({
+            sourceProjectId: item.projectId,
+            targetProjectId: projectId,
+            relationType: item.relationType,
+            notes: item.notes,
+          })),
+        });
+      }
+    }
+    if (nextOutgoingLineages !== null) {
+      await tx.projectLineage.deleteMany({
+        where: { sourceProjectId: projectId },
+      });
+      if (nextOutgoingLineages.length > 0) {
+        await tx.projectLineage.createMany({
+          data: nextOutgoingLineages.map((item) => ({
+            sourceProjectId: projectId,
+            targetProjectId: item.projectId,
+            relationType: item.relationType,
+            notes: item.notes,
+          })),
+        });
+      }
     }
     await recordProjectActivity(tx, {
       projectId,

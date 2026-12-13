@@ -1,4 +1,5 @@
 import {
+  LineageRelationType,
   MediaType,
   ProjectMemberRole,
   ProjectType,
@@ -18,6 +19,7 @@ import type {
   PublicCreatorProject,
   PublicProject,
   PublicProjectDetail,
+  PublicProjectLineageItem,
 } from "./types";
 
 export function safeHttpUrl(value: string | null): string | null {
@@ -135,6 +137,35 @@ export type RawPublicProjectSummary = {
   taxonomies: RawTaxonomyLink[];
 };
 
+type RawPublicLineageProject = {
+  id: string;
+  slug: string;
+  title: string;
+  angkatan: number;
+  publicationStatus: PublicationStatus;
+  academicTerm: { label: string };
+};
+
+function mapPublishedLineageItem(
+  relatedProject: RawPublicLineageProject,
+  relationType: LineageRelationType,
+  notes: string | null,
+): PublicProjectLineageItem | null {
+  if (relatedProject.publicationStatus !== PublicationStatus.PUBLISHED) {
+    return null;
+  }
+
+  return {
+    id: relatedProject.id,
+    slug: relatedProject.slug,
+    title: relatedProject.title,
+    angkatan: relatedProject.angkatan,
+    relationType,
+    notes,
+    academicTermLabel: relatedProject.academicTerm.label,
+  };
+}
+
 export type RawPublicProjectDetail = Omit<RawPublicProjectSummary, "members"> & {
   isRepoArchived: boolean;
   accessReason: string | null;
@@ -160,6 +191,18 @@ export type RawPublicProjectDetail = Omit<RawPublicProjectSummary, "members"> & 
     mediaType: MediaType;
     url: string;
     caption: string | null;
+  }>;
+  incomingLineages: Array<{
+    id: string;
+    relationType: LineageRelationType;
+    notes: string | null;
+    sourceProject: RawPublicLineageProject;
+  }>;
+  outgoingLineages: Array<{
+    id: string;
+    relationType: LineageRelationType;
+    notes: string | null;
+    targetProject: RawPublicLineageProject;
   }>;
 };
 
@@ -248,6 +291,24 @@ export function mapPublicProjectDetail(
       })
     : [];
 
+  const originProjects = project.incomingLineages.flatMap((item) => {
+    const mapped = mapPublishedLineageItem(
+      item.sourceProject,
+      item.relationType,
+      item.notes,
+    );
+    return mapped ? [mapped] : [];
+  });
+
+  const continuationProjects = project.outgoingLineages.flatMap((item) => {
+    const mapped = mapPublishedLineageItem(
+      item.targetProject,
+      item.relationType,
+      item.notes,
+    );
+    return mapped ? [mapped] : [];
+  });
+
   return {
     id: project.id,
     slug: project.slug,
@@ -286,6 +347,8 @@ export function mapPublicProjectDetail(
     supervisors,
     techStack: mapTechStack(project.taxonomies),
     media,
+    originProjects,
+    continuationProjects,
   };
 }
 

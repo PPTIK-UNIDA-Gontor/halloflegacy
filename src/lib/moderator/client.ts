@@ -1,4 +1,5 @@
 import type {
+  LineageRelationType,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -9,6 +10,19 @@ import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord } from "@/lib/projects/client";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
 import type { ProjectMetadataInput } from "./validation";
+
+export type ModeratorLineageLink = {
+  id: string;
+  relationType: LineageRelationType;
+  notes: string | null;
+  relatedProject: {
+    id: string;
+    slug: string;
+    title: string;
+    angkatan: number;
+    publicationStatus: PublicationStatus;
+  };
+};
 
 export type ModeratorProject = {
   id: string;
@@ -33,6 +47,8 @@ export type ModeratorProject = {
   updatedAt: string;
   academicTerm: { label: string };
   techStack: TechStackOption[];
+  incomingLineages: ModeratorLineageLink[];
+  outgoingLineages: ModeratorLineageLink[];
   members: Array<{
     memberRole: ProjectMemberRole;
     user: { id: string; name: string; email: string };

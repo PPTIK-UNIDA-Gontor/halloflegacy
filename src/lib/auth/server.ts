@@ -64,8 +64,17 @@ export async function requireRoleApi(
     unauthenticatedMessage: string;
     forbiddenMessage: string;
   },
+  deps?: {
+    getSession?: (requestHeaders: Headers) => Promise<{ user?: { id?: string } } | null>;
+    findActor?: (userId: string) => Promise<AdminActor | null>;
+  },
 ): Promise<AdminApiAuthResult> {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const resolveSession =
+    deps?.getSession ??
+    ((requestHeaders: Headers) => auth.api.getSession({ headers: requestHeaders }));
+  const resolveActor = deps?.findActor ?? getAuthoritativeUser;
+
+  const session = await resolveSession(request.headers);
   if (!session?.user?.id) {
     return {
       ok: false,
@@ -76,7 +85,7 @@ export async function requireRoleApi(
     };
   }
 
-  const actor = await getAuthoritativeUser(session.user.id);
+  const actor = await resolveActor(session.user.id);
   if (!actor) {
     return {
       ok: false,
