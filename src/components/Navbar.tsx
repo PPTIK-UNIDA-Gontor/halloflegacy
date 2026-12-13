@@ -59,6 +59,8 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const role = session?.user?.role;
+  const canInitiateProject = isPending || !session?.user || role === "STUDENT";
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -173,36 +175,31 @@ export default function Navbar() {
           </nav>
 
           <div className="ml-auto flex shrink-0  items-center gap-4 sm:gap-5">
-            <Link
-              href="/hall-of-legacy"
-              aria-label="Jelajahi karya"
-              className="inline-flex h-10 w-8 items-center justify-center text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500"
-            >
-              <Search
-                aria-hidden="true"
-                className="h-5.25 w-5.25 stroke-[2.4]"
-              />
-            </Link>
-            <Link
-              href="/inisiatif-proyek"
-              onClick={closeMenus}
-              aria-label="Inisiasi proyek"
-              className="inline-flex h-10 w-8 items-center justify-center text-red-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
-            >
-              <Ticket aria-hidden="true" className="h-5.5 w-5.5" />
-            </Link>
-            <Link
-              href="/inisiatif-proyek"
-              onClick={closeMenus}
-              className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
-            >
-              INISIASI PROYEK
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
+          
+            {canInitiateProject && (
+              <>
+                <Link
+                  href="/inisiatif-proyek"
+                  onClick={closeMenus}
+                  aria-label="Inisiasi proyek"
+                  className="inline-flex h-10 w-8 items-center justify-center text-red-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:hidden"
+                >
+                  <Ticket aria-hidden="true" className="h-5.5 w-5.5" />
+                </Link>
+                <Link
+                  href="/inisiatif-proyek"
+                  onClick={closeMenus}
+                  className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
+                >
+                  INISIASI PROYEK
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </>
+            )}
             {!isPending &&
               (session?.user ? (
                 <div className="hidden items-center gap-2 lg:flex">
-                  {session.user.role === 'ADMIN' && (
+                  {session.user.role === "ADMIN" && (
                     <Link
                       href="/admin"
                       onClick={closeMenus}
@@ -212,7 +209,7 @@ export default function Navbar() {
                       ADMIN
                     </Link>
                   )}
-                  {session.user.role === 'STUDENT' && (
+                  {session.user.role === "STUDENT" && (
                     <>
                       <NotificationBell onNavigate={closeMenus} />
                       <Link
@@ -224,7 +221,7 @@ export default function Navbar() {
                       </Link>
                     </>
                   )}
-                  {session.user.role === 'LECTURER' && (
+                  {session.user.role === "LECTURER" && (
                     <Link
                       href="/dosen"
                       onClick={closeMenus}
@@ -234,7 +231,7 @@ export default function Navbar() {
                       PANEL DOSEN
                     </Link>
                   )}
-                  {session.user.role === 'MODERATOR' && (
+                  {session.user.role === "MODERATOR" && (
                     <Link
                       href="/moderator"
                       onClick={closeMenus}
@@ -252,7 +249,10 @@ export default function Navbar() {
                     onClick={closeMenus}
                     className="inline-flex max-w-44 items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda]/50"
                   >
-                    <User aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#ee6436]" />
+                    <User
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-[#ee6436]"
+                    />
                     <span className="truncate">{session.user.name}</span>
                   </Link>
                   <button
@@ -360,18 +360,20 @@ export default function Navbar() {
             </nav>
 
             <div className="flex flex-wrap items-center gap-3 border-b border-white/10 py-5">
-              <Link
-                href="/inisiatif-proyek"
-                onClick={closeMenus}
-                className="inline-flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black"
-              >
-                INISIASI PROYEK
-                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
+              {canInitiateProject && (
+                <Link
+                  href="/inisiatif-proyek"
+                  onClick={closeMenus}
+                  className="inline-flex items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black"
+                >
+                  INISIASI PROYEK
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              )}
               {!isPending &&
                 (session?.user ? (
                   <>
-                    {session.user.role === 'STUDENT' && (
+                    {session.user.role === "STUDENT" && (
                       <>
                         <NotificationBell onNavigate={closeMenus} />
                         <Link
@@ -383,7 +385,7 @@ export default function Navbar() {
                         </Link>
                       </>
                     )}
-                    {session.user.role === 'ADMIN' && (
+                    {session.user.role === "ADMIN" && (
                       <Link
                         href="/admin"
                         onClick={closeMenus}
@@ -393,7 +395,7 @@ export default function Navbar() {
                         ADMIN PANEL
                       </Link>
                     )}
-                    {session.user.role === 'LECTURER' && (
+                    {session.user.role === "LECTURER" && (
                       <Link
                         href="/dosen"
                         onClick={closeMenus}
@@ -403,16 +405,13 @@ export default function Navbar() {
                         PANEL DOSEN
                       </Link>
                     )}
-                    {session.user.role === 'MODERATOR' && (
+                    {session.user.role === "MODERATOR" && (
                       <Link
                         href="/moderator"
                         onClick={closeMenus}
                         className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
                       >
-                        <ClipboardList
-                          aria-hidden="true"
-                          className="h-4 w-4"
-                        />
+                        <ClipboardList aria-hidden="true" className="h-4 w-4" />
                         PANEL MODERATOR
                       </Link>
                     )}
@@ -423,7 +422,9 @@ export default function Navbar() {
                       className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-red-500 hover:text-red-500 disabled:opacity-50"
                     >
                       <LogOut aria-hidden="true" className="h-4 w-4" />
-                      {signingOut ? 'KELUAR...' : `KELUAR (${session.user.name})`}
+                      {signingOut
+                        ? "KELUAR..."
+                        : `KELUAR (${session.user.name})`}
                     </button>
                   </>
                 ) : (
