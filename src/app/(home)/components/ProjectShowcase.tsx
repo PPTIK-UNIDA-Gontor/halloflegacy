@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Award } from "lucide-react";
-import { CURATED_AWARD_META } from "@/lib/projects/awards";
+import { ALL_AWARD_META } from "@/lib/projects/awards";
 import type { PublicHomeAwardHighlight } from "@/lib/public-projects/types";
 
 export default function ProjectShowcase({
@@ -51,7 +51,7 @@ export default function ProjectShowcase({
         ) : (
           <div className="grid grid-cols-3 gap-6 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1 max-[600px]:gap-4">
             {nominations.map((item, index) => {
-              const meta = CURATED_AWARD_META[item.awardType];
+              const meta = ALL_AWARD_META[item.awardType];
               return (
                 <Link
                   className="group flex flex-col justify-between gap-6 rounded-lg bg-[#f2eeda] p-8 text-[#141414] transition-transform duration-300 hover:-translate-y-2 max-[600px]:gap-4 max-[600px]:p-6"
