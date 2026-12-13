@@ -13,6 +13,7 @@ import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeli
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
+import { StudentBadgesPanel } from "@/components/projects/StudentBadgesPanel";
 import {
   getStudentProjects,
   resubmitStudentProject,
@@ -634,6 +635,8 @@ export default function StudentProjectsConsole() {
             </Link>
           </div>
         )}
+
+        <StudentBadgesPanel />
       </div>
     </main>
   );

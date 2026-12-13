@@ -53,9 +53,7 @@ export function LeaderboardView({ data }: { data: PublicLeaderboardData }) {
         </div>
 
         <header className="border-b border-[#f2eeda]/15 pb-8">
-          <p className="text-[10px] tracking-[0.16em] text-[#ee6436]">
-            RANKING SNAPSHOT // {data.scopeLabel.toUpperCase()}
-          </p>
+       
           <h1 className="mt-4 font-[SCHABO,sans-serif] text-[clamp(3.2rem,7.5vw,6.2rem)] uppercase leading-[0.88] tracking-tight">
             Leaderboard Karya
           </h1>
