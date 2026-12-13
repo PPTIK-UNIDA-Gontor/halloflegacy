@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
 import { requireRoleApi } from "@/lib/auth/server";
 import { updateModeratorProject } from "@/lib/moderator/service";
+import { MODERATOR_ALLOWED_ROLES } from "@/lib/moderator/validation";
 
 export async function PATCH(
   request: Request,
@@ -9,7 +9,7 @@ export async function PATCH(
 ) {
   const authResult = await requireRoleApi(
     request,
-    [UserRole.MODERATOR, UserRole.ADMIN],
+    MODERATOR_ALLOWED_ROLES,
     {
       unauthenticatedMessage: "Masuk untuk mengedit metadata proyek.",
       forbiddenMessage: "Hanya moderator yang dapat mengedit metadata proyek.",
