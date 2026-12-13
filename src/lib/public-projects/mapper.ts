@@ -1,4 +1,5 @@
 import {
+  AwardType,
   LineageRelationType,
   MediaType,
   ProjectMemberRole,
@@ -9,6 +10,7 @@ import {
   TaxonomyCategory,
   UserRole,
 } from "@prisma/client";
+import { isCuratedAwardType } from "@/lib/projects/awards";
 import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
@@ -17,7 +19,9 @@ import {
 import type {
   PublicCreatorProfile,
   PublicCreatorProject,
+  PublicHomeAwardHighlight,
   PublicProject,
+  PublicProjectAwardItem,
   PublicProjectDetail,
   PublicProjectLineageItem,
 } from "./types";
@@ -109,6 +113,74 @@ function mapTechStack(rows: readonly RawTaxonomyLink[]): TechStackOption[] {
     });
 }
 
+type RawPublicNomination = {
+  id: string;
+  awardType: AwardType;
+  periodLabel: string | null;
+  notes: string | null;
+  awardedAt: Date;
+};
+
+export type RawPublicAwardHighlight = RawPublicNomination & {
+  project: {
+    id: string;
+    slug: string;
+    title: string;
+    angkatan: number;
+    publicationStatus: PublicationStatus;
+    academicTerm: { label: string };
+  };
+};
+
+export function mapPublicCuratedNominations(
+  rows: ReadonlyArray<RawPublicAwardHighlight>,
+): PublicHomeAwardHighlight[] {
+  return rows.flatMap((row) => {
+    if (
+      row.project.publicationStatus !== PublicationStatus.PUBLISHED ||
+      !isCuratedAwardType(row.awardType)
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        id: row.id,
+        awardType: row.awardType,
+        periodLabel: row.periodLabel,
+        notes: row.notes,
+        awardedAt: row.awardedAt.toISOString(),
+        project: {
+          id: row.project.id,
+          slug: row.project.slug,
+          title: row.project.title,
+          angkatan: row.project.angkatan,
+          academicTermLabel: row.project.academicTerm.label,
+        },
+      },
+    ];
+  });
+}
+
+function mapCuratedAwards(
+  nominations: RawPublicNomination[] | undefined,
+): PublicProjectAwardItem[] {
+  if (!nominations) return [];
+  return nominations.flatMap((item) =>
+    isCuratedAwardType(item.awardType)
+      ? [
+          {
+            id: item.id,
+            awardType: item.awardType,
+            periodLabel: item.periodLabel,
+            notes: item.notes,
+            awardedAt: item.awardedAt.toISOString(),
+          },
+        ]
+      : [],
+  );
+}
+
 export type RawPublicProjectSummary = {
   id: string;
   slug: string;
@@ -135,6 +207,7 @@ export type RawPublicProjectSummary = {
     user: { name: string };
   }>;
   taxonomies: RawTaxonomyLink[];
+  nominations?: RawPublicNomination[];
 };
 
 type RawPublicLineageProject = {
@@ -238,6 +311,7 @@ export function mapPublicProjectSummary(
     academicTermLabel: project.academicTerm.label,
     members: project.members.map((member) => member.user.name),
     techStack: mapTechStack(project.taxonomies),
+    awards: mapCuratedAwards(project.nominations),
   };
 }
 
@@ -349,6 +423,7 @@ export function mapPublicProjectDetail(
     media,
     originProjects,
     continuationProjects,
+    awards: mapCuratedAwards(project.nominations),
   };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  AwardType,
   LineageRelationType,
   MediaType,
   ProjectMemberRole,
@@ -10,6 +11,7 @@ import {
   TaxonomyCategory,
 } from "@prisma/client";
 import {
+  mapPublicCuratedNominations,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
   type RawPublicProjectDetail,
@@ -272,6 +274,124 @@ describe("public project mappers", () => {
         relationType: LineageRelationType.FORKED_EXTENSION,
         notes: null,
         academicTermLabel: "Semester Ganjil 2026/2027",
+      },
+    ]);
+  });
+
+  it("maps curated awards for published projects and excludes PEOPLES_CHOICE", () => {
+    const nominations = [
+      {
+        id: "nom-1",
+        awardType: AwardType.BEST_UI_UX,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Desain visual konsisten",
+        awardedAt: new Date("2026-11-01T00:00:00.000Z"),
+      },
+      {
+        id: "nom-peoples",
+        awardType: AwardType.PEOPLES_CHOICE,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Belum boleh tampil",
+        awardedAt: new Date("2026-11-02T00:00:00.000Z"),
+      },
+    ];
+
+    const detail = mapPublicProjectDetail(buildRawDetail({ nominations }));
+    expect(detail?.awards).toEqual([
+      {
+        id: "nom-1",
+        awardType: AwardType.BEST_UI_UX,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Desain visual konsisten",
+        awardedAt: "2026-11-01T00:00:00.000Z",
+      },
+    ]);
+
+    const summaryRaw = buildRawDetail({ nominations });
+    const summary = mapPublicProjectSummary({
+      ...summaryRaw,
+      members: summaryRaw.members.map((m) => ({ user: { name: m.user.name } })),
+    });
+    expect(summary?.awards).toEqual([
+      {
+        id: "nom-1",
+        awardType: AwardType.BEST_UI_UX,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Desain visual konsisten",
+        awardedAt: "2026-11-01T00:00:00.000Z",
+      },
+    ]);
+
+    const draftWithAwards = buildRawDetail({
+      publicationStatus: PublicationStatus.DRAFT,
+      nominations,
+    });
+    expect(mapPublicProjectDetail(draftWithAwards)).toBeNull();
+  });
+
+  it("maps curated home award highlights only for published projects and excludes PEOPLES_CHOICE", () => {
+    const highlights = mapPublicCuratedNominations([
+      {
+        id: "hl-1",
+        awardType: AwardType.THE_PIONEER,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Terobosan baru di edge AI",
+        awardedAt: new Date("2026-11-10T00:00:00.000Z"),
+        project: {
+          id: "proj-pub",
+          slug: "edge-vision-lab",
+          title: "Edge Vision Lab",
+          angkatan: 2023,
+          publicationStatus: PublicationStatus.PUBLISHED,
+          academicTerm: { label: "Semester Ganjil 2026/2027" },
+        },
+      },
+      {
+        id: "hl-peoples",
+        awardType: AwardType.PEOPLES_CHOICE,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: null,
+        awardedAt: new Date("2026-11-11T00:00:00.000Z"),
+        project: {
+          id: "proj-pub",
+          slug: "edge-vision-lab",
+          title: "Edge Vision Lab",
+          angkatan: 2023,
+          publicationStatus: PublicationStatus.PUBLISHED,
+          academicTerm: { label: "Semester Ganjil 2026/2027" },
+        },
+      },
+      {
+        id: "hl-draft",
+        awardType: AwardType.PRODUCTION_READY,
+        periodLabel: null,
+        notes: null,
+        awardedAt: new Date("2026-11-12T00:00:00.000Z"),
+        project: {
+          id: "proj-draft",
+          slug: "hidden-project",
+          title: "Hidden Project",
+          angkatan: 2024,
+          publicationStatus: PublicationStatus.DRAFT,
+          academicTerm: { label: "Semester Ganjil 2026/2027" },
+        },
+      },
+    ]);
+
+    expect(highlights).toEqual([
+      {
+        id: "hl-1",
+        awardType: AwardType.THE_PIONEER,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Terobosan baru di edge AI",
+        awardedAt: "2026-11-10T00:00:00.000Z",
+        project: {
+          id: "proj-pub",
+          slug: "edge-vision-lab",
+          title: "Edge Vision Lab",
+          angkatan: 2023,
+          academicTermLabel: "Semester Ganjil 2026/2027",
+        },
       },
     ]);
   });

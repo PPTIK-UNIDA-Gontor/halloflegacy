@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  AwardType,
   Prisma,
   ProjectMemberRole,
   PublicationStatus,
@@ -8,14 +9,17 @@ import {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
+import { CURATED_AWARD_TYPES } from "@/lib/projects/awards";
 import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
 import {
   mapPublicCreatorProfile,
+  mapPublicCuratedNominations,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
 } from "./mapper";
 import type {
   PublicCreatorProfile,
+  PublicHomeAwardHighlight,
   PublicProject,
   PublicProjectDetail,
   PublicProjectGalleryData,
@@ -39,6 +43,20 @@ const publicTechStackSelect = {
     },
   },
 } as const;
+
+const publicCuratedNominationsSelect = {
+  where: {
+    awardType: { in: [...CURATED_AWARD_TYPES] as AwardType[] },
+  },
+  orderBy: { awardedAt: "desc" as const },
+  select: {
+    id: true,
+    awardType: true,
+    periodLabel: true,
+    notes: true,
+    awardedAt: true,
+  },
+} satisfies Prisma.Project$nominationsArgs;
 
 const publicProjectSummarySelect = {
   id: true,
@@ -74,6 +92,7 @@ const publicProjectSummarySelect = {
     },
   },
   taxonomies: publicTechStackSelect,
+  nominations: publicCuratedNominationsSelect,
 } satisfies Prisma.ProjectSelect;
 
 export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
@@ -98,6 +117,38 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
       ).size,
     },
   };
+}
+
+export async function getPublicCuratedNominations(
+  limit = 12,
+): Promise<PublicHomeAwardHighlight[]> {
+  const rows = await prisma.nominations.findMany({
+    where: {
+      awardType: { in: [...CURATED_AWARD_TYPES] as AwardType[] },
+      project: { publicationStatus: PublicationStatus.PUBLISHED },
+    },
+    orderBy: [{ awardedAt: "desc" }],
+    take: limit,
+    select: {
+      id: true,
+      awardType: true,
+      periodLabel: true,
+      notes: true,
+      awardedAt: true,
+      project: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          angkatan: true,
+          publicationStatus: true,
+          academicTerm: { select: { label: true } },
+        },
+      },
+    },
+  });
+
+  return mapPublicCuratedNominations(rows);
 }
 
 export async function getPublicProjectBySlug(
@@ -157,6 +208,7 @@ export async function getPublicProjectBySlug(
         },
       },
       taxonomies: publicTechStackSelect,
+      nominations: publicCuratedNominationsSelect,
       media: {
         orderBy: { sortOrder: "asc" },
         select: {

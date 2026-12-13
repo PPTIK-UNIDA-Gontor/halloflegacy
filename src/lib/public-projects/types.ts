@@ -6,7 +6,26 @@ import type {
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
+import type { CuratedAwardType } from "@/lib/projects/awards";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
+
+export type PublicProjectAwardItem = {
+  id: string;
+  awardType: CuratedAwardType;
+  periodLabel: string | null;
+  notes: string | null;
+  awardedAt: string;
+};
+
+export type PublicHomeAwardHighlight = PublicProjectAwardItem & {
+  project: {
+    id: string;
+    slug: string;
+    title: string;
+    angkatan: number;
+    academicTermLabel: string;
+  };
+};
 
 export type PublicProject = {
   id: string;
@@ -31,6 +50,7 @@ export type PublicProject = {
   academicTermLabel: string;
   members: string[];
   techStack: TechStackOption[];
+  awards?: PublicProjectAwardItem[];
 };
 
 export type PublicProjectMember = {
@@ -90,6 +110,7 @@ export type PublicProjectDetail = PublicProject & {
   media: PublicProjectMediaItem[];
   originProjects: PublicProjectLineageItem[];
   continuationProjects: PublicProjectLineageItem[];
+  awards: PublicProjectAwardItem[];
 };
 
 export type PublicProjectGalleryData = {
