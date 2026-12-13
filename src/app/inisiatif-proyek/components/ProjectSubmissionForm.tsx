@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
+import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
   getProjectSubmissionOptions,
@@ -149,7 +150,7 @@ export default function ProjectSubmissionForm({
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
       repoAccess,
-      supervisorName: String(formData.get("supervisorName") ?? ""),
+      supervisorId: String(formData.get("supervisorId") ?? ""),
       repoUrl: String(formData.get("repoUrl") ?? ""),
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
@@ -389,15 +390,13 @@ export default function ProjectSubmissionForm({
                 />
               </FormField>
               <FormField
-                label="Nama dosen pembimbing"
-                hint="Tuliskan nama dosen secara manual. Dosen akan memverifikasi pengajuan."
+                label="Dosen pembimbing"
+                hint="Pilih dari daftar supervisor yang tersedia dan dikelola administrator. Jika nama pembimbing belum terdaftar, hubungi admin program studi."
               >
-                <input
-                  autoComplete="name"
+                <ProjectSupervisorPicker
                   className={fieldClassName}
-                  maxLength={160}
-                  name="supervisorName"
-                  placeholder="Nama dosen pembimbing (opsional)"
+                  disabled={loadingOptions || submitting}
+                  supervisors={options?.supervisors ?? []}
                 />
               </FormField>
             </div>
