@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
   Pencil,
   Plus,
   RefreshCw,
@@ -323,6 +324,13 @@ export default function AdminUserConsole({
                 >
                   <CalendarDays aria-hidden="true" className="h-4 w-4" />
                   TERM AKADEMIK
+                </Link>
+                <Link
+                  href="/admin/supervisors"
+                  className="inline-flex min-h-13 items-center gap-2 border border-[#f2eeda]/20 bg-[#141414]/80 px-5 text-[11px] font-semibold tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:text-[#ee6436]"
+                >
+                  <GraduationCap aria-hidden="true" className="h-4 w-4" />
+                  SUPERVISOR
                 </Link>
                 <button
                   type="button"
