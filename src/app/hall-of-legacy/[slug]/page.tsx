@@ -6,6 +6,7 @@ import type { MediaType, ProjectMemberRole } from "@prisma/client";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Award,
   ExternalLink,
   GitBranch,
   Heart,
@@ -16,6 +17,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import { CURATED_AWARD_META } from "@/lib/projects/awards";
 import { LINEAGE_RELATION_LABELS } from "@/lib/projects/lineage";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
@@ -222,6 +224,55 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                 {project.description}
               </div>
             </section>
+
+            {/* Curated Awards & Nominations Section (Only shown when published & non-empty) */}
+            {project.awards.length > 0 && (
+              <section
+                aria-label="Penghargaan dan nominasi kurasi"
+                className="border border-amber-300/25 bg-[#191919] p-6 sm:p-8"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-[10px] tracking-[0.14em] text-amber-300">
+                    <Award aria-hidden="true" className="h-3.5 w-3.5" />
+                    PENGHARGAAN & NOMINASI TERKURASI
+                  </div>
+                  <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
+                    {project.awards.length} PENGHARGAAN
+                  </span>
+                </div>
+
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {project.awards.map((award) => {
+                    const meta = CURATED_AWARD_META[award.awardType];
+                    return (
+                      <li
+                        className="border border-white/12 bg-[#141414] p-4"
+                        key={award.id}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 border border-amber-300/35 bg-amber-300/10 px-2.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-amber-200">
+                            <Award aria-hidden="true" className="h-3 w-3" />
+                            {meta.label}
+                          </span>
+                          {award.periodLabel && (
+                            <span className="text-[10px] normal-case text-[#c8c4b5]">
+                              {award.periodLabel}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2.5 text-xs normal-case leading-5 text-[#aaa79b]">
+                          {award.notes ?? meta.description}
+                        </p>
+                        <p className="mt-2 text-[10px] tracking-[0.11em] text-[#77756d]">
+                          DIANUGERAHKAN{" "}
+                          {formatDate(award.awardedAt).toUpperCase()}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
 
             {/* Tech Stack Section (Only shown when non-empty) */}
             {techGroups.length > 0 && (

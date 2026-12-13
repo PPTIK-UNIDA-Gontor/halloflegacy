@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import "./home.css";
 import ContactSection from "./components/ContactSection";
 import Introduction from "./components/Introduction";
@@ -5,6 +6,12 @@ import ProjectShowcase from "./components/ProjectShowcase";
 import ObservatoryHero from "./components/ObservatoryHero";
 import RevealObserver from "./components/RevealObserver";
 import Preloader from "@/components/Preloader";
+import { getPublicCuratedNominations } from "@/lib/public-projects/service";
+
+async function AwardNominationsShowcase() {
+  const nominations = await getPublicCuratedNominations();
+  return <ProjectShowcase nominations={nominations} />;
+}
 
 export default function HomePage() {
   return (
@@ -17,7 +24,9 @@ export default function HomePage() {
       <RevealObserver />
       <ObservatoryHero />
       <Introduction />
-      <ProjectShowcase />
+      <Suspense fallback={<ProjectShowcase loading />}>
+        <AwardNominationsShowcase />
+      </Suspense>
       <ContactSection />
     </main>
   );

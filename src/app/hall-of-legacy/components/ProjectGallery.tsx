@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
+  Award,
   Blocks,
   BookOpen,
   BriefcaseBusiness,
@@ -20,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
+import { CURATED_AWARD_META } from "@/lib/projects/awards";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
@@ -209,6 +211,25 @@ function ProjectCard({
             {project.techStack.length > 4 && (
               <span className="border border-white/10 px-2 py-0.5 text-[9px] text-[#8c8a7f]">
                 +{project.techStack.length - 4}
+              </span>
+            )}
+          </div>
+        )}
+
+        {(project.awards?.length ?? 0) > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {(project.awards ?? []).slice(0, 2).map((award) => (
+              <span
+                className="inline-flex items-center gap-1 border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-amber-200"
+                key={award.id}
+              >
+                <Award aria-hidden="true" className="h-2.5 w-2.5" />
+                {CURATED_AWARD_META[award.awardType].label}
+              </span>
+            ))}
+            {(project.awards?.length ?? 0) > 2 && (
+              <span className="border border-amber-300/20 px-2 py-0.5 text-[9px] text-amber-200/80">
+                +{(project.awards?.length ?? 0) - 2}
               </span>
             )}
           </div>
