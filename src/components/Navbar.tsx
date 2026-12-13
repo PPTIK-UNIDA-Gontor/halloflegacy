@@ -27,7 +27,6 @@ const menuGroups = [
   {
     label: 'JELAJAHI',
     links: [
-      { label: 'Beranda', href: '/' },
       { label: 'Pilar IT', href: '/pilar-it' },
     ],
   },
