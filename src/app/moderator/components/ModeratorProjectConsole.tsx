@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ExternalLink,
+  GitBranch,
   LoaderCircle,
   Pencil,
   RefreshCw,
@@ -10,6 +11,10 @@ import {
   X,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import {
+  ProjectLineageEditor,
+  type LineageCandidateProject,
+} from "@/components/projects/ProjectLineageEditor";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
   getModeratorProjects,
@@ -18,6 +23,10 @@ import {
   type ModeratorProjectsResponse,
 } from "@/lib/moderator/client";
 import type { ProjectMetadataInput } from "@/lib/moderator/validation";
+import {
+  LINEAGE_RELATION_LABELS,
+  type LineageDraftInput,
+} from "@/lib/projects/lineage";
 import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
 
 const PROJECT_TYPES = [
@@ -40,15 +49,33 @@ const STUDY_LEVELS = [
 const fieldClassName =
   "mt-2 w-full rounded-md border border-white/15 bg-[#111] px-3 py-2.5 text-sm normal-case text-[#f2eeda] outline-none focus:border-[#ee6436] disabled:opacity-50";
 
+function toIncomingLineageDrafts(project: ModeratorProject): LineageDraftInput[] {
+  return project.incomingLineages.map((item) => ({
+    projectId: item.relatedProject.id,
+    relationType: item.relationType,
+    notes: item.notes ?? "",
+  }));
+}
+
+function toOutgoingLineageDrafts(project: ModeratorProject): LineageDraftInput[] {
+  return project.outgoingLineages.map((item) => ({
+    projectId: item.relatedProject.id,
+    relationType: item.relationType,
+    notes: item.notes ?? "",
+  }));
+}
+
 function ProjectMetadataEditor({
   project,
   academicTerms,
   techStackOptions,
+  publishedProjects,
   onSaved,
 }: {
   project: ModeratorProject;
   academicTerms: ModeratorProjectsResponse["academicTerms"];
   techStackOptions: ModeratorProjectsResponse["techStackOptions"];
+  publishedProjects: LineageCandidateProject[];
   onSaved: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -60,6 +87,17 @@ function ProjectMetadataEditor({
   const [customTechStacks, setCustomTechStacks] = useState<
     CustomTechStackInput[]
   >([]);
+  const [incomingLineages, setIncomingLineages] = useState<LineageDraftInput[]>(
+    () => toIncomingLineageDrafts(project),
+  );
+  const [outgoingLineages, setOutgoingLineages] = useState<LineageDraftInput[]>(
+    () => toOutgoingLineageDrafts(project),
+  );
+
+  const isPublished = project.publicationStatus === "PUBLISHED";
+  const lineageCandidates = publishedProjects.filter(
+    (candidate) => candidate.id !== project.id,
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,6 +126,12 @@ function ProjectMetadataEditor({
       videoDemoUrl: String(formData.get("videoDemoUrl") ?? ""),
       techStackIds,
       customTechStacks,
+      ...(isPublished
+        ? {
+            incomingLineages,
+            outgoingLineages,
+          }
+        : {}),
     };
 
     try {
@@ -142,6 +186,8 @@ function ProjectMetadataEditor({
               if (next) {
                 setTechStackIds(project.techStack.map((item) => item.id));
                 setCustomTechStacks([]);
+                setIncomingLineages(toIncomingLineageDrafts(project));
+                setOutgoingLineages(toOutgoingLineageDrafts(project));
               }
               return next;
             });
@@ -198,6 +244,47 @@ function ProjectMetadataEditor({
                   {item.name}
                 </span>
               ))}
+            </div>
+          )}
+          {(project.incomingLineages.length > 0 ||
+            project.outgoingLineages.length > 0) && (
+            <div className="mt-4 space-y-2 border-t border-white/8 pt-3 text-xs normal-case text-[#aaa79b]">
+              <div className="flex items-center gap-1.5 text-[10px] tracking-[0.12em] text-[#e2a66f]">
+                <GitBranch aria-hidden="true" className="h-3.5 w-3.5" />
+                JEJAK KETERKAITAN
+              </div>
+              {project.incomingLineages.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-[#8c8a7f]">
+                    Asal ({project.incomingLineages.length}):
+                  </span>
+                  {project.incomingLineages.map((item) => (
+                    <span
+                      className="rounded border border-white/12 bg-[#121212] px-2.5 py-1 text-[11px] text-[#ddd8c2]"
+                      key={item.id}
+                    >
+                      {LINEAGE_RELATION_LABELS[item.relationType]}:{" "}
+                      {item.relatedProject.title}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {project.outgoingLineages.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-[#8c8a7f]">
+                    Lanjutan ({project.outgoingLineages.length}):
+                  </span>
+                  {project.outgoingLineages.map((item) => (
+                    <span
+                      className="rounded border border-white/12 bg-[#121212] px-2.5 py-1 text-[11px] text-[#ddd8c2]"
+                      key={item.id}
+                    >
+                      {LINEAGE_RELATION_LABELS[item.relationType]}:{" "}
+                      {item.relatedProject.title}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </>
@@ -372,6 +459,21 @@ function ProjectMetadataEditor({
             />
           </div>
 
+          <div className="border-t border-white/10 pt-4 md:col-span-2">
+            <p className="mb-3 text-[10px] tracking-widest text-[#c8c4b5]">
+              JEJAK KETERKAITAN PROYEK (OPSIONAL)
+            </p>
+            <ProjectLineageEditor
+              candidateProjects={lineageCandidates}
+              disabled={saving}
+              incomingLineages={incomingLineages}
+              isPublished={isPublished}
+              onIncomingChange={setIncomingLineages}
+              onOutgoingChange={setOutgoingLineages}
+              outgoingLineages={outgoingLineages}
+            />
+          </div>
+
           {errorMessage && (
             <p
               className="border border-red-400/30 bg-red-400/8 p-3 text-xs normal-case text-red-200 md:col-span-2"
@@ -524,6 +626,15 @@ export default function ModeratorProjectConsole() {
                   key={project.id}
                   onSaved={refreshProjects}
                   project={project}
+                  publishedProjects={data.projects
+                    .filter((item) => item.publicationStatus === "PUBLISHED")
+                    .map((item) => ({
+                      id: item.id,
+                      title: item.title,
+                      slug: item.slug,
+                      angkatan: item.angkatan,
+                    }))
+                    .sort((a, b) => a.title.localeCompare(b.title, "id-ID"))}
                   techStackOptions={data.techStackOptions}
                 />
               ))}

@@ -117,9 +117,6 @@ export default function PilarItShowcase({
         <header className="border-b border-[#f2eeda]/15 pb-10 sm:pb-14">
           <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
             <div>
-              <p className="mb-4 text-[10px] tracking-[0.16em] text-[#ee6436]">
-                FONDASI ARSITEKTUR // TEKNIK INFORMATIKA
-              </p>
               <h1 className="font-[SCHABO,sans-serif] text-[clamp(4rem,11vw,9rem)] uppercase leading-[0.78] tracking-tight">
                 Pilar
                 <br />

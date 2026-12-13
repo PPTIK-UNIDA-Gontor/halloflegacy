@@ -141,13 +141,10 @@ export default function TechStackAtlas({
         <header className="border-b border-[#f2eeda]/15 pb-10 sm:pb-14">
           <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
             <div>
-              <p className="mb-4 text-[10px] tracking-[0.16em] text-[#ee6436]">
-                TECHNOLOGY ATLAS // PETA EKOSISTEM TEKNOLOGI
-              </p>
               <h1 className="font-[SCHABO,sans-serif] text-[clamp(4rem,11vw,9rem)] uppercase leading-[0.78] tracking-tight">
                 Tech
                 <br />
-                <span className="text-[#ee6436]">Stack.</span>
+                <span className="text-[#ee6436]">Stack</span>
               </h1>
             </div>
             <div className="flex w-full max-w-md flex-col gap-6 lg:justify-self-end">
