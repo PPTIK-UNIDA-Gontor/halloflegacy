@@ -43,6 +43,9 @@ export default function RootLayout({
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
+      <head>
+        <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/schabo" />
+      </head>
       <body className="min-h-full flex flex-col">
         <Navbar />
         <main className="flex-1 overflow-x-hidden">{children}</main>
