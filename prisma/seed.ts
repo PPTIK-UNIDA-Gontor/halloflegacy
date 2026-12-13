@@ -25,6 +25,20 @@ type SeedAcademicTermInput = {
   label: string;
 };
 
+type SeedSupervisorInput = {
+  name: string;
+  nidn: string;
+  email: string;
+};
+
+const SEED_SUPERVISORS: SeedSupervisorInput[] = [
+  {
+    name: "Dr. Hendra Wijaya, M.Kom.",
+    nidn: "0415088501",
+    email: "dosen.ti@halloflegacy.ac.id",
+  },
+];
+
 const DEFAULT_PASSWORD =
   process.env.SEED_DEFAULT_PASSWORD?.trim() || "pwgampang";
 
@@ -200,6 +214,22 @@ async function main() {
         semesterType,
         label,
       })),
+    );
+
+    for (const supervisor of SEED_SUPERVISORS) {
+      await prisma.supervisor.upsert({
+        where: { name: supervisor.name },
+        create: { ...supervisor, isActive: true },
+        update: {
+          nidn: supervisor.nidn,
+          email: supervisor.email,
+          isActive: true,
+        },
+      });
+    }
+
+    console.log(
+      `Seed supervisor berhasil dijalankan (${SEED_SUPERVISORS.length} item).`,
     );
 
     for (const taxonomy of CURATED_TECH_STACK_TAXONOMIES) {

@@ -259,6 +259,20 @@ model AcademicTerm {
   @@index([startDate, endDate])
 }
 
+model Supervisor {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  nidn      String?  @unique
+  email     String?  @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+
+  @@index([isActive, name])
+}
+
 model CohortSummary {
   angkatan             Int      @id
   entryYear            Int
@@ -282,6 +296,7 @@ model Project {
   projectType            ProjectType
   domain                 String?
   courseName             String?
+  supervisorId           String?
   supervisorName         String?
   startedAt              DateTime?
   finishedAt             DateTime?
@@ -306,6 +321,7 @@ model Project {
   updatedAt              DateTime          @updatedAt
 
   academicTerm     AcademicTerm      @relation(fields: [academicTermId], references: [id])
+  supervisor       Supervisor?       @relation(fields: [supervisorId], references: [id], onDelete: SetNull)
   members          ProjectMember[]
   invitations      ProjectInvitation[]
   activities       ProjectActivity[]
@@ -319,6 +335,7 @@ model Project {
   gitBadges        GitBadge[]
 
   @@index([academicTermId])
+  @@index([supervisorId])
   @@index([angkatan])
   @@index([publicationStatus])
   @@index([projectType])
