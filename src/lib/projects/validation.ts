@@ -24,6 +24,7 @@ export type ProjectSubmissionInput = {
   repoAccess: RepoAccess;
   repoUrl?: string;
   licenseName?: string;
+  supervisorId?: string;
   supervisorName?: string;
   liveDemoUrl?: string;
   videoDemoUrl?: string;
@@ -404,6 +405,13 @@ export function validateProjectSubmission(
     120,
   );
   if (!courseName.ok) return courseName;
+  const supervisorId = parseOptionalText(
+    raw,
+    "supervisorId",
+    "Dosen pembimbing",
+    128,
+  );
+  if (!supervisorId.ok) return supervisorId;
   const supervisorName = parseOptionalText(
     raw,
     "supervisorName",
@@ -473,6 +481,7 @@ export function validateProjectSubmission(
       ...(tagline.value ? { tagline: tagline.value } : {}),
       ...(domain.value ? { domain: domain.value } : {}),
       ...(courseName.value ? { courseName: courseName.value } : {}),
+      ...(supervisorId.value ? { supervisorId: supervisorId.value } : {}),
       ...(supervisorName.value ? { supervisorName: supervisorName.value } : {}),
       ...(licenseName.value ? { licenseName: licenseName.value } : {}),
       ...(repoUrl.value ? { repoUrl: repoUrl.value } : {}),

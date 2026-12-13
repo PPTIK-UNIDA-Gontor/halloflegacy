@@ -150,6 +150,30 @@ describe("validateProjectSubmission", () => {
     });
   });
 
+  it("accepts and trims a selected supervisorId", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      supervisorId: "  supervisor-1 ",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { supervisorId: "supervisor-1" },
+    });
+  });
+
+  it("rejects a supervisorId longer than 128 characters", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      supervisorId: "s".repeat(129),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Dosen pembimbing maksimal 128 karakter.",
+    });
+  });
+
   it("accepts and trims optional techStackIds", () => {
     const result = validateProjectSubmission({
       ...validSubmission,

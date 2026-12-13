@@ -22,9 +22,18 @@ export type ProjectSubmissionTerm = {
   label: string;
 };
 
+export type ProjectSupervisorOption = {
+  id: string;
+  name: string;
+  nidn: string | null;
+  email: string | null;
+  isActive: boolean;
+};
+
 export type ProjectSubmissionOptions = {
   academicTerms: ProjectSubmissionTerm[];
   techStackOptions: TechStackOption[];
+  supervisors: ProjectSupervisorOption[];
   message?: string;
 };
 
@@ -41,6 +50,7 @@ export type ProjectSubmissionPayload = {
   repoAccess: RepoAccess;
   repoUrl?: string;
   licenseName?: string;
+  supervisorId?: string;
   supervisorName?: string;
   liveDemoUrl?: string;
   videoDemoUrl?: string;
@@ -103,6 +113,7 @@ export type StudentProject = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
+  supervisorId: string | null;
   supervisorName: string | null;
   repoAccess: RepoAccess;
   repoUrl: string | null;
@@ -126,6 +137,7 @@ export type StudentProjectsResponse = {
   projects: StudentProject[];
   academicTerms: ProjectSubmissionTerm[];
   techStackOptions: TechStackOption[];
+  supervisors: ProjectSupervisorOption[];
 };
 
 export type ResubmittedProjectResult = {

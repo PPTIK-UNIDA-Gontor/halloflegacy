@@ -8,7 +8,7 @@ import type {
   StudyLevel,
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
-import type { ProjectActivityRecord } from "@/lib/projects/client";
+import type { ProjectActivityRecord, ProjectSupervisorOption } from "@/lib/projects/client";
 import type { TechStackOption } from "@/lib/projects/tech-stack";
 import type { ProjectMetadataInput } from "./validation";
 
@@ -58,6 +58,7 @@ export type ModeratorProject = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
+  supervisorId: string | null;
   supervisorName: string | null;
   publicationStatus: PublicationStatus;
   repoAccess: RepoAccess;
@@ -82,6 +83,7 @@ export type ModeratorProjectsResponse = {
   projects: ModeratorProject[];
   academicTerms: Array<{ id: string; label: string }>;
   techStackOptions: TechStackOption[];
+  supervisors: ProjectSupervisorOption[];
 };
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {

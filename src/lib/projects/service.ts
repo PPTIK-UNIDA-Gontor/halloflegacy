@@ -27,9 +27,13 @@ import {
   syncProjectTechStack,
 } from "./tech-stack-server";
 import type { ProjectSubmissionInput } from "./validation";
+import {
+  resolveSupervisorFields,
+  supervisorOptionSelect,
+} from "./supervisor-server";
 
 export async function getProjectSubmissionOptions() {
-  const [academicTerms, techStackOptions] = await Promise.all([
+  const [academicTerms, techStackOptions, supervisors] = await Promise.all([
     prisma.academicTerm.findMany({
       orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
       select: {
@@ -43,9 +47,14 @@ export async function getProjectSubmissionOptions() {
       },
     }),
     getCuratedTechStackOptions(),
+    prisma.supervisor.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: supervisorOptionSelect(),
+    }),
   ]);
 
-  return { academicTerms, techStackOptions };
+  return { academicTerms, techStackOptions, supervisors };
 }
 
 export async function searchStudentCollaborators(
@@ -338,6 +347,15 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       };
     }
 
+    const supervisor = await resolveSupervisorFields(tx, input);
+    if (!supervisor.ok) {
+      return {
+        ok: false as const,
+        status: 400,
+        message: supervisor.message,
+      };
+    }
+
     const project = await tx.project.create({
       data: {
         slug: createProjectSlug(input.title),
@@ -350,7 +368,8 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
         projectType: input.projectType,
         domain: input.domain,
         courseName: input.courseName,
-        supervisorName: input.supervisorName,
+        supervisorId: supervisor.data.supervisorId,
+        supervisorName: supervisor.data.supervisorName,
         repoAccess: input.repoAccess,
         repoUrl: input.repoUrl,
         licenseName: input.licenseName,
@@ -439,6 +458,7 @@ export async function getStudentProjects(studentId: string) {
         projectType: true,
         domain: true,
         courseName: true,
+        supervisorId: true,
         supervisorName: true,
         repoAccess: true,
         repoUrl: true,
@@ -510,6 +530,7 @@ export async function getStudentProjects(studentId: string) {
     }),
     academicTerms: options.academicTerms,
     techStackOptions: options.techStackOptions,
+    supervisors: options.supervisors,
   };
 }
 
@@ -532,6 +553,7 @@ export async function resubmitStudentProject(
       select: {
         id: true,
         publicationStatus: true,
+        supervisorId: true,
         members: {
           where: { memberRole: ProjectMemberRole.CREATOR },
           select: { userId: true, user: { select: { email: true } } },
@@ -600,6 +622,17 @@ export async function resubmitStudentProject(
       };
     }
 
+    const supervisor = await resolveSupervisorFields(tx, input, {
+      allowInactiveId: project.supervisorId,
+    });
+    if (!supervisor.ok) {
+      return {
+        ok: false as const,
+        status: 400,
+        message: supervisor.message,
+      };
+    }
+
     const techStack =
       input.techStackIds !== undefined || input.customTechStacks !== undefined
         ? await resolveTechStackTaxonomies(
@@ -638,7 +671,8 @@ export async function resubmitStudentProject(
         projectType: input.projectType,
         domain: input.domain,
         courseName: input.courseName,
-        supervisorName: input.supervisorName,
+        supervisorId: supervisor.data.supervisorId,
+        supervisorName: supervisor.data.supervisorName,
         repoAccess: input.repoAccess,
         repoUrl: input.repoUrl,
         licenseName: input.licenseName,

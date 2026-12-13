@@ -27,6 +27,10 @@ import {
   validateProjectMetadata,
   type ValidatedProjectMetadata,
 } from "./validation";
+import {
+  resolveSupervisorFields,
+  supervisorOptionSelect,
+} from "@/lib/projects/supervisor-server";
 
 function normalizeLineageSignature(
   items: ReadonlyArray<{
@@ -43,7 +47,8 @@ function normalizeLineageSignature(
 }
 
 export async function getModeratorProjects() {
-  const [projects, academicTerms, techStackOptions] = await Promise.all([
+  const [projects, academicTerms, techStackOptions, supervisors] =
+    await Promise.all([
     prisma.project.findMany({
       orderBy: [{ updatedAt: "desc" }],
       select: {
@@ -58,6 +63,7 @@ export async function getModeratorProjects() {
         projectType: true,
         domain: true,
         courseName: true,
+        supervisorId: true,
         supervisorName: true,
         publicationStatus: true,
         repoAccess: true,
@@ -123,7 +129,12 @@ export async function getModeratorProjects() {
       select: { id: true, label: true },
     }),
     getCuratedTechStackOptions(),
-  ]);
+      prisma.supervisor.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+        select: supervisorOptionSelect(),
+      }),
+    ]);
 
   return {
     projects: projects.map(
@@ -150,6 +161,7 @@ export async function getModeratorProjects() {
     ),
     academicTerms,
     techStackOptions,
+    supervisors,
   };
 }
 
@@ -174,6 +186,7 @@ export async function updateModeratorProject(
         projectType: true,
         domain: true,
         courseName: true,
+        supervisorId: true,
         supervisorName: true,
         repoUrl: true,
         licenseName: true,
@@ -227,6 +240,17 @@ export async function updateModeratorProject(
         ok: false as const,
         reason: "invalid" as const,
         message: techStack.message,
+      };
+    }
+
+    const supervisor = await resolveSupervisorFields(tx, input, {
+      allowInactiveId: project.supervisorId,
+    });
+    if (!supervisor.ok) {
+      return {
+        ok: false as const,
+        reason: "invalid" as const,
+        message: supervisor.message,
       };
     }
 
@@ -315,7 +339,8 @@ export async function updateModeratorProject(
       projectType: input.projectType,
       domain: input.domain ?? null,
       courseName: input.courseName ?? null,
-      supervisorName: input.supervisorName ?? null,
+      supervisorId: supervisor.data.supervisorId,
+      supervisorName: supervisor.data.supervisorName,
       repoUrl: input.repoUrl ?? null,
       licenseName: input.licenseName ?? null,
       liveDemoUrl: input.liveDemoUrl ?? null,
