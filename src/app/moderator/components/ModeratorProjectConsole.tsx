@@ -11,14 +11,17 @@ import {
   X,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import { ModeratorNominationsPanel } from "@/components/projects/ModeratorNominationsPanel";
 import {
   ProjectLineageEditor,
   type LineageCandidateProject,
 } from "@/components/projects/ProjectLineageEditor";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import {
+  getModeratorNominations,
   getModeratorProjects,
   updateModeratorProject,
+  type ModeratorNomination,
   type ModeratorProject,
   type ModeratorProjectsResponse,
 } from "@/lib/moderator/client";
@@ -512,6 +515,7 @@ function ProjectMetadataEditor({
 
 export default function ModeratorProjectConsole() {
   const [data, setData] = useState<ModeratorProjectsResponse | null>(null);
+  const [nominations, setNominations] = useState<ModeratorNomination[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -520,7 +524,12 @@ export default function ModeratorProjectConsole() {
     setRefreshing(true);
     setErrorMessage(null);
     try {
-      setData(await getModeratorProjects());
+      const [projectsResponse, nominationsResponse] = await Promise.all([
+        getModeratorProjects(),
+        getModeratorNominations(),
+      ]);
+      setData(projectsResponse);
+      setNominations(nominationsResponse.nominations);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Gagal memuat daftar proyek.",
@@ -533,10 +542,11 @@ export default function ModeratorProjectConsole() {
 
   useEffect(() => {
     let cancelled = false;
-    void getModeratorProjects()
-      .then((response) => {
+    void Promise.all([getModeratorProjects(), getModeratorNominations()])
+      .then(([projectsResponse, nominationsResponse]) => {
         if (!cancelled) {
-          setData(response);
+          setData(projectsResponse);
+          setNominations(nominationsResponse.nominations);
           setErrorMessage(null);
         }
       })
@@ -597,6 +607,14 @@ export default function ModeratorProjectConsole() {
             {errorMessage}
           </div>
         )}
+
+        <ModeratorNominationsPanel
+          academicTerms={data?.academicTerms ?? []}
+          loading={loading}
+          nominations={nominations}
+          onRefresh={refreshProjects}
+          projects={data?.projects ?? []}
+        />
 
         <section>
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3 border-b border-white/10 pb-4">
