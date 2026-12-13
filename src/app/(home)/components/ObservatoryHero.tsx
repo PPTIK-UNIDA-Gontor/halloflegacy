@@ -38,11 +38,15 @@ export default function ObservatoryHero() {
         />
         <div
           aria-hidden="true"
+          className="absolute inset-0 z-1 bg-black/45"
+        />
+        <div
+          aria-hidden="true"
           className="absolute inset-0 z-1 animate-[home-scan_30s_linear_infinite] [background:repeating-linear-gradient(to_bottom,rgba(242,238,218,0.09)_0,rgba(242,238,218,0.09)_1px,transparent_1px,transparent_9px)] max-[1000px]:hidden motion-reduce:animate-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-1 bg-[linear-gradient(0deg,rgba(0,0,0,0.72),transparent_70%)]"
+          className="absolute inset-0 z-1 bg-[linear-gradient(0deg,rgba(0,0,0,0.82),transparent_70%)]"
         />
         <div className="absolute inset-0 z-2 flex flex-col justify-between px-[clamp(1rem,6vw,6rem)] pt-[clamp(5rem,9vw,8rem)] pb-[clamp(3rem,6vw,6rem)] max-[1000px]:items-center max-[1000px]:px-4 max-[1000px]:pt-24 max-[1000px]:pb-16 max-[1000px]:text-center">
           <div className="self-start rounded border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-4 py-[0.65rem] backdrop-blur-md max-[1000px]:self-center">
