@@ -47,10 +47,42 @@ describe("resolveVideoEmbedTarget", () => {
     ).toEqual({ kind: "video", src: "https://cdn.example.com/demo.mp4" });
     expect(
       resolveVideoEmbedTarget("https://cdn.example.com/demo.webm?t=1"),
+    ).toEqual({ kind: "video", src: "https://cdn.example.com/demo.webm?t=1" });
+  });
+
+  it("resolves Google Drive file links to a drive embed", () => {
+    expect(
+      resolveVideoEmbedTarget(
+        "https://drive.google.com/file/d/1AbC2D3Ef/view?usp=sharing",
+      ),
     ).toEqual({
-      kind: "video",
-      src: "https://cdn.example.com/demo.webm?t=1",
+      kind: "drive",
+      embedUrl: "https://drive.google.com/file/d/1AbC2D3Ef/preview",
     });
+    expect(
+      resolveVideoEmbedTarget("https://drive.google.com/file/d/1AbC2D3Ef/preview"),
+    ).toEqual({
+      kind: "drive",
+      embedUrl: "https://drive.google.com/file/d/1AbC2D3Ef/preview",
+    });
+    expect(
+      resolveVideoEmbedTarget("https://drive.google.com/open?id=1AbC2D3Ef"),
+    ).toEqual({
+      kind: "drive",
+      embedUrl: "https://drive.google.com/file/d/1AbC2D3Ef/preview",
+    });
+    expect(
+      resolveVideoEmbedTarget("https://drive.google.com/uc?id=1AbC2D3Ef&export=view"),
+    ).toEqual({
+      kind: "drive",
+      embedUrl: "https://drive.google.com/file/d/1AbC2D3Ef/preview",
+    });
+  });
+
+  it("returns null for Google Drive folder and non file URLs", () => {
+    expect(resolveVideoEmbedTarget("https://drive.google.com/drive/folders/1AbC2D3Ef")).toBeNull();
+    expect(resolveVideoEmbedTarget("https://drive.google.com/thumbnail?id=1AbC2D3Ef&sz=w1000")).toBeNull();
+    expect(resolveVideoEmbedTarget("https://drive.google.com/")).toBeNull();
   });
 
   it("returns null for non video URLs", () => {
