@@ -15,11 +15,6 @@ enum UserRole {
   MODERATOR
 }
 
-enum SemesterType {
-  ODD
-  EVEN
-  INTERMEDIATE
-}
 
 enum StudyLevel {
   ROOKIE
@@ -244,18 +239,15 @@ model Verification {
 }
 
 model AcademicTerm {
-  id             String       @id @default(cuid())
-  academicYear   String
-  semesterType   SemesterType
-  semesterNumber Int
-  startDate      DateTime
-  endDate        DateTime
-  label          String
+  id           String   @id @default(cuid())
+  academicYear String   @unique
+  startDate    DateTime
+  endDate      DateTime
+  label        String
 
   projects        Project[]
   techPeriodStats TechPeriodMetric[]
 
-  @@unique([academicYear, semesterType, semesterNumber])
   @@index([startDate, endDate])
 }
 

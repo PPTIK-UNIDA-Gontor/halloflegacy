@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient, SemesterType, UserRole } from "@prisma/client";
+import { PrismaClient, UserRole } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
@@ -18,8 +18,6 @@ type SeedUserInput = {
 
 type SeedAcademicTermInput = {
   academicYear: string;
-  semesterType: SemesterType;
-  semesterNumber: number;
   startDate: Date;
   endDate: Date;
   label: string;
@@ -91,19 +89,9 @@ const SEED_USERS: SeedUserInput[] = [
 const SEED_ACADEMIC_TERMS: SeedAcademicTermInput[] = [
   {
     academicYear: "2026/2027",
-    semesterType: SemesterType.ODD,
-    semesterNumber: 1,
     startDate: new Date("2026-08-01T00:00:00.000Z"),
-    endDate: new Date("2027-01-31T23:59:59.999Z"),
-    label: "Semester Ganjil 2026/2027",
-  },
-  {
-    academicYear: "2026/2027",
-    semesterType: SemesterType.EVEN,
-    semesterNumber: 2,
-    startDate: new Date("2027-02-01T00:00:00.000Z"),
     endDate: new Date("2027-07-31T23:59:59.999Z"),
-    label: "Semester Genap 2026/2027",
+    label: "Periode 2026/2027",
   },
 ];
 
@@ -196,22 +184,21 @@ async function main() {
     for (const term of SEED_ACADEMIC_TERMS) {
       await prisma.academicTerm.upsert({
         where: {
-          academicYear_semesterType_semesterNumber: {
-            academicYear: term.academicYear,
-            semesterType: term.semesterType,
-            semesterNumber: term.semesterNumber,
-          },
+          academicYear: term.academicYear,
         },
         create: term,
-        update: {},
+        update: {
+          startDate: term.startDate,
+          endDate: term.endDate,
+          label: term.label,
+        },
       });
     }
 
-    console.log("Seed term akademik berhasil dijalankan:");
+    console.log("Seed periode berhasil dijalankan:");
     console.table(
-      SEED_ACADEMIC_TERMS.map(({ academicYear, semesterType, label }) => ({
+      SEED_ACADEMIC_TERMS.map(({ academicYear, label }) => ({
         academicYear,
-        semesterType,
         label,
       })),
     );
