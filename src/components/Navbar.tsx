@@ -73,10 +73,11 @@ export default function Navbar() {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       const delta = currentScrollY - lastScrollY.current;
+      const isTop = currentScrollY <= 24;
 
-      setAtTop(currentScrollY <= 24);
+      setAtTop(isTop);
 
-      if (currentScrollY <= 24 || mobileMenuOpen || activeGroup !== null) {
+      if (isTop) {
         setHidden(false);
       } else if (delta > 6) {
         setHidden(true);
@@ -88,14 +89,13 @@ export default function Navbar() {
     };
 
     lastScrollY.current = window.scrollY;
-    setAtTop(window.scrollY <= 24);
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [mobileMenuOpen, activeGroup]);
+  }, []);
 
   const closeMenus = () => {
     setMobileMenuOpen(false);
@@ -117,12 +117,13 @@ export default function Navbar() {
     }
   };
 
-  const isFloatingBlur = !atTop && !hidden;
+  const isHidden = hidden && !mobileMenuOpen && activeGroup === null;
+  const isFloatingBlur = !atTop && !isHidden;
 
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 border-t-[3px] border-[#351a1a] text-white transition-all duration-300 ease-out ${
-        hidden ? "pointer-events-none -translate-y-full" : "translate-y-0"
+        isHidden ? "pointer-events-none -translate-y-full" : "translate-y-0"
       } ${isFloatingBlur ? "bg-[#080808]/80 backdrop-blur-md" : "bg-black/0"}`}
     >
       <div className="mx-auto max-w-360 px-5 sm:px-8 xl:px-10">
