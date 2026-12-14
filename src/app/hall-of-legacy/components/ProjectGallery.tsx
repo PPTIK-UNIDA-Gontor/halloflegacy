@@ -9,11 +9,13 @@ import {
   Blocks,
   BookOpen,
   BriefcaseBusiness,
+  ChevronDown,
   Code2,
   ExternalLink,
   FlaskConical,
   GraduationCap,
   Heart,
+  Layers,
   Search,
   Sparkles,
   Trophy,
@@ -35,7 +37,10 @@ import {
   resolveSelectedTechSlug,
   type GallerySortOrder,
 } from "@/lib/public-projects/gallery-filters";
-import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/types";
+import type {
+  PublicProject,
+  PublicProjectGalleryData,
+} from "@/lib/public-projects/types";
 
 const PROJECT_TYPES: Record<
   ProjectType,
@@ -306,6 +311,9 @@ export default function ProjectGallery({
   const [projectType, setProjectType] = useState<ProjectType | "ALL">("ALL");
   const [cohort, setCohort] = useState("ALL");
   const [sortOrder, setSortOrder] = useState<GallerySortOrder>("newest");
+  const [showTechPanel, setShowTechPanel] = useState(
+    () => searchParams.get("tech") !== null,
+  );
 
   const cohorts = useMemo(
     () =>
@@ -329,6 +337,13 @@ export default function ProjectGallery({
   const selectedTechSlug = useMemo(
     () => resolveSelectedTechSlug(rawTechParam, availableTechOptions),
     [availableTechOptions, rawTechParam],
+  );
+
+  const selectedTechName = useMemo(
+    () =>
+      availableTechOptions.find((tech) => tech.slug === selectedTechSlug)
+        ?.name ?? null,
+    [availableTechOptions, selectedTechSlug],
   );
 
   const visibleProjects = useMemo(
@@ -481,30 +496,36 @@ export default function ProjectGallery({
                 ))}
               </select>
             </label>
+
             {groupedTechOptions.length > 0 && (
-              <label>
-                <span className="sr-only">Filter tech stack</span>
-                <select
-                  className="h-12 w-full border border-white/15 bg-[#1a1a1a] px-3 text-[10px] tracking-[0.08em] outline-none focus:border-[#ee6436]"
-                  onChange={(event) => handleTechChange(event.target.value)}
-                  value={selectedTechSlug}
-                >
-                  <option value="ALL">SEMUA TECH STACK</option>
-                  {groupedTechOptions.map((group) => (
-                    <optgroup
-                      key={group.category}
-                      label={group.label.toUpperCase()}
-                    >
-                      {group.items.map((tech) => (
-                        <option key={tech.id} value={tech.slug}>
-                          {tech.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
+              <button
+                aria-controls="tech-stack-filter-panel"
+                aria-expanded={showTechPanel}
+                className={`flex h-12 w-full cursor-pointer items-center justify-between gap-2 border px-3 text-[10px] tracking-[0.08em] transition-colors outline-none ${
+                  selectedTechSlug !== "ALL" || showTechPanel
+                    ? "border-[#ee6436] bg-[#ee6436]/12 text-[#ff9a77]"
+                    : "border-white/15 bg-[#1a1a1a] text-[#f2eeda] hover:border-white/35"
+                }`}
+                onClick={() => setShowTechPanel((prev) => !prev)}
+                type="button"
+              >
+                <span className="inline-flex items-center gap-2 truncate">
+                  <Layers aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {selectedTechName
+                      ? selectedTechName.toUpperCase()
+                      : "TECH STACK"}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                    showTechPanel ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
             )}
+
             <label>
               <span className="sr-only">Urutkan proyek</span>
               <select
@@ -521,28 +542,39 @@ export default function ProjectGallery({
             </label>
           </div>
 
-          {groupedTechOptions.length > 0 && (
+          {groupedTechOptions.length > 0 && showTechPanel && (
             <div
               aria-label="Filter tech stack per kategori"
-              className="mt-4 border border-white/10 bg-[#181818] p-4"
+              className="mt-4 border border-white/12 bg-[#181818] p-4"
+              id="tech-stack-filter-panel"
               role="group"
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[9px] tracking-[0.14em] text-[#8c8a7f]">
-                  FILTER TECH STACK
+                  PILIH TECH STACK ({availableTechOptions.length})
                 </span>
-                <button
-                  aria-pressed={selectedTechSlug === "ALL"}
-                  className={`cursor-pointer border px-2.5 py-1 text-[9px] tracking-[0.1em] transition-colors ${
-                    selectedTechSlug === "ALL"
-                      ? "border-[#f2eeda] bg-[#f2eeda] text-[#141414]"
-                      : "border-white/15 bg-[#141414] text-[#aaa79b] hover:border-white/35 hover:text-white"
-                  }`}
-                  onClick={() => handleTechChange("ALL")}
-                  type="button"
-                >
-                  SEMUA
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    aria-pressed={selectedTechSlug === "ALL"}
+                    className={`cursor-pointer border px-2.5 py-1 text-[9px] tracking-[0.1em] transition-colors ${
+                      selectedTechSlug === "ALL"
+                        ? "border-[#f2eeda] bg-[#f2eeda] text-[#141414]"
+                        : "border-white/15 bg-[#141414] text-[#aaa79b] hover:border-white/35 hover:text-white"
+                    }`}
+                    onClick={() => handleTechChange("ALL")}
+                    type="button"
+                  >
+                    SEMUA
+                  </button>
+                  <button
+                    aria-label="Tutup filter tech stack"
+                    className="cursor-pointer border border-white/15 bg-[#141414] p-1 text-[#aaa79b] transition-colors hover:border-white/35 hover:text-white"
+                    onClick={() => setShowTechPanel(false)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {groupedTechOptions.map((group) => (
@@ -580,6 +612,7 @@ export default function ProjectGallery({
               </div>
             </div>
           )}
+
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[9px] tracking-[0.12em] text-[#8c8a7f]">
             <p>
               MENAMPILKAN {visibleProjects.length} DARI {data.projects.length}{" "}
