@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -14,41 +14,38 @@ import {
   Menu,
   Minus,
   Plus,
-  Search,
   Shield,
   Ticket,
   User,
   X,
-} from 'lucide-react';
-import { signOut, useSession } from '@/lib/auth/client';
-import NotificationBell from '@/components/notifications/NotificationBell';
+} from "lucide-react";
+import { signOut, useSession } from "@/lib/auth/client";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 const menuGroups = [
   {
-    label: 'JELAJAHI',
+    label: "JELAJAHI",
+    links: [{ label: "Pilar IT", href: "/pilar-it" }],
+  },
+  {
+    label: "KARYA",
     links: [
-      { label: 'Pilar IT', href: '/pilar-it' },
+      { label: "Hall of Legacy", href: "/hall-of-legacy" },
+      { label: "Leaderboard", href: "/leaderboard" },
     ],
   },
   {
-    label: 'KARYA',
+    label: "TEKNOLOGI",
     links: [
-      { label: 'Hall of Legacy', href: '/hall-of-legacy' },
-      { label: 'Leaderboard', href: '/leaderboard' },
+      { label: "Arsitektur & Terminal", href: "/arsitektur-terminal" },
+      { label: "Tech Stack", href: "/tech-stack" },
     ],
   },
   {
-    label: 'TEKNOLOGI',
+    label: "TENTANG",
     links: [
-      { label: 'Arsitektur & Terminal', href: '/arsitektur-terminal' },
-      { label: 'Tech Stack', href: '/tech-stack' },
-    ],
-  },
-  {
-    label: 'TENTANG',
-    links: [
-      { label: 'Dewan Arsitek', href: '/dewan-arsitek' },
-      { label: 'Kolaborasi', href: '/kolaborasi' },
+      { label: "Dewan Arsitek", href: "/dewan-arsitek" },
+      { label: "Kolaborasi", href: "/kolaborasi" },
     ],
   },
 ];
@@ -59,20 +56,46 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [atTop, setAtTop] = useState(true);
+  const lastScrollY = useRef(0);
   const role = session?.user?.role;
   const canInitiateProject = isPending || !session?.user || role === "STUDENT";
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setMobileMenuOpen(false);
         setActiveGroup(null);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const delta = currentScrollY - lastScrollY.current;
+
+      setAtTop(currentScrollY <= 24);
+
+      if (currentScrollY <= 24 || mobileMenuOpen || activeGroup !== null) {
+        setHidden(false);
+      } else if (delta > 6) {
+        setHidden(true);
+      } else if (delta < -6) {
+        setHidden(false);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    lastScrollY.current = window.scrollY;
+    setAtTop(window.scrollY <= 24);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [mobileMenuOpen, activeGroup]);
 
   const closeMenus = () => {
     setMobileMenuOpen(false);
@@ -94,15 +117,25 @@ export default function Navbar() {
     }
   };
 
+  const isFloatingBlur = !atTop && !hidden;
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-t-[3px] border-[#351a1a] bg-black/0 text-white ">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 border-t-[3px] border-[#351a1a] text-white transition-all duration-300 ease-out ${
+        hidden ? "pointer-events-none -translate-y-full" : "translate-y-0"
+      } ${isFloatingBlur ? "bg-[#080808]/80 backdrop-blur-md" : "bg-black/0"}`}
+    >
       <div className="mx-auto max-w-360 px-5 sm:px-8 xl:px-10">
-        <div className="flex h-19 items-center justify-between gap-5 lg:h-23.5 pt-10">
+        <div
+          className={`flex items-center justify-between gap-5 transition-[padding,height] duration-300 ${
+            isFloatingBlur ? "h-16 py-2 lg:h-18" : "h-19 pt-10 lg:h-23.5"
+          }`}
+        >
           <Link
             href="/"
             onClick={closeMenus}
             aria-label="Hall of Legacy — Beranda"
-            className="shrink-0 font-serif text-[15px] font-black uppercase leading-[0.86] tracking-[-0.06em] text-white sm:text-[17px]"
+            className="flex shrink-0 flex-col justify-center font-serif text-[15px] font-black uppercase leading-[0.86] tracking-[-0.06em] text-white sm:text-[17px]"
           >
             <span className="block">Hall of</span>
             <span className="block">
@@ -134,7 +167,7 @@ export default function Navbar() {
                     aria-expanded={isOpen}
                     aria-controls={menuId}
                     onClick={() => setActiveGroup(group.label)}
-                    className="flex items-center gap-1.5 px-5 py-4 text-[13px] font-semibold tracking-wide text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-red-500"
+                    className="flex h-full items-center gap-1.5 px-5 text-[13px] font-semibold tracking-wide text-white transition-colors hover:text-red-500 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-red-500"
                   >
                     {group.label}
                     <ChevronDown
@@ -150,7 +183,7 @@ export default function Navbar() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.16 }}
-                        className="absolute left-0 top-[calc(100%-5px)] min-w-56 border border-white/10 bg-[#080808] py-2 shadow-2xl"
+                        className="absolute left-0 top-full min-w-56 border border-white/10 bg-[#080808] py-2 shadow-2xl"
                       >
                         {group.links.map((link) => (
                           <Link
@@ -174,8 +207,7 @@ export default function Navbar() {
             })}
           </nav>
 
-          <div className="ml-auto flex shrink-0  items-center gap-4 sm:gap-5">
-          
+          <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-4">
             {canInitiateProject && (
               <>
                 <Link
@@ -189,7 +221,7 @@ export default function Navbar() {
                 <Link
                   href="/inisiatif-proyek"
                   onClick={closeMenus}
-                  className="hidden items-center gap-2 rounded-lg border border-red-500 px-4 py-2.5 text-sm font-bold text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
+                  className="hidden h-10 items-center gap-2 rounded-lg border border-red-500 px-4 text-xs font-bold tracking-wide text-red-500 transition-colors hover:bg-red-500 hover:text-black focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:inline-flex"
                 >
                   INISIASI PROYEK
                   <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -198,12 +230,12 @@ export default function Navbar() {
             )}
             {!isPending &&
               (session?.user ? (
-                <div className="hidden items-center gap-2 lg:flex">
+                <div className="hidden h-10 items-center gap-2 lg:flex">
                   {session.user.role === "ADMIN" && (
                     <Link
                       href="/admin"
                       onClick={closeMenus}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-[#ff8b64] backdrop-blur-md transition-colors hover:bg-[#ee6436] hover:text-black"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-3.5 text-xs font-semibold tracking-wide text-[#ff8b64] backdrop-blur-md transition-colors hover:bg-[#ee6436] hover:text-black"
                     >
                       <Shield aria-hidden="true" className="h-3.5 w-3.5" />
                       ADMIN
@@ -215,7 +247,7 @@ export default function Navbar() {
                       <Link
                         href="/proyek-saya"
                         onClick={closeMenus}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-emerald-200 transition-colors hover:bg-emerald-400/20"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3.5 text-xs font-semibold tracking-wide text-emerald-200 transition-colors hover:bg-emerald-400/20"
                       >
                         PROYEK SAYA
                       </Link>
@@ -225,7 +257,7 @@ export default function Navbar() {
                     <Link
                       href="/dosen"
                       onClick={closeMenus}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-sky-200 transition-colors hover:bg-sky-400/20"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-400/10 px-3.5 text-xs font-semibold tracking-wide text-sky-200 transition-colors hover:bg-sky-400/20"
                     >
                       <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                       PANEL DOSEN
@@ -235,7 +267,7 @@ export default function Navbar() {
                     <Link
                       href="/moderator"
                       onClick={closeMenus}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-amber-200 transition-colors hover:bg-amber-400/20"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3.5 text-xs font-semibold tracking-wide text-amber-200 transition-colors hover:bg-amber-400/20"
                     >
                       <ClipboardList
                         aria-hidden="true"
@@ -247,7 +279,7 @@ export default function Navbar() {
                   <Link
                     href="/login"
                     onClick={closeMenus}
-                    className="inline-flex max-w-44 items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-3.5 py-2.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda]/50"
+                    className="inline-flex h-10 max-w-44 items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-3.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda]/50"
                   >
                     <User
                       aria-hidden="true"
@@ -269,7 +301,7 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={closeMenus}
-                  className="hidden items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-4 py-2.5 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda] hover:bg-[#f2eeda] hover:text-[#141414] lg:inline-flex"
+                  className="hidden h-10 items-center gap-2 rounded-lg border border-[#f2eeda]/20 bg-[#f2eeda]/6 px-4 text-xs font-semibold tracking-wide text-[#f2eeda] backdrop-blur-md transition-colors hover:border-[#f2eeda] hover:bg-[#f2eeda] hover:text-[#141414] lg:inline-flex"
                 >
                   <LogIn aria-hidden="true" className="h-3.5 w-3.5" />
                   MASUK
@@ -304,7 +336,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="absolute inset-x-0 top-full min-h-[calc(100dvh-79px)] max-h-[calc(100dvh-79px)] overflow-y-auto border-t border-white/10 bg-black px-5 pb-7 sm:px-8 lg:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-79px)] min-h-[calc(100dvh-79px)] overflow-y-auto border-t border-white/10 bg-black px-5 pb-7 sm:px-8 lg:hidden"
           >
             <nav
               aria-label="Navigasi mobile"
