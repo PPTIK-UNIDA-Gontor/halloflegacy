@@ -125,7 +125,7 @@ export async function getModeratorProjects() {
       },
     }),
     prisma.academicTerm.findMany({
-      orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+      orderBy: [{ startDate: "desc" }],
       select: { id: true, label: true },
     }),
     getCuratedTechStackOptions(),

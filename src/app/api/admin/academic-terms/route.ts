@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   try {
     const academicTerms = await prisma.academicTerm.findMany({
-      orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+      orderBy: [{ startDate: "desc" }],
       include: { _count: { select: { projects: true } } },
     });
     return NextResponse.json({ academicTerms });

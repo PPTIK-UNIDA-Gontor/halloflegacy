@@ -22,24 +22,12 @@ import {
   type AcademicTermPayload,
 } from "@/lib/admin/academic-terms-client";
 
-type AcademicTermForm = Omit<AcademicTermPayload, "semesterNumber"> & {
-  semesterNumber: string;
-};
-
-const EMPTY_FORM: AcademicTermForm = {
+const EMPTY_FORM: AcademicTermPayload = {
   academicYear: "",
-  semesterType: "ODD",
-  semesterNumber: "1",
   startDate: "",
   endDate: "",
   label: "",
 };
-
-const SEMESTER_LABELS = {
-  ODD: "Ganjil",
-  EVEN: "Genap",
-  INTERMEDIATE: "Antara",
-} as const;
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
@@ -48,11 +36,9 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function toFormValue(term: AcademicTermDto): AcademicTermForm {
+function toFormValue(term: AcademicTermDto): AcademicTermPayload {
   return {
     academicYear: term.academicYear,
-    semesterType: term.semesterType,
-    semesterNumber: String(term.semesterNumber),
     startDate: term.startDate.slice(0, 10),
     endDate: term.endDate.slice(0, 10),
     label: term.label,
@@ -61,7 +47,7 @@ function toFormValue(term: AcademicTermDto): AcademicTermForm {
 
 export default function AcademicTermConsole() {
   const [terms, setTerms] = useState<AcademicTermDto[]>([]);
-  const [form, setForm] = useState<AcademicTermForm>(EMPTY_FORM);
+  const [form, setForm] = useState<AcademicTermPayload>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -76,7 +62,7 @@ export default function AcademicTermConsole() {
       setErrorMessage(null);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Gagal memuat term akademik.",
+        error instanceof Error ? error.message : "Gagal memuat periode.",
       );
     } finally {
       setLoading(false);
@@ -95,7 +81,7 @@ export default function AcademicTermConsole() {
       .catch((error: unknown) => {
         if (!cancelled) {
           setErrorMessage(
-            error instanceof Error ? error.message : "Gagal memuat term akademik.",
+            error instanceof Error ? error.message : "Gagal memuat periode.",
           );
         }
       })
@@ -115,9 +101,9 @@ export default function AcademicTermConsole() {
     setSuccessMessage(null);
   }
 
-  function updateField<K extends keyof AcademicTermForm>(
+  function updateField<K extends keyof AcademicTermPayload>(
     key: K,
-    value: AcademicTermForm[K],
+    value: AcademicTermPayload[K],
   ) {
     setForm((current) => ({ ...current, [key]: value }));
   }
@@ -128,25 +114,20 @@ export default function AcademicTermConsole() {
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const payload: AcademicTermPayload = {
-      ...form,
-      semesterNumber: Number(form.semesterNumber),
-    };
-
     try {
       if (editingId) {
-        await updateAcademicTerm(editingId, payload);
-        setSuccessMessage("Term akademik berhasil diperbarui.");
+        await updateAcademicTerm(editingId, form);
+        setSuccessMessage("Periode berhasil diperbarui.");
       } else {
-        await createAcademicTerm(payload);
-        setSuccessMessage("Term akademik berhasil ditambahkan.");
+        await createAcademicTerm(form);
+        setSuccessMessage("Periode berhasil ditambahkan.");
       }
       setForm(EMPTY_FORM);
       setEditingId(null);
       await loadTerms();
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Gagal menyimpan term akademik.",
+        error instanceof Error ? error.message : "Gagal menyimpan periode.",
       );
     } finally {
       setSaving(false);
@@ -156,7 +137,7 @@ export default function AcademicTermConsole() {
   async function handleDelete(term: AcademicTermDto) {
     if (
       !window.confirm(
-        `Hapus term "${term.label}"? Term yang sudah dipakai proyek tidak bisa dihapus.`,
+        `Hapus periode "${term.label}"? Periode yang sudah dipakai proyek tidak bisa dihapus.`,
       )
     ) {
       return;
@@ -169,10 +150,10 @@ export default function AcademicTermConsole() {
       await deleteAcademicTerm(term.id);
       setTerms((current) => current.filter((item) => item.id !== term.id));
       if (editingId === term.id) resetForm();
-      setSuccessMessage("Term akademik berhasil dihapus.");
+      setSuccessMessage("Periode berhasil dihapus.");
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Gagal menghapus term akademik.",
+        error instanceof Error ? error.message : "Gagal menghapus periode.",
       );
     } finally {
       setDeletingId(null);
@@ -196,9 +177,8 @@ export default function AcademicTermConsole() {
           </Link>
           <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
             <div>
-          
               <h1 className="mt-3 font-[SCHABO,sans-serif] text-[clamp(3rem,7vw,6rem)] uppercase leading-[0.9]">
-                Term Akademik
+                Periode Arsip
               </h1>
             </div>
             <button
@@ -215,8 +195,8 @@ export default function AcademicTermConsole() {
             </button>
           </div>
           <p className="mt-5 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
-            Atur periode akademik yang tersedia saat mahasiswa mengajukan karya.
-            Term yang sudah dipakai proyek tidak dapat dihapus.
+            Atur periode yang tersedia saat karya diajukan. Periode yang sudah
+            dipakai proyek tidak dapat dihapus.
           </p>
         </header>
 
@@ -241,7 +221,7 @@ export default function AcademicTermConsole() {
                   {editingId ? "EDIT PERIODE" : "PERIODE BARU"}
                 </p>
                 <h2 className="mt-2 font-[SCHABO,sans-serif] text-3xl uppercase">
-                  {editingId ? "Perbarui Term" : "Tambah Term"}
+                  {editingId ? "Perbarui Periode" : "Tambah Periode"}
                 </h2>
               </div>
               {editingId ? (
@@ -264,7 +244,7 @@ export default function AcademicTermConsole() {
             <form className="space-y-5" onSubmit={handleSubmit}>
               <label className="block">
                 <span className="text-[10px] tracking-[0.12em] text-[#c8c4b5]">
-                  Tahun akademik *
+                  Tahun periode *
                 </span>
                 <input
                   className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]"
@@ -278,45 +258,6 @@ export default function AcademicTermConsole() {
                 />
               </label>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <span className="text-[10px] tracking-[0.12em] text-[#c8c4b5]">
-                    Jenis semester *
-                  </span>
-                  <select
-                    className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]"
-                    onChange={(event) =>
-                      updateField(
-                        "semesterType",
-                        event.target
-                          .value as AcademicTermPayload["semesterType"],
-                      )
-                    }
-                    value={form.semesterType}
-                  >
-                    <option value="ODD">Ganjil</option>
-                    <option value="EVEN">Genap</option>
-                    <option value="INTERMEDIATE">Antara</option>
-                  </select>
-                </label>
-                <label className="block">
-                  <span className="text-[10px] tracking-[0.12em] text-[#c8c4b5]">
-                    Nomor semester *
-                  </span>
-                  <input
-                    className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]"
-                    max={14}
-                    min={1}
-                    onChange={(event) =>
-                      updateField("semesterNumber", event.target.value)
-                    }
-                    required
-                    type="number"
-                    value={form.semesterNumber}
-                  />
-                </label>
-              </div>
-
               <label className="block">
                 <span className="text-[10px] tracking-[0.12em] text-[#c8c4b5]">
                   Label tampilan *
@@ -325,7 +266,7 @@ export default function AcademicTermConsole() {
                   className="mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]"
                   maxLength={120}
                   onChange={(event) => updateField("label", event.target.value)}
-                  placeholder="Semester Ganjil 2025/2026"
+                  placeholder="Periode 2025/2026"
                   required
                   value={form.label}
                 />
@@ -378,7 +319,7 @@ export default function AcademicTermConsole() {
                   ) : (
                     <Plus aria-hidden="true" className="h-4 w-4" />
                   )}
-                  {editingId ? "SIMPAN PERUBAHAN" : "TAMBAH TERM"}
+                  {editingId ? "SIMPAN PERUBAHAN" : "TAMBAH PERIODE"}
                 </button>
                 {editingId && (
                   <button
@@ -399,7 +340,7 @@ export default function AcademicTermConsole() {
                 Daftar Periode
               </h2>
               <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
-                {terms.length} TERM
+                {terms.length} PERIODE
               </span>
             </div>
 
@@ -409,15 +350,15 @@ export default function AcademicTermConsole() {
                   aria-hidden="true"
                   className="mr-3 h-4 w-4 animate-spin"
                 />
-                MEMUAT TERM AKADEMIK...
+                MEMUAT PERIODE...
               </div>
             ) : terms.length === 0 ? (
               <div className="border border-dashed border-white/15 bg-[#1a1a1a] p-8 text-center">
                 <p className="text-xs tracking-[0.12em] text-[#aaa79b]">
-                  BELUM ADA TERM AKADEMIK
+                  BELUM ADA PERIODE
                 </p>
                 <p className="mt-3 text-sm normal-case leading-6 text-[#77756d]">
-                  Tambahkan term agar mahasiswa dapat mulai mengajukan karya.
+                  Tambahkan periode agar karya dapat mulai diajukan.
                 </p>
               </div>
             ) : (
@@ -430,9 +371,7 @@ export default function AcademicTermConsole() {
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <p className="text-[10px] tracking-[0.12em] text-[#ee6436]">
-                          {term.academicYear} /{" "}
-                          {SEMESTER_LABELS[term.semesterType]} / SEMESTER{" "}
-                          {term.semesterNumber}
+                          {term.academicYear}
                         </p>
                         <h3 className="mt-2 text-lg font-medium normal-case">
                           {term.label}
@@ -472,10 +411,7 @@ export default function AcademicTermConsole() {
                             className="h-3.5 w-3.5 animate-spin"
                           />
                         ) : (
-                          <Trash2
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                          />
+                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                         )}
                         HAPUS
                       </button>

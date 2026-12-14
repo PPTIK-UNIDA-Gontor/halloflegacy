@@ -172,7 +172,7 @@ export async function getPublicLeaderboard({
         },
       },
     },
-    orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+    orderBy: [{ startDate: "desc" }],
     select: { id: true, label: true },
   });
 

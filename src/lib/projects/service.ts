@@ -35,12 +35,10 @@ import {
 export async function getProjectSubmissionOptions() {
   const [academicTerms, techStackOptions, supervisors] = await Promise.all([
     prisma.academicTerm.findMany({
-      orderBy: [{ startDate: "desc" }, { semesterNumber: "desc" }],
+      orderBy: [{ startDate: "desc" }],
       select: {
         id: true,
         academicYear: true,
-        semesterType: true,
-        semesterNumber: true,
         startDate: true,
         endDate: true,
         label: true,
