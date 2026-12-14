@@ -11,7 +11,6 @@ const validSubmission = {
   title: "Sistem Informasi Perpustakaan",
   description:
     "Sistem untuk mengelola koleksi perpustakaan dan peminjaman buku secara daring.",
-  angkatan: 2023,
   studyLevel: "ROOKIE",
   projectType: "COURSEWORK",
   repoAccess: "PRIVATE",

@@ -116,7 +116,6 @@ function ProjectMetadataEditor({
       title: String(formData.get("title") ?? ""),
       tagline: String(formData.get("tagline") ?? ""),
       description: String(formData.get("description") ?? ""),
-      angkatan: Number(formData.get("angkatan")),
       studyLevel: String(
         formData.get("studyLevel") ?? "",
       ) as ProjectMetadataInput["studyLevel"],
@@ -344,18 +343,6 @@ function ProjectMetadataEditor({
                 </option>
               ))}
             </select>
-          </label>
-          <label className="text-[10px] tracking-widest text-[#c8c4b5]">
-            ANGKATAN *
-            <input
-              className={fieldClassName}
-              defaultValue={project.angkatan}
-              max={2100}
-              min={1990}
-              name="angkatan"
-              required
-              type="number"
-            />
           </label>
           <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             JENJANG *

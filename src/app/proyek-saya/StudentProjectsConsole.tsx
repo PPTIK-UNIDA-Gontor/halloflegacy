@@ -103,7 +103,6 @@ function ProjectEditForm({
       title: String(formData.get("title") ?? ""),
       tagline: String(formData.get("tagline") ?? ""),
       description: String(formData.get("description") ?? ""),
-      angkatan: Number(formData.get("angkatan")),
       studyLevel: String(
         formData.get("studyLevel"),
       ) as ProjectSubmissionPayload["studyLevel"],
@@ -223,18 +222,6 @@ function ProjectEditForm({
               </option>
             ))}
           </select>
-        </label>
-        <label className="block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
-          ANGKATAN *
-          <input
-            className={fieldClassName}
-            defaultValue={project.angkatan}
-            max={2100}
-            min={1990}
-            name="angkatan"
-            required
-            type="number"
-          />
         </label>
         <label className="block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
           BIDANG / DOMAIN

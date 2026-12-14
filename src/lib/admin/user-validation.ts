@@ -143,6 +143,12 @@ export function validateAdminUserPayload(
       message: "Angkatan harus berupa tahun yang valid (1990-2100).",
     };
   }
+  if (
+    mode === "create" &&
+    (angkatan.value === undefined || angkatan.value === null)
+  ) {
+    return { ok: false, message: "Angkatan wajib dipilih." };
+  }
   if (angkatan.value !== undefined) data.angkatan = angkatan.value;
 
   const graduationYear = parseOptionalYear(raw.graduationYear);

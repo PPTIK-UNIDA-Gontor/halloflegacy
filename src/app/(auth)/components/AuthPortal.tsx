@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { authClient, signOut, useSession } from "@/lib/auth/client";
 import { acceptProjectInvitation } from "@/lib/projects/client";
+import { getAvailableAngkatas } from "@/lib/angkas";
 
 type AuthMode = "login" | "register";
 
@@ -90,6 +91,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [nimOrNidn, setNimOrNidn] = useState("");
   const [angkatan, setAngkatan] = useState("");
+  const [angkatanOptions, setAngkatanOptions] = useState<number[]>([]);
   const [githubUsername, setGithubUsername] = useState("");
 
   useEffect(() => {
@@ -109,6 +111,22 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
     updateTime();
     const interval = window.setInterval(updateTime, 60_000);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAvailableAngkatas()
+      .then((availableAngkatas) => {
+        if (!cancelled) {
+          setAngkatanOptions(availableAngkatas);
+        }
+      })
+      .catch(() => {
+        // Daftar angkatan hanya dipakai pada form registrasi.
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -234,14 +252,19 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
       return;
     }
 
-    let parsedAngkatan: number | undefined;
-    if (trimmedAngkatan) {
-      const year = Number(trimmedAngkatan);
-      if (!Number.isInteger(year) || year < 1990 || year > 2100) {
-        setErrorMessage("Angkatan harus berupa tahun yang valid (1990-2100).");
-        return;
-      }
-      parsedAngkatan = year;
+    if (!trimmedAngkatan) {
+      setErrorMessage("Angkatan wajib dipilih.");
+      return;
+    }
+
+    const parsedAngkatan = Number(trimmedAngkatan);
+    if (
+      !Number.isInteger(parsedAngkatan) ||
+      parsedAngkatan < 1990 ||
+      parsedAngkatan > 2100
+    ) {
+      setErrorMessage("Angkatan harus berupa tahun yang valid (1990-2100).");
+      return;
     }
 
     setSubmitting(true);
@@ -251,7 +274,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         email: trimmedEmail,
         password,
         ...(trimmedNim ? { nimOrNidn: trimmedNim } : {}),
-        ...(parsedAngkatan !== undefined ? { angkatan: parsedAngkatan } : {}),
+        angkatan: parsedAngkatan,
         ...(trimmedGithub ? { githubUsername: trimmedGithub } : {}),
       });
 
@@ -707,21 +730,27 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                               className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
                             >
                               Angkatan{" "}
-                              <span className="text-[#8c8a7f]/60">
-                                (Opsional)
-                              </span>
+                              <span className="text-[#ee6436]">*</span>
                             </label>
-                            <input
+                            <select
                               id="auth-angkatan"
                               name="angkatan"
-                              type="number"
-                              min={1990}
-                              max={2100}
+                              required
                               value={angkatan}
                               onChange={(e) => setAngkatan(e.target.value)}
-                              placeholder="2022"
-                              className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] placeholder:text-[#8c8a7f]/60 font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
-                            />
+                              className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
+                            >
+                              <option value="" disabled>
+                                {angkatanOptions.length > 0
+                                  ? "Pilih angkatan"
+                                  : "Memuat angkatan..."}
+                              </option>
+                              {angkatanOptions.map((option) => (
+                                <option key={option} value={String(option)}>
+                                  {option}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
 

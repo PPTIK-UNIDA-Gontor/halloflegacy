@@ -295,7 +295,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
 
   const creator = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, role: true, angkatan: true },
   });
   if (!creator || creator.role !== UserRole.STUDENT) {
     return {
@@ -304,6 +304,14 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       message: "Inisiasi proyek hanya tersedia untuk akun mahasiswa.",
     };
   }
+  if (creator.angkatan === null) {
+    return {
+      ok: false as const,
+      status: 400,
+      message: "Angkatan pada akun belum tersedia. Lengkapi angkatan akun sebelum inisiasi proyek.",
+    };
+  }
+  const creatorAngkatan = creator.angkatan;
 
   const academicTerm = await prisma.academicTerm.findUnique({
     where: { id: input.academicTermId },
@@ -361,7 +369,7 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
         tagline: input.tagline,
         description: input.description,
         academicTermId: input.academicTermId,
-        angkatan: input.angkatan,
+        angkatan: creatorAngkatan,
         studyLevel: input.studyLevel,
         projectType: input.projectType,
         domain: input.domain,
@@ -664,7 +672,6 @@ export async function resubmitStudentProject(
         tagline: input.tagline,
         description: input.description,
         academicTermId: input.academicTermId,
-        angkatan: input.angkatan,
         studyLevel: input.studyLevel,
         projectType: input.projectType,
         domain: input.domain,

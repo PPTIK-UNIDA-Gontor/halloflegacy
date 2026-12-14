@@ -7,7 +7,6 @@ const validMetadata = {
   title: "Sistem Informasi Perpustakaan",
   description:
     "Sistem untuk mengelola koleksi perpustakaan dan peminjaman buku secara daring.",
-  angkatan: 2023,
   studyLevel: "ROOKIE" as const,
   projectType: "COURSEWORK" as const,
   repoUrl: "https://github.com/example/library",

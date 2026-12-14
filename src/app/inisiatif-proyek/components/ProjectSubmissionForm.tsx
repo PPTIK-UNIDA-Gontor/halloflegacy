@@ -29,7 +29,7 @@ import {
 } from "@/lib/projects/options";
 
 type ProjectSubmissionFormProps = {
-  defaultAngkatan: number | null;
+  creatorAngkatan: number | null;
 };
 
 const fieldClassName =
@@ -82,7 +82,7 @@ function FormSection({
 }
 
 export default function ProjectSubmissionForm({
-  defaultAngkatan,
+  creatorAngkatan,
 }: ProjectSubmissionFormProps) {
   const [options, setOptions] = useState<ProjectSubmissionOptions | null>(null);
   const [loadingOptions, setLoadingOptions] = useState(true);
@@ -138,13 +138,11 @@ export default function ProjectSubmissionForm({
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const angkatanValue = Number(formData.get("angkatan"));
     const payload: ProjectSubmissionPayload = {
       academicTermId: String(formData.get("academicTermId") ?? ""),
       title: String(formData.get("title") ?? ""),
       tagline: String(formData.get("tagline") ?? ""),
       description: String(formData.get("description") ?? ""),
-      angkatan: angkatanValue,
       studyLevel,
       projectType,
       domain: String(formData.get("domain") ?? ""),
@@ -341,37 +339,39 @@ export default function ProjectSubmissionForm({
                     ))}
                   </select>
                 </FormField>
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <FormField label="Term akademik *">
-                    <select
-                      className={fieldClassName}
-                      defaultValue=""
-                      name="academicTermId"
-                      required
-                    >
-                      <option disabled value="">
-                        {loadingOptions ? "Memuat term..." : "Pilih term"}
+                <FormField label="Term akademik *">
+                  <select
+                    className={fieldClassName}
+                    defaultValue=""
+                    name="academicTermId"
+                    required
+                  >
+                    <option disabled value="">
+                      {loadingOptions ? "Memuat term..." : "Pilih term"}
+                    </option>
+                    {options?.academicTerms.map((term) => (
+                      <option key={term.id} value={term.id}>
+                        {term.label}
                       </option>
-                      {options?.academicTerms.map((term) => (
-                        <option key={term.id} value={term.id}>
-                          {term.label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                  <FormField label="Angkatan *">
-                    <input
-                      className={fieldClassName}
-                      defaultValue={defaultAngkatan ?? ""}
-                      max={2100}
-                      min={1990}
-                      name="angkatan"
-                      placeholder="Contoh: 2023"
-                      required
-                      type="number"
-                    />
-                  </FormField>
-                </div>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField
+                  label="Angkatan"
+                  hint={
+                    creatorAngkatan !== null
+                      ? `Otomatis mengambil angkatan akun Anda (${creatorAngkatan}).`
+                      : "Angkatan akan diambil otomatis dari akun Anda setelah melengkapinya pada profil."
+                  }
+                >
+                  <input
+                    className={fieldClassName}
+                    disabled
+                    readOnly
+                    value={creatorAngkatan ?? ""}
+                    placeholder="Diambil dari akun Anda"
+                  />
+                </FormField>
               </div>
               <FormField label="Bidang / domain" hint="Contoh: pendidikan, AI, kesehatan, atau keamanan.">
                 <input

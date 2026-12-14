@@ -31,7 +31,7 @@ export const auth = betterAuth({
       },
       angkatan: {
         type: "number",
-        required: false,
+        required: true,
       },
       githubUsername: {
         type: "string",
@@ -47,9 +47,24 @@ export const auth = betterAuth({
           const githubRaw = normalizeOptionalString(user.githubUsername);
           const githubUsername = githubRaw ? githubRaw.replace(/^@+/, "") : githubRaw;
 
-          let angkatan: number | null | undefined = undefined;
-          if (typeof user.angkatan === "number") {
-            angkatan = Number.isInteger(user.angkatan) ? user.angkatan : null;
+          if (
+            typeof user.angkatan !== "number" ||
+            !Number.isInteger(user.angkatan)
+          ) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Angkatan wajib dipilih.",
+            });
+          }
+          const angkatan = user.angkatan;
+
+          const registeredAngkatan = await prisma.angkatan.findUnique({
+            where: { id: angkatan },
+            select: { id: true },
+          });
+          if (!registeredAngkatan) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Angkatan yang dipilih tidak tersedia.",
+            });
           }
 
           if (nimOrNidn) {

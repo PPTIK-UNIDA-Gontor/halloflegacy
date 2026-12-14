@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { UserRole } from "@prisma/client";
 import { ArrowRight, Eye, EyeOff, X } from "lucide-react";
 import type { AdminUserDto } from "@/lib/admin/user-validation";
+import { getAvailableAngkatas } from "@/lib/angkas";
 
 type UserFormModalProps = {
   mode: "create" | "edit";
@@ -41,6 +42,7 @@ export default function UserFormModal({
   const [angkatan, setAngkatan] = useState(
     isEdit && user.angkatan ? String(user.angkatan) : "",
   );
+  const [angkatanOptions, setAngkatanOptions] = useState<number[]>([]);
   const [graduationYear, setGraduationYear] = useState(
     isEdit && user.graduationYear ? String(user.graduationYear) : "",
   );
@@ -53,6 +55,22 @@ export default function UserFormModal({
   );
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAvailableAngkatas()
+      .then((availableAngkatas) => {
+        if (!cancelled) {
+          setAngkatanOptions(availableAngkatas);
+        }
+      })
+      .catch(() => {
+        // Daftar angkatan dibaca dari /api/angkas; kesalahan dimuat di server saat simpan.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -76,6 +94,10 @@ export default function UserFormModal({
     }
     if (!email.trim()) {
       setErrorMessage("Email wajib diisi.");
+      return;
+    }
+    if (!angkatan) {
+      setErrorMessage("Angkatan wajib dipilih.");
       return;
     }
     if (mode === "create" && password.length < 8) {
@@ -318,18 +340,31 @@ export default function UserFormModal({
                 htmlFor="modal-angkatan"
                 className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
               >
-                Angkatan
+                Angkatan <span className="text-[#ee6436]">*</span>
               </label>
-              <input
+              <select
                 id="modal-angkatan"
-                type="number"
-                min={1990}
-                max={2100}
+                required
                 value={angkatan}
                 onChange={(e) => setAngkatan(e.target.value)}
-                placeholder="2022"
-                className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] placeholder:text-[#8c8a7f]/60 font-[Host_Grotesk,sans-serif] focus:border-[#ee6436] focus:outline-none"
-              />
+                className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] font-[Host_Grotesk,sans-serif] focus:border-[#ee6436] focus:outline-none"
+              >
+                <option value="" disabled>
+                  {angkatanOptions.length > 0
+                    ? "Pilih angkatan"
+                    : "Memuat angkatan..."}
+                </option>
+                {(angkatan &&
+                !angkatanOptions.includes(Number(angkatan)) &&
+                Number.isInteger(Number(angkatan))
+                  ? [...angkatanOptions, Number(angkatan)].sort((a, b) => a - b)
+                  : angkatanOptions
+                ).map((option) => (
+                  <option key={option} value={String(option)}>
+                    {option}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-1.5">

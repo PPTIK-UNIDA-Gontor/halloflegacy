@@ -16,7 +16,6 @@ export type ProjectSubmissionInput = {
   title: string;
   tagline?: string;
   description: string;
-  angkatan: number;
   studyLevel: StudyLevel;
   projectType: ProjectType;
   domain?: string;
@@ -334,15 +333,6 @@ export function validateProjectSubmission(
     return { ok: false, message: "Term akademik wajib dipilih." };
   }
 
-  const angkatan =
-    typeof raw.angkatan === "number" ? raw.angkatan : Number(raw.angkatan);
-  if (!Number.isInteger(angkatan) || angkatan < 1990 || angkatan > 2100) {
-    return {
-      ok: false,
-      message: "Angkatan harus berupa tahun yang valid (1990-2100).",
-    };
-  }
-
   if (!isValueIn(raw.studyLevel, Object.values(StudyLevel))) {
     return { ok: false, message: "Jenjang proyek tidak valid." };
   }
@@ -462,7 +452,6 @@ export function validateProjectSubmission(
       academicTermId: raw.academicTermId.trim(),
       title,
       description,
-      angkatan,
       studyLevel: raw.studyLevel,
       projectType: raw.projectType,
       repoAccess: raw.repoAccess,

@@ -334,7 +334,6 @@ export async function updateModeratorProject(
       tagline: input.tagline ?? null,
       description: input.description,
       academicTermId: input.academicTermId,
-      angkatan: input.angkatan,
       studyLevel: input.studyLevel,
       projectType: input.projectType,
       domain: input.domain ?? null,

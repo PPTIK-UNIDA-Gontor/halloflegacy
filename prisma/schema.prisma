@@ -265,6 +265,10 @@ model Supervisor {
   @@index([isActive, name])
 }
 
+model Angkatan {
+  id Int @id
+}
+
 model CohortSummary {
   angkatan             Int      @id
   entryYear            Int

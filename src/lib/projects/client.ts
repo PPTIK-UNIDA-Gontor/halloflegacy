@@ -42,7 +42,6 @@ export type ProjectSubmissionPayload = {
   title: string;
   tagline?: string;
   description: string;
-  angkatan: number;
   studyLevel: StudyLevel;
   projectType: ProjectType;
   domain?: string;

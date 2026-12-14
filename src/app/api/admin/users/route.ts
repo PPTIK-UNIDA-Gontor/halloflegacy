@@ -119,6 +119,18 @@ export async function POST(request: NextRequest) {
   }
 
   const input = validated.data;
+  if (input.angkatan != null) {
+    const registeredAngkatan = await prisma.angkatan.findUnique({
+      where: { id: input.angkatan },
+      select: { id: true },
+    });
+    if (!registeredAngkatan) {
+      return NextResponse.json(
+        { message: "Angkatan yang dipilih tidak tersedia." },
+        { status: 400 },
+      );
+    }
+  }
   const email = input.email!;
   const name = input.name!;
   const role = input.role!;

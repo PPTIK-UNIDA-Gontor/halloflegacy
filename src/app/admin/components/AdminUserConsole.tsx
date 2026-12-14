@@ -16,6 +16,7 @@ import {
   Search,
   Shield,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { AdminUserDto } from "@/lib/admin/user-validation";
 import UserFormModal from "./UserFormModal";
@@ -331,6 +332,13 @@ export default function AdminUserConsole({
                 >
                   <GraduationCap aria-hidden="true" className="h-4 w-4" />
                   SUPERVISOR
+                </Link>
+                <Link
+                  href="/admin/angkas"
+                  className="inline-flex min-h-13 items-center gap-2 border border-[#f2eeda]/20 bg-[#141414]/80 px-5 text-[11px] font-semibold tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:text-[#ee6436]"
+                >
+                  <Users aria-hidden="true" className="h-4 w-4" />
+                  ANGKATAN
                 </Link>
                 <button
                   type="button"

@@ -52,7 +52,7 @@ async function ProjectInitiationContent() {
     );
   }
 
-  return <ProjectSubmissionForm defaultAngkatan={creator.angkatan} />;
+  return <ProjectSubmissionForm creatorAngkatan={creator.angkatan} />;
 }
 
 export default function ProjectInitiationPage() {

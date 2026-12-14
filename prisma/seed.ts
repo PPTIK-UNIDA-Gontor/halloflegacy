@@ -37,6 +37,8 @@ const SEED_SUPERVISORS: SeedSupervisorInput[] = [
   },
 ];
 
+const SEED_ANGKATAN: number[] = [2019, 2021, 2023];
+
 const DEFAULT_PASSWORD =
   process.env.SEED_DEFAULT_PASSWORD?.trim() || "pwgampang";
 
@@ -46,6 +48,7 @@ const SEED_USERS: SeedUserInput[] = [
     email: "admin@unida.gontor.ac.id",
     role: UserRole.ADMIN,
     nimOrNidn: "ADMIN-TI-001",
+    angkatan: 2021,
     bio: "Administrator utama platform Hall of Legacy Program Studi Teknik Informatika.",
   },
   {
@@ -62,6 +65,7 @@ const SEED_USERS: SeedUserInput[] = [
     email: "dosen.ti@halloflegacy.ac.id",
     role: UserRole.LECTURER,
     nimOrNidn: "0415088501",
+    angkatan: 2021,
     githubUsername: "hendra-wijaya-ti",
     bio: "Dosen pembimbing bidang Arsitektur Sistem Terdistribusi dan Rekayasa Perangkat Lunak.",
   },
@@ -218,6 +222,18 @@ async function main() {
     console.log(
       `Seed supervisor berhasil dijalankan (${SEED_SUPERVISORS.length} item).`,
     );
+    for (const angkatan of SEED_ANGKATAN) {
+      await prisma.angkatan.upsert({
+        where: { id: angkatan },
+        create: { id: angkatan },
+        update: {},
+      });
+    }
+
+    console.log(
+      `Seed angkatan berhasil dijalankan (${SEED_ANGKATAN.length} item).`,
+    );
+
 
     for (const taxonomy of CURATED_TECH_STACK_TAXONOMIES) {
       await prisma.taxonomy.upsert({
