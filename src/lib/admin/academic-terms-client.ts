@@ -1,10 +1,6 @@
-import type { SemesterType } from "@prisma/client";
-
 export type AcademicTermDto = {
   id: string;
   academicYear: string;
-  semesterType: SemesterType;
-  semesterNumber: number;
   startDate: string;
   endDate: string;
   label: string;
@@ -13,8 +9,6 @@ export type AcademicTermDto = {
 
 export type AcademicTermPayload = {
   academicYear: string;
-  semesterType: SemesterType;
-  semesterNumber: number;
   startDate: string;
   endDate: string;
   label: string;
@@ -35,7 +29,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const data = (await response.json()) as T & { message?: string };
   if (!response.ok) {
-    throw new Error(data.message ?? "Permintaan term akademik gagal.");
+    throw new Error(data.message ?? "Permintaan periode gagal.");
   }
   return data;
 }

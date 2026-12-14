@@ -1,24 +1,21 @@
-import { SemesterType } from "@prisma/client";
-
 export type AcademicTermInput = {
   academicYear: string;
-  semesterType: SemesterType;
-  semesterNumber: number;
   startDate: Date;
   endDate: Date;
   label: string;
 };
 
 export type AcademicTermValidation =
-  | { ok: true; data: AcademicTermInput }
-  | { ok: false; message: string };
+  { ok: true; data: AcademicTermInput } | { ok: false; message: string };
 
 function isDateOnly(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
   const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 export function validateAcademicTerm(
@@ -33,36 +30,15 @@ export function validateAcademicTerm(
   ) {
     return {
       ok: false,
-      message: "Tahun akademik harus berformat berurutan, misalnya 2025/2026.",
-    };
-  }
-
-  if (
-    typeof raw.semesterType !== "string" ||
-    !Object.values(SemesterType).some((type) => type === raw.semesterType)
-  ) {
-    return { ok: false, message: "Jenis semester tidak valid." };
-  }
-
-  const semesterNumber =
-    typeof raw.semesterNumber === "number"
-      ? raw.semesterNumber
-      : Number(raw.semesterNumber);
-  if (
-    !Number.isInteger(semesterNumber) ||
-    semesterNumber < 1 ||
-    semesterNumber > 14
-  ) {
-    return {
-      ok: false,
-      message: "Nomor semester harus berupa bilangan bulat 1-14.",
+      message: "Tahun harus berformat berurutan, misalnya 2025/2026.",
     };
   }
 
   if (!isDateOnly(raw.startDate) || !isDateOnly(raw.endDate)) {
     return {
       ok: false,
-      message: "Tanggal mulai dan selesai harus diisi dengan tanggal yang valid.",
+      message:
+        "Tanggal mulai dan selesai harus diisi dengan tanggal yang valid.",
     };
   }
 
@@ -77,15 +53,16 @@ export function validateAcademicTerm(
 
   const label = typeof raw.label === "string" ? raw.label.trim() : "";
   if (label.length < 3 || label.length > 120) {
-    return { ok: false, message: "Label term harus terdiri dari 3-120 karakter." };
+    return {
+      ok: false,
+      message: "Label periode harus terdiri dari 3-120 karakter.",
+    };
   }
 
   return {
     ok: true,
     data: {
       academicYear,
-      semesterType: raw.semesterType as SemesterType,
-      semesterNumber,
       startDate,
       endDate,
       label,
