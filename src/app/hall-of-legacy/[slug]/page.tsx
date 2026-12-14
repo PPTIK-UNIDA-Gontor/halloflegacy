@@ -20,6 +20,7 @@ import {
 import { ALL_AWARD_META } from "@/lib/projects/awards";
 import { LINEAGE_RELATION_LABELS } from "@/lib/projects/lineage";
 import { ProjectVoteButton } from "@/components/projects/ProjectVoteButton";
+import { DemoVideoPreview } from "@/components/projects/DemoVideoPreview";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
@@ -226,6 +227,36 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
               </div>
             </section>
 
+            {/* Video Demo Preview right below Description */}
+            {project.videoDemoUrl && (
+              <section
+                aria-label="Preview video demo"
+                className="border border-[#f2eeda]/12 bg-[#191919] p-6 sm:p-8"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.14em] text-[#ee6436]">
+                    <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                    PREVIEW VIDEO DEMO
+                  </p>
+                  <a
+                    className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.12em] text-[#e2a66f] transition-colors hover:text-white"
+                    href={project.videoDemoUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    BUKA TAUTAN ASLI
+                    <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                  </a>
+                </div>
+                <div className="mt-5">
+                  <DemoVideoPreview
+                    url={project.videoDemoUrl}
+                    title="PREVIEW VIDEO DEMO"
+                  />
+                </div>
+              </section>
+            )}
+
             {/* Curated Awards & Nominations Section (Only shown when published & non-empty) */}
             {project.awards.length > 0 && (
               <section
@@ -310,7 +341,10 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                               <span className="text-[9px] uppercase tracking-[0.08em] text-[#ee6436]">
                                 {group.shortLabel}
                               </span>
-                              <span aria-hidden="true" className="text-white/25">
+                              <span
+                                aria-hidden="true"
+                                className="text-white/25"
+                              >
                                 ·
                               </span>
                               <span>{tech.name}</span>
@@ -367,7 +401,10 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                         target="_blank"
                       >
                         DIAGRAM ARSITEKTUR
-                        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                        <ExternalLink
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
                       </a>
                     )}
                     {project.erdDiagramUrl && (
@@ -378,7 +415,10 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                         target="_blank"
                       >
                         DIAGRAM ERD
-                        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                        <ExternalLink
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
                       </a>
                     )}
                   </div>
@@ -406,7 +446,10 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                           target="_blank"
                         >
                           BUKA MEDIA
-                          <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                          <ExternalLink
+                            aria-hidden="true"
+                            className="h-3 w-3"
+                          />
                         </a>
                       </li>
                     ))}
@@ -579,19 +622,31 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                         <GitBranch aria-hidden="true" className="h-3.5 w-3.5" />
                         SOURCE CODE / REPOSITORI
                       </span>
-                      <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                      <ExternalLink
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
                     </a>
                   )}
                   {project.liveDemoUrl && (
-                    <a
-                      className="inline-flex min-h-11 items-center justify-between border border-[#ee6436]/50 bg-[#ee6436]/12 px-4 text-[10px] tracking-[0.12em] text-[#ff9a77] transition-colors hover:bg-[#ee6436] hover:text-[#141414]"
-                      href={project.liveDemoUrl}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      <span>BUKA LIVE DEMO</span>
-                      <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                    </a>
+                    <div className="flex flex-col gap-2.5">
+                      <a
+                        className="inline-flex min-h-11 items-center justify-between border border-[#ee6436]/50 bg-[#ee6436]/12 px-4 text-[10px] tracking-[0.12em] text-[#ff9a77] transition-colors hover:bg-[#ee6436] hover:text-[#141414]"
+                        href={project.liveDemoUrl}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        <span>BUKA LIVE DEMO</span>
+                        <ExternalLink
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
+                      </a>
+                      <DemoVideoPreview
+                        url={project.liveDemoUrl}
+                        title="PREVIEW LIVE DEMO"
+                      />
+                    </div>
                   )}
                   {project.videoDemoUrl && (
                     <a
@@ -604,13 +659,19 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                         <Play aria-hidden="true" className="h-3.5 w-3.5" />
                         TONTON VIDEO DEMO
                       </span>
-                      <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                      <ExternalLink
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
                     </a>
                   )}
                 </div>
               ) : (
                 <div className="mt-5 flex items-start gap-2.5 border border-white/10 bg-[#141414] p-3.5 text-xs normal-case leading-5 text-[#8c8a7f]">
-                  <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <Lock
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
                   <span>
                     Tautan repositori dan demo tidak dipublikasikan sesuai
                     klasifikasi akses sumber proyek ini.
