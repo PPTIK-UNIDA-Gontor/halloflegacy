@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowUpRight,
   Award,
@@ -37,10 +38,7 @@ import {
   resolveSelectedTechSlug,
   type GallerySortOrder,
 } from "@/lib/public-projects/gallery-filters";
-import type {
-  PublicProject,
-  PublicProjectGalleryData,
-} from "@/lib/public-projects/types";
+import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/types";
 
 const PROJECT_TYPES: Record<
   ProjectType,
@@ -94,47 +92,88 @@ function ProjectCard({
   project,
   index,
 }: {
-  project: PublicProject;
+  project: PublicProject & { ogImageUrl?: string | null };
   index: number;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [ogError, setOgError] = useState(false);
   const { Icon, label, art } = PROJECT_TYPES[project.projectType];
+  const ogImage =
+    !ogError && project.ogImageUrl?.trim() ? project.ogImageUrl.trim() : null;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
-      <div
-        className={`relative isolate flex h-52 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-5`}
-      >
+      {ogImage ? (
+        <div className="relative h-52 w-full overflow-hidden bg-[#141414]">
+          <Image
+            alt={`Preview Open Graph ${project.title}`}
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            fill
+            onError={() => setOgError(true)}
+            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            src={ogImage}
+            unoptimized
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#191919]/90 via-black/25 to-black/35"
+          />
+          <div className="relative z-10 flex h-full flex-col justify-between p-5">
+            <div className="flex items-start justify-between gap-4">
+              <p className="text-[9px] tracking-[0.16em] text-white/75">
+                HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
+              </p>
+              {project.totalVotesCached > 0 && (
+                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
+                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                  {project.totalVotesCached}
+                </span>
+              )}
+            </div>
+            <div className="relative z-10">
+              <span className="inline-flex border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
+                {label.toUpperCase()}
+              </span>
+              <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+                {project.angkatan}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-50 [background-image:linear-gradient(to_right,rgba(242,238,218,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.12)_1px,transparent_1px)] [background-size:28px_28px]"
-        />
-        <Icon
-          aria-hidden="true"
-          className="absolute -bottom-5 -right-4 h-40 w-40 rotate-12 text-white/15 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110"
-          strokeWidth={0.8}
-        />
-        <div className="flex items-start justify-between gap-4">
-          <p className="text-[9px] tracking-[0.16em] text-white/75">
-            HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
-          </p>
-          {project.totalVotesCached > 0 && (
-            <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
-              <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
-              {project.totalVotesCached}
+          className={`relative isolate flex h-52 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-5`}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 opacity-50 [background-image:linear-gradient(to_right,rgba(242,238,218,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.12)_1px,transparent_1px)] [background-size:28px_28px]"
+          />
+          <Icon
+            aria-hidden="true"
+            className="absolute -bottom-5 -right-4 h-40 w-40 rotate-12 text-white/15 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110"
+            strokeWidth={0.8}
+          />
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-[9px] tracking-[0.16em] text-white/75">
+              HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
+            </p>
+            {project.totalVotesCached > 0 && (
+              <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
+                <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                {project.totalVotesCached}
+              </span>
+            )}
+          </div>
+          <div className="relative z-10">
+            <span className="inline-flex border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
+              {label.toUpperCase()}
             </span>
-          )}
+            <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+              {project.angkatan}
+            </p>
+          </div>
         </div>
-        <div className="relative z-10">
-          <span className="inline-flex border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
-            {label.toUpperCase()}
-          </span>
-          <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
-            {project.angkatan}
-          </p>
-        </div>
-      </div>
-
+      )}
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] tracking-[0.11em] text-[#aaa79b]">
           <span>{project.academicTermLabel}</span>

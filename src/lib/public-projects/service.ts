@@ -25,6 +25,9 @@ import type {
   PublicProjectGalleryData,
 } from "./types";
 
+import { loadOpenGraph } from "./open-graph";
+import { resolveVideoEmbedTarget } from "./video-embed";
+
 const publicTechStackSelect = {
   where: {
     taxonomy: {
@@ -102,23 +105,39 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
     select: publicProjectSummarySelect,
   });
 
-  const publicProjects: PublicProject[] = projects.flatMap((project) => {
+  const baseProjects: PublicProject[] = projects.flatMap((project) => {
     const mapped = mapPublicProjectSummary(project);
     return mapped ? [mapped] : [];
   });
 
+  const projectsWithOg: PublicProject[] = await Promise.all(
+    baseProjects.map(async (project) => {
+      if (
+        !project.liveDemoUrl ||
+        resolveVideoEmbedTarget(project.liveDemoUrl)
+      ) {
+        return { ...project, ogImageUrl: null };
+      }
+      try {
+        const og = await loadOpenGraph(project.liveDemoUrl);
+        return { ...project, ogImageUrl: og?.image ?? null };
+      } catch {
+        return { ...project, ogImageUrl: null };
+      }
+    }),
+  );
+
   return {
-    projects: publicProjects,
+    projects: projectsWithOg,
     stats: {
-      projects: publicProjects.length,
-      cohorts: new Set(publicProjects.map((project) => project.angkatan)).size,
+      projects: projectsWithOg.length,
+      cohorts: new Set(projectsWithOg.map((project) => project.angkatan)).size,
       projectTypes: new Set(
-        publicProjects.map((project) => project.projectType),
+        projectsWithOg.map((project) => project.projectType),
       ).size,
     },
   };
 }
-
 export async function getPublicCuratedNominations(
   limit = 12,
 ): Promise<PublicHomeAwardHighlight[]> {
