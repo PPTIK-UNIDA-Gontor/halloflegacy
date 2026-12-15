@@ -54,9 +54,9 @@ export function AssessmentModal({
 
       <div
         ref={contentRef}
-        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#141414] border border-amber-300/30 rounded-xl shadow-2xl animate-slide-up"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-x-hidden overflow-y-auto rounded-xl border border-amber-300/30 bg-[#141414] shadow-2xl animate-slide-up"
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
           <h2
             id="assessment-modal-title"
             className="text-[12px] font-semibold tracking-[0.12em] text-[#f2eeda]"
@@ -66,14 +66,14 @@ export function AssessmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#8c8a7f] hover:text-[#f2eeda] transition-colors rounded-lg hover:bg-white/5"
+            className="rounded-lg p-1.5 text-[#8c8a7f] transition-colors hover:bg-white/5 hover:text-[#f2eeda]"
             aria-label="Tutup penilaian"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-5 pb-8">
+        <div className="p-4 pb-6 sm:p-6">
           <ProjectAssessmentPanel projectId={projectId} />
         </div>
       </div>
