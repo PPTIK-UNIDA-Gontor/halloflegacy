@@ -14,6 +14,10 @@ import {
   type ProjectActivityActor,
 } from "@/lib/projects/server/activity";
 import { recomputeRankingSnapshots } from "@/lib/ranking/service";
+import type {
+  PublishedProjectRevisionDiffEntry,
+  PublishedProjectRevisionSnapshot,
+} from "@/lib/projects/shared/revision";
 import {
   canLecturerTransition,
   lecturerActionRequiresNote,
@@ -89,6 +93,25 @@ export async function getLecturerProjects() {
           },
         },
       },
+      publishedRevisions: {
+        where: { activeProjectId: { not: null } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          snapshotJson: true,
+          diffJson: true,
+          changedFields: true,
+          lecturerNote: true,
+          lecturerReviewedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          submittedBy: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+      },
       activities: projectActivityListSelection,
     },
   });
@@ -120,12 +143,37 @@ export async function getLecturerProjects() {
         ).length,
       0,
     ),
+    pendingProjectRevisions: projects.filter(
+      (project) =>
+        project.publishedRevisions[0]?.status === "PENDING_REVIEW",
+    ).length,
   };
 
-  const mappedProjects = projects.map(({ projectSupervisors, ...project }) => ({
-    ...project,
-    supervisors: projectSupervisors.map(({ supervisor }) => supervisor.name),
-  }));
+  const mappedProjects = projects.map(
+    ({ projectSupervisors, publishedRevisions, ...project }) => {
+      const pendingRevision = publishedRevisions[0];
+
+      return {
+        ...project,
+        supervisors: projectSupervisors.map(({ supervisor }) => supervisor.name),
+        pendingRevision: pendingRevision
+          ? {
+              id: pendingRevision.id,
+              status: pendingRevision.status,
+              snapshot: pendingRevision.snapshotJson as unknown as PublishedProjectRevisionSnapshot,
+              diff: pendingRevision.diffJson as unknown as PublishedProjectRevisionDiffEntry[],
+              changedFields: pendingRevision.changedFields,
+              lecturerNote: pendingRevision.lecturerNote,
+              lecturerReviewedAt:
+                pendingRevision.lecturerReviewedAt?.toISOString() ?? null,
+              submittedAt: pendingRevision.createdAt.toISOString(),
+              updatedAt: pendingRevision.updatedAt.toISOString(),
+              submittedBy: pendingRevision.submittedBy,
+            }
+          : null,
+      };
+    },
+  );
 
   return { projects: mappedProjects, stats };
 }
@@ -148,6 +196,11 @@ export async function reviewProject(
         members: {
           where: { memberRole: ProjectMemberRole.CREATOR },
           select: { userId: true },
+          take: 1,
+        },
+        publishedRevisions: {
+          where: { activeProjectId: { not: null } },
+          select: { id: true, status: true },
           take: 1,
         },
       },
@@ -174,6 +227,17 @@ export async function reviewProject(
       return {
         ok: false as const,
         reason: "note-required" as const,
+        fromStatus,
+      };
+    }
+
+    if (
+      fromStatus === PublicationStatus.PUBLISHED &&
+      project.publishedRevisions.length > 0
+    ) {
+      return {
+        ok: false as const,
+        reason: "pending-revision" as const,
         fromStatus,
       };
     }

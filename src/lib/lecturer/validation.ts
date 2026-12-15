@@ -182,3 +182,60 @@ export function validateLecturerAchievementReview(
     },
   };
 }
+
+export type LecturerPublishedRevisionDecision =
+  | "APPLIED"
+  | "REVISION_REQUESTED"
+  | "REJECTED";
+
+export type LecturerPublishedRevisionReviewInput = {
+  decision: LecturerPublishedRevisionDecision;
+  note: string | null;
+};
+
+export type LecturerPublishedRevisionReviewValidation =
+  | { ok: true; data: LecturerPublishedRevisionReviewInput }
+  | { ok: false; message: string };
+
+export function validateLecturerPublishedRevisionReview(
+  raw: Record<string, unknown>,
+): LecturerPublishedRevisionReviewValidation {
+  if (
+    !isValueIn(raw.decision, [
+      "APPLIED",
+      "REVISION_REQUESTED",
+      "REJECTED",
+    ] as const)
+  ) {
+    return { ok: false, message: "Keputusan perubahan proyek tidak valid." };
+  }
+
+  const note =
+    raw.note === undefined || raw.note === null
+      ? ""
+      : typeof raw.note === "string"
+        ? raw.note.trim()
+        : null;
+
+  if (
+    note === null ||
+    note.length > 2000 ||
+    (raw.decision !== "APPLIED" && !note)
+  ) {
+    return {
+      ok: false,
+      message:
+        raw.decision === "APPLIED"
+          ? "Catatan dosen maksimal 2000 karakter."
+          : "Catatan wajib diisi saat menolak atau meminta revisi perubahan proyek.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      decision: raw.decision,
+      note: note || null,
+    },
+  };
+}

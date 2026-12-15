@@ -202,6 +202,11 @@ export async function updateModeratorProject(
         liveDemoUrl: true,
         videoDemoUrl: true,
         taxonomies: projectTechStackSelect,
+        publishedRevisions: {
+          where: { activeProjectId: { not: null } },
+          select: { id: true },
+          take: 1,
+        },
         incomingLineages: {
           select: {
             sourceProjectId: true,
@@ -380,6 +385,15 @@ export async function updateModeratorProject(
     ];
     if (changedFields.length === 0) {
       return { ok: true as const };
+    }
+
+    if (project.publishedRevisions.length > 0) {
+      return {
+        ok: false as const,
+        reason: "invalid" as const,
+        message:
+          "Selesaikan pengajuan perubahan proyek terbit di panel dosen sebelum moderator mengubah metadata.",
+      };
     }
 
     await tx.project.update({

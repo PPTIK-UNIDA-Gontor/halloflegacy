@@ -9,12 +9,11 @@ import {
   Prisma,
   ProjectMemberRole,
   PublicationStatus,
+  PublishedProjectRevisionStatus,
   UserRole,
 } from "@prisma/client";
 import { auth } from "@/lib/auth/config";
 import { prisma } from "@/lib/database/prisma";
-import { recomputeSystemNominations } from "@/lib/nominations/service";
-import { recomputeRankingSnapshots } from "@/lib/ranking/service";
 import {
   projectActivityListSelection,
   recordProjectActivity,
@@ -29,6 +28,13 @@ import {
   syncProjectTechStack,
 } from "@/lib/projects/server/tech-stack";
 import type { ProjectSubmissionInput } from "./validation";
+import { validateTechStackTaxonomySelection } from "./validation";
+import {
+  buildPublishedProjectRevisionDiff,
+  isSamePublishedProjectRevisionSnapshot,
+  type PublishedProjectRevisionDiffEntry,
+  type PublishedProjectRevisionSnapshot,
+} from "@/lib/projects/shared/revision";
 import {
   resolveSupervisorFields,
   supervisorOptionSelect,
@@ -76,14 +82,14 @@ export async function searchStudentCollaborators(
   });
 }
 
-type PreparedInvitation = {
+export type PreparedInvitation = {
   email: string;
   token: string;
   tokenHash: string;
   expiresAt: Date;
 };
 
-type CollaboratorSelection =
+export type CollaboratorSelection =
   | {
       ok: true;
       memberIds: string[];
@@ -102,7 +108,7 @@ function prepareInvitation(email: string): PreparedInvitation {
   };
 }
 
-async function resolveCollaborators(
+export async function resolveCollaborators(
   tx: Prisma.TransactionClient,
   collaboratorIds: string[],
   collaboratorEmails: string[],
@@ -175,7 +181,7 @@ async function resolveCollaborators(
   return { ok: true, memberIds, pendingEmails, invitations };
 }
 
-async function saveInvitations(
+export async function saveInvitations(
   tx: Prisma.TransactionClient,
   projectId: string,
   invitations: PreparedInvitation[],
@@ -521,6 +527,23 @@ export async function getStudentProjects(studentId: string) {
             updatedAt: true,
           },
         },
+        publishedRevisions: {
+          where: { activeProjectId: { not: null } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: {
+            id: true,
+            status: true,
+            snapshotJson: true,
+            diffJson: true,
+            changedFields: true,
+            lecturerNote: true,
+            lecturerReviewedAt: true,
+            createdAt: true,
+            updatedAt: true,
+            submittedBy: { select: { id: true, name: true, email: true } },
+          },
+        },
         activities: projectActivityListSelection,
         invitations: {
           where: {
@@ -552,7 +575,7 @@ export async function getStudentProjects(studentId: string) {
 
   return {
     projects: projects.map(
-      ({ members, invitations, taxonomies, achievements, projectSupervisors, ...project }) => {
+      ({ members, invitations, taxonomies, achievements, publishedRevisions, projectSupervisors, ...project }) => {
         const isCreator = members.some(
           (member) =>
             member.userId === studentId &&
@@ -573,6 +596,25 @@ export async function getStudentProjects(studentId: string) {
             updatedAt: achievement.updatedAt.toISOString(),
           })),
         techStack: mapProjectTechStack(taxonomies),
+        pendingRevision:
+          isCreator && publishedRevisions[0]
+            ? {
+                id: publishedRevisions[0].id,
+                status: publishedRevisions[0].status,
+                snapshot: publishedRevisions[0]
+                  .snapshotJson as unknown as PublishedProjectRevisionSnapshot,
+                diff: publishedRevisions[0]
+                  .diffJson as unknown as PublishedProjectRevisionDiffEntry[],
+                changedFields: publishedRevisions[0].changedFields,
+                lecturerNote: publishedRevisions[0].lecturerNote,
+                lecturerReviewedAt:
+                  publishedRevisions[0].lecturerReviewedAt?.toISOString() ??
+                  null,
+                submittedAt: publishedRevisions[0].createdAt.toISOString(),
+                updatedAt: publishedRevisions[0].updatedAt.toISOString(),
+                submittedBy: publishedRevisions[0].submittedBy,
+              }
+            : null,
         invitedEmails: isCreator
           ? invitations.map((invitation) => invitation.email)
           : [],
@@ -629,12 +671,33 @@ export async function resubmitStudentProject(
         liveDemoUrl: true,
         videoDemoUrl: true,
         publicationStatus: true,
+        updatedAt: true,
+        academicTerm: { select: { label: true } },
         projectSupervisors: {
           select: { supervisor: { select: { id: true, name: true } } },
         },
         members: {
-          where: { memberRole: ProjectMemberRole.CREATOR },
-          select: { userId: true, user: { select: { email: true } } },
+          where: {
+            memberRole: {
+              in: [ProjectMemberRole.CREATOR, ProjectMemberRole.CONTRIBUTOR],
+            },
+          },
+          orderBy: { displayOrder: "asc" },
+          select: {
+            userId: true,
+            memberRole: true,
+            user: { select: { email: true, name: true } },
+          },
+        },
+        publishedRevisions: {
+          where: { activeProjectId: projectId },
+          select: {
+            id: true,
+            status: true,
+            snapshotJson: true,
+            changedFields: true,
+          },
+          take: 1,
         },
         invitations: {
           where: {
@@ -656,21 +719,344 @@ export async function resubmitStudentProject(
     }
 
     const currentStatus = project.publicationStatus;
-    // Edit pemilik selalu kembali ke antrean verifikasi dosen, kecuali draft
-    // yang memang belum pernah diajukan. Proyek terbit yang diedit pemilik
-    // berhenti tampil publik sampai dosen menyetujui versi terbaru.
     const targetStatus =
       currentStatus === PublicationStatus.DRAFT
         ? PublicationStatus.DRAFT
         : PublicationStatus.PENDING_REVIEW;
 
-    const creatorId = project.members[0]?.userId;
-    const creatorEmail = project.members[0]?.user.email;
+    const creatorMember = project.members.find(
+      (member) => member.memberRole === ProjectMemberRole.CREATOR,
+    );
+    const creatorId = creatorMember?.userId;
+    const creatorEmail = creatorMember?.user.email;
     if (!creatorId || !creatorEmail) {
       return {
         ok: false as const,
         status: 409,
         message: "Penginisiasi proyek tidak ditemukan.",
+      };
+    }
+
+    if (currentStatus === PublicationStatus.PUBLISHED) {
+      const currentContributors = project.members.filter(
+        (member) => member.memberRole === ProjectMemberRole.CONTRIBUTOR,
+      );
+      const currentSnapshot: PublishedProjectRevisionSnapshot = {
+        title: project.title,
+        tagline: project.tagline,
+        description: project.description,
+        academicTermId: project.academicTermId,
+        academicTermLabel: project.academicTerm.label,
+        studyLevel: project.studyLevel,
+        projectType: project.projectType,
+        domain: project.domain,
+        courseName: project.courseName,
+        repoAccess: project.repoAccess,
+        repoUrl: project.repoUrl,
+        licenseName: project.licenseName,
+        liveDemoUrl: project.liveDemoUrl,
+        videoDemoUrl: project.videoDemoUrl,
+        techStackIds: project.taxonomies.map((item) => item.taxonomy.id),
+        customTechStacks: [],
+        techStackLabels: mapProjectTechStack(project.taxonomies).map(
+          (item) => item.name,
+        ),
+        supervisorIds: project.projectSupervisors.map(
+          ({ supervisor }) => supervisor.id,
+        ),
+        supervisorNames: project.projectSupervisors.map(
+          ({ supervisor }) => supervisor.name,
+        ),
+        collaboratorIds: currentContributors.map((member) => member.userId),
+        collaboratorEmails: project.invitations.map((invitation) => invitation.email),
+        pendingCollaboratorEmails: project.invitations.map(
+          (invitation) => invitation.email,
+        ),
+        collaborators: currentContributors.map((member) => ({
+          id: member.userId,
+          name: member.user.name,
+          email: member.user.email,
+        })),
+        collaboratorLabels: [
+          ...currentContributors.map((member) => member.user.name),
+          ...project.invitations.map((invitation) => invitation.email),
+        ],
+      };
+
+      const academicTerm = await tx.academicTerm.findUnique({
+        where: { id: input.academicTermId },
+        select: { id: true, label: true },
+      });
+      if (!academicTerm) {
+        return {
+          ok: false as const,
+          status: 400,
+          message: "Term akademik yang dipilih tidak tersedia.",
+        };
+      }
+
+      const supervisorResult = await resolveSupervisorFields(tx, input, {
+        allowInactiveIds: project.projectSupervisors.map(
+          ({ supervisor }) => supervisor.id,
+        ),
+      });
+      if (!supervisorResult.ok) {
+        return {
+          ok: false as const,
+          status: 400,
+          message: supervisorResult.message,
+        };
+      }
+
+      let nextTechStackIds = currentSnapshot.techStackIds;
+      let nextCustomTechStacks = currentSnapshot.customTechStacks;
+      let nextTechStackLabels = currentSnapshot.techStackLabels;
+      if (
+        input.techStackIds !== undefined ||
+        input.customTechStacks !== undefined
+      ) {
+        const requestedTechStackIds = input.techStackIds ?? [];
+        const foundTaxonomies = await tx.taxonomy.findMany({
+          where: { id: { in: requestedTechStackIds } },
+          select: {
+            id: true,
+            category: true,
+            name: true,
+            slug: true,
+            iconKey: true,
+          },
+        });
+        const techValidation = validateTechStackTaxonomySelection(
+          requestedTechStackIds,
+          foundTaxonomies,
+        );
+        if (!techValidation.ok) {
+          return {
+            ok: false as const,
+            status: 400,
+            message: techValidation.message,
+          };
+        }
+
+        nextTechStackIds = techValidation.ids;
+        nextCustomTechStacks = input.customTechStacks ?? [];
+        nextTechStackLabels = [
+          ...mapProjectTechStack(
+            foundTaxonomies.map((taxonomy) => ({ taxonomy })),
+          ).map((item) => item.name),
+          ...nextCustomTechStacks.map((item) => item.name),
+        ];
+      }
+
+      const collaborators = await resolveCollaborators(
+        tx,
+        input.collaboratorIds ?? [],
+        input.collaboratorEmails ?? [],
+        { id: creatorId, email: creatorEmail },
+        project.invitations.map((invitation) => invitation.email),
+      );
+      if (!collaborators.ok) {
+        return {
+          ok: false as const,
+          status: 400,
+          message: collaborators.message,
+        };
+      }
+
+      const resolvedCollaboratorUsers = await tx.user.findMany({
+        where: { id: { in: collaborators.memberIds } },
+        select: { id: true, name: true, email: true },
+      });
+      const resolvedCollaborators = collaborators.memberIds.flatMap((userId) => {
+        const user = resolvedCollaboratorUsers.find((item) => item.id === userId);
+        return user ? [user] : [];
+      });
+
+      const nextSnapshot: PublishedProjectRevisionSnapshot = {
+        title: input.title,
+        tagline: input.tagline ?? null,
+        description: input.description,
+        academicTermId: input.academicTermId,
+        academicTermLabel: academicTerm.label,
+        studyLevel: input.studyLevel,
+        projectType: input.projectType,
+        domain: input.domain ?? null,
+        courseName: input.courseName ?? null,
+        repoAccess: input.repoAccess,
+        repoUrl: input.repoUrl ?? null,
+        licenseName: input.licenseName ?? null,
+        liveDemoUrl: input.liveDemoUrl ?? null,
+        videoDemoUrl: input.videoDemoUrl ?? null,
+        techStackIds: nextTechStackIds,
+        customTechStacks: nextCustomTechStacks,
+        techStackLabels: nextTechStackLabels,
+        supervisorIds: supervisorResult.data.supervisors.map((item) => item.id),
+        supervisorNames: supervisorResult.data.supervisors.map(
+          (item) => item.name,
+        ),
+        collaboratorIds: input.collaboratorIds ?? [],
+        collaboratorEmails: input.collaboratorEmails ?? [],
+        pendingCollaboratorEmails: collaborators.pendingEmails,
+        collaborators: resolvedCollaborators,
+        collaboratorLabels: [
+          ...resolvedCollaborators.map((user) => user.name),
+          ...collaborators.pendingEmails,
+        ],
+      };
+
+      const { changedFields, diff } = buildPublishedProjectRevisionDiff(
+        currentSnapshot,
+        nextSnapshot,
+      );
+      const activeRevision = project.publishedRevisions[0];
+
+      if (
+        activeRevision &&
+        isSamePublishedProjectRevisionSnapshot(
+          activeRevision.snapshotJson as unknown as PublishedProjectRevisionSnapshot,
+          nextSnapshot,
+        )
+      ) {
+        return {
+          ok: false as const,
+          status: 400,
+          message:
+            "Tidak ada perubahan dari pengajuan terakhir. Ubah minimal satu field dulu sebelum meminta verifikasi ulang dosen.",
+        };
+      }
+
+      if (changedFields.length === 0) {
+        if (!activeRevision) {
+          return {
+            ok: false as const,
+            status: 400,
+            message:
+              "Tidak ada perubahan dari versi yang sedang terbit, jadi pengajuan verifikasi ulang tidak dibuat.",
+          };
+        }
+
+        await tx.publishedProjectRevision.updateMany({
+          where: {
+            id: activeRevision.id,
+            projectId,
+            status: {
+              in: [
+                PublishedProjectRevisionStatus.PENDING_REVIEW,
+                PublishedProjectRevisionStatus.REVISION_REQUESTED,
+              ],
+            },
+          },
+          data: {
+            status: PublishedProjectRevisionStatus.REJECTED,
+            activeProjectId: null,
+            lecturerNote:
+              "Dibatalkan oleh penginisiasi karena data kembali sama dengan versi terbit.",
+            lecturerReviewedByUserId: actor.id,
+            lecturerReviewedAt: new Date(),
+          },
+        });
+        await recordProjectActivity(tx, {
+          projectId,
+          actor,
+          activityType: "PUBLISHED_REVISION_REJECTED",
+          fromStatus: PublicationStatus.PUBLISHED,
+          toStatus: PublicationStatus.PUBLISHED,
+          note: "Pengajuan perubahan dibatalkan karena tidak ada perubahan.",
+          changedFields: activeRevision.changedFields,
+        });
+
+        return {
+          ok: true as const,
+          message:
+            "Perubahan dibatalkan karena data kembali sama dengan versi terbit. Proyek tetap tampil di Hall of Legacy.",
+          project: await tx.project.findUniqueOrThrow({
+            where: { id: projectId },
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              publicationStatus: true,
+              updatedAt: true,
+            },
+          }),
+          invitations: [],
+        };
+      }
+
+      const snapshotJson = nextSnapshot as unknown as Prisma.InputJsonValue;
+      const diffJson = diff as unknown as Prisma.InputJsonValue;
+
+      if (activeRevision) {
+        const updatedRevision = await tx.publishedProjectRevision.updateMany({
+          where: {
+            id: activeRevision.id,
+            projectId,
+            status: {
+              in: [
+                PublishedProjectRevisionStatus.PENDING_REVIEW,
+                PublishedProjectRevisionStatus.REVISION_REQUESTED,
+              ],
+            },
+          },
+          data: {
+            status: PublishedProjectRevisionStatus.PENDING_REVIEW,
+            snapshotJson,
+            diffJson,
+            changedFields,
+            baseUpdatedAt: project.updatedAt,
+            lecturerNote: null,
+            lecturerReviewedByUserId: null,
+            lecturerReviewedAt: null,
+            submittedByUserId: actor.id,
+          },
+        });
+        if (updatedRevision.count === 0) {
+          return {
+            ok: false as const,
+            status: 409,
+            message:
+              "Pengajuan perubahan berubah. Muat ulang halaman lalu coba lagi.",
+          };
+        }
+      } else {
+        await tx.publishedProjectRevision.create({
+          data: {
+            projectId,
+            activeProjectId: projectId,
+            submittedByUserId: actor.id,
+            status: PublishedProjectRevisionStatus.PENDING_REVIEW,
+            snapshotJson,
+            diffJson,
+            changedFields,
+            baseUpdatedAt: project.updatedAt,
+          },
+        });
+      }
+
+      await recordProjectActivity(tx, {
+        projectId,
+        actor,
+        activityType: "PUBLISHED_REVISION_SUBMITTED",
+        fromStatus: PublicationStatus.PUBLISHED,
+        toStatus: PublicationStatus.PUBLISHED,
+        changedFields,
+      });
+
+      return {
+        ok: true as const,
+        message:
+          "Perubahan diajukan ke dosen. Versi terbit saat ini tetap tampil di Hall of Legacy sampai dosen menyetujui perubahan.",
+        project: await tx.project.findUniqueOrThrow({
+          where: { id: projectId },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            publicationStatus: true,
+            updatedAt: true,
+          },
+        }),
+        invitations: [],
       };
     }
 
@@ -859,21 +1245,12 @@ export async function resubmitStudentProject(
       changedFields,
     });
 
-    if (currentStatus === PublicationStatus.PUBLISHED && statusChanged) {
-      await recomputeRankingSnapshots(tx, {
-        academicTermId: nextData.academicTermId,
-      });
-      await recomputeSystemNominations(tx);
-    }
-
     const message =
       targetStatus === PublicationStatus.DRAFT
         ? "Draft proyek berhasil diperbarui."
-        : currentStatus === PublicationStatus.PUBLISHED
-          ? "Perubahan tersimpan dan proyek menunggu verifikasi ulang dosen. Selama proses ini proyek tidak tampil di Hall of Legacy."
-          : currentStatus === PublicationStatus.PENDING_REVIEW
-            ? "Perubahan tersimpan pada pengajuan yang sedang menunggu verifikasi dosen."
-            : "Perubahan berhasil dikirim dan menunggu verifikasi dosen.";
+        : currentStatus === PublicationStatus.PENDING_REVIEW
+          ? "Perubahan tersimpan pada pengajuan yang sedang menunggu verifikasi dosen."
+          : "Perubahan berhasil dikirim dan menunggu verifikasi dosen.";
 
     return {
       ok: true as const,

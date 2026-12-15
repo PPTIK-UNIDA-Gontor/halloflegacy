@@ -5,11 +5,16 @@ import type {
   ProjectType,
   ProjectMemberRole,
   PublicationStatus,
+  PublishedProjectRevisionStatus,
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord } from "@/lib/projects/client";
+import type {
+  PublishedProjectRevisionDiffEntry,
+  PublishedProjectRevisionSnapshot,
+} from "@/lib/projects/shared/revision";
 
 export type LecturerProjectAchievement = {
   id: string;
@@ -26,6 +31,19 @@ export type LecturerProjectAchievement = {
   lecturerVerificationNote: string | null;
   lecturerReviewedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  submittedBy: { id: string; name: string; email: string };
+};
+
+export type LecturerPublishedProjectRevision = {
+  id: string;
+  status: PublishedProjectRevisionStatus;
+  snapshot: PublishedProjectRevisionSnapshot;
+  diff: PublishedProjectRevisionDiffEntry[];
+  changedFields: string[];
+  lecturerNote: string | null;
+  lecturerReviewedAt: string | null;
+  submittedAt: string;
   updatedAt: string;
   submittedBy: { id: string; name: string; email: string };
 };
@@ -60,6 +78,7 @@ export type LecturerProject = {
     user: { id: string; name: string; email: string };
   }>;
   achievements: LecturerProjectAchievement[];
+  pendingRevision: LecturerPublishedProjectRevision | null;
   activities: ProjectActivityRecord[];
 };
 
@@ -73,6 +92,7 @@ export type LecturerProjectsResponse = {
     archived: number;
     unavailable: number;
     pendingAchievements: number;
+    pendingProjectRevisions: number;
   };
   message?: string;
 };
@@ -91,6 +111,11 @@ export type LecturerReviewPayload = {
 
 export type LecturerAchievementReviewPayload = {
   decision: "VERIFIED" | "REVISION_REQUESTED" | "REJECTED";
+  note: string | null;
+};
+
+export type LecturerPublishedRevisionReviewPayload = {
+  decision: "APPLIED" | "REVISION_REQUESTED" | "REJECTED";
   note: string | null;
 };
 
@@ -130,6 +155,19 @@ export async function submitLecturerAchievementReview(
 ): Promise<void> {
   await requestJson<{ achievementId: string }>(
     `/api/lecturer/achievements/${encodeURIComponent(achievementId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function submitLecturerPublishedRevisionReview(
+  projectId: string,
+  payload: LecturerPublishedRevisionReviewPayload,
+): Promise<void> {
+  await requestJson<{ projectId: string }>(
+    `/api/lecturer/projects/${encodeURIComponent(projectId)}/revision`,
     {
       method: "PATCH",
       body: JSON.stringify(payload),

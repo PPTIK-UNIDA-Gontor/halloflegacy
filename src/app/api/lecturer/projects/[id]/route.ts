@@ -63,6 +63,15 @@ export async function PATCH(
           { status: 400 },
         );
       }
+      if (result.reason === "pending-revision") {
+        return NextResponse.json(
+          {
+            message:
+              "Selesaikan pengajuan perubahan proyek terbit terlebih dahulu sebelum mengubah status publikasi.",
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json(
         {
           message:

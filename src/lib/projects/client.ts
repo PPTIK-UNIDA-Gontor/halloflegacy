@@ -5,12 +5,17 @@ import type {
   ProjectActivityType,
   ProjectMemberRole,
   PublicationStatus,
+  PublishedProjectRevisionStatus,
   ProjectType,
   RepoAccess,
   StudyLevel,
   UserRole,
 } from "@prisma/client";
 import type { ProjectAchievementInput } from "@/lib/projects/shared/achievements";
+import type {
+  PublishedProjectRevisionDiffEntry,
+  PublishedProjectRevisionSnapshot,
+} from "@/lib/projects/shared/revision";
 import type {
   CustomTechStackInput,
   TechStackOption,
@@ -124,6 +129,19 @@ export type ProjectActivityRecord = {
   createdAt: string;
 };
 
+export type StudentPublishedProjectRevision = {
+  id: string;
+  status: PublishedProjectRevisionStatus;
+  snapshot: PublishedProjectRevisionSnapshot;
+  diff: PublishedProjectRevisionDiffEntry[];
+  changedFields: string[];
+  lecturerNote: string | null;
+  lecturerReviewedAt: string | null;
+  submittedAt: string;
+  updatedAt: string;
+  submittedBy: { id: string; name: string; email: string };
+};
+
 export type StudentProject = {
   id: string;
   slug: string;
@@ -152,6 +170,7 @@ export type StudentProject = {
   academicTerm: { label: string };
   techStack: TechStackOption[];
   achievements: StudentProjectAchievement[];
+  pendingRevision: StudentPublishedProjectRevision | null;
   activities: ProjectActivityRecord[];
   invitedEmails: string[];
 };

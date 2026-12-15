@@ -4,6 +4,7 @@ import {
   canLecturerTransition,
   lecturerActionRequiresNote,
   validateLecturerAchievementReview,
+  validateLecturerPublishedRevisionReview,
   validateLecturerReview,
 } from "./validation";
 
@@ -114,6 +115,39 @@ describe("validateLecturerAchievementReview", () => {
       validateLecturerAchievementReview({
         decision: "VERIFIED",
         note: "x".repeat(2001),
+      }),
+    ).toMatchObject({ ok: false });
+  });
+});
+
+describe("validateLecturerPublishedRevisionReview", () => {
+  it("accepts applying a revision with an optional note", () => {
+    expect(
+      validateLecturerPublishedRevisionReview({
+        decision: "APPLIED",
+        note: "  Perubahan sesuai. ",
+      }),
+    ).toMatchObject({
+      ok: true,
+      data: { decision: "APPLIED", note: "Perubahan sesuai." },
+    });
+  });
+
+  it("requires a note for revision requests and rejections", () => {
+    for (const decision of ["REVISION_REQUESTED", "REJECTED"] as const) {
+      expect(
+        validateLecturerPublishedRevisionReview({ decision, note: "" }),
+      ).toEqual({
+        ok: false,
+        message:
+          "Catatan wajib diisi saat menolak atau meminta revisi perubahan proyek.",
+      });
+    }
+
+    expect(
+      validateLecturerPublishedRevisionReview({
+        decision: "PENDING_REVIEW",
+        note: "",
       }),
     ).toMatchObject({ ok: false });
   });
