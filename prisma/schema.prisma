@@ -267,9 +267,19 @@ model Supervisor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects Project[]
+  projectSupervisors ProjectSupervisor[]
 
   @@index([isActive, name])
+}
+
+model ProjectSupervisor {
+  projectId    String
+  supervisorId String
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  supervisor   Supervisor   @relation(fields: [supervisorId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, supervisorId])
+  @@index([supervisorId])
 }
 
 model Angkatan {
@@ -299,8 +309,6 @@ model Project {
   projectType            ProjectType
   domain                 String?
   courseName             String?
-  supervisorId           String?
-  supervisorName         String?
   startedAt              DateTime?
   finishedAt             DateTime?
   publicationStatus      PublicationStatus @default(DRAFT)
@@ -324,7 +332,7 @@ model Project {
   updatedAt              DateTime          @updatedAt
 
   academicTerm     AcademicTerm      @relation(fields: [academicTermId], references: [id])
-  supervisor       Supervisor?       @relation(fields: [supervisorId], references: [id], onDelete: SetNull)
+  projectSupervisors ProjectSupervisor[]
   members          ProjectMember[]
   invitations      ProjectInvitation[]
   activities       ProjectActivity[]
@@ -339,7 +347,6 @@ model Project {
   gitBadges        GitBadge[]
 
   @@index([academicTermId])
-  @@index([supervisorId])
   @@index([angkatan])
   @@index([publicationStatus])
   @@index([projectType])
