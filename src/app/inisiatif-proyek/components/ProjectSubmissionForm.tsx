@@ -191,8 +191,7 @@ export default function ProjectSubmissionForm({
       <div className="mx-auto max-w-6xl">
         <header className="mb-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-[11px] tracking-[0.18em] text-[#ee6436]">
-            </p>
+            <p className="text-[11px] tracking-[0.18em] text-[#ee6436]"></p>
             <Link
               href="/hall-of-legacy"
               className="inline-flex items-center gap-2 text-[11px] tracking-[0.12em] text-[#b8b5a8] transition-colors hover:text-[#ee6436]"
@@ -227,8 +226,8 @@ export default function ProjectSubmissionForm({
                 PENGAJUAN TERCATAT
               </p>
               <p className="mt-2 text-sm normal-case leading-6 text-[#d8d4c2]">
-                {submittedProject.project.title} telah dikirim dan menunggu verifikasi dosen.
-                Statusnya belum dipublikasikan.
+                {submittedProject.project.title} telah dikirim dan menunggu
+                verifikasi dosen. Statusnya belum dipublikasikan.
               </p>
               <ProjectInvitationDrafts
                 invitations={submittedProject.invitations}
@@ -272,133 +271,158 @@ export default function ProjectSubmissionForm({
 
         <form className="space-y-9" onSubmit={handleSubmit}>
           <FormSection number="01" title="Identitas Karya">
-            <div className="grid gap-6 md:grid-cols-2">
-              <FormField label="Judul proyek *">
-                <input
-                  autoComplete="off"
-                  className={fieldClassName}
-                  maxLength={120}
-                  minLength={3}
-                  name="title"
-                  placeholder="Nama yang merepresentasikan karya"
-                  required
-                />
-              </FormField>
-              <FormField label="Tagline" hint="Opsional, maksimal 160 karakter.">
-                <input
-                  className={fieldClassName}
-                  maxLength={160}
-                  name="tagline"
-                  placeholder="Satu kalimat tentang proyekmu"
-                />
-              </FormField>
-              <FormField label="Deskripsi *" hint="Ceritakan masalah, solusi, dan dampak karya.">
-                <textarea
-                  className={`${fieldClassName} min-h-36 resize-y`}
-                  maxLength={5000}
-                  minLength={30}
-                  name="description"
-                  placeholder="Jelaskan konteks dan hal yang membuat proyek ini berarti..."
-                  required
-                />
-              </FormField>
-              <div className="grid gap-6">
-                <FormField label="Jenis karya *">
-                  <select
+            <div className="space-y-6">
+              {/* Baris 1: Judul & Tagline */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <FormField label="Judul proyek *">
+                  <input
+                    autoComplete="off"
                     className={fieldClassName}
-                    onChange={(event) =>
-                      setProjectType(
-                        event.target
-                          .value as ProjectSubmissionPayload["projectType"],
-                      )
-                    }
-                    value={projectType}
-                  >
-                    {PROJECT_TYPES.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-                <FormField label="Jenjang karya *">
-                  <select
-                    className={fieldClassName}
-                    onChange={(event) =>
-                      setStudyLevel(
-                        event.target
-                          .value as ProjectSubmissionPayload["studyLevel"],
-                      )
-                    }
-                    value={studyLevel}
-                  >
-                    {STUDY_LEVELS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-                <FormField label="Term akademik *">
-                  <select
-                    className={fieldClassName}
-                    defaultValue=""
-                    name="academicTermId"
+                    maxLength={120}
+                    minLength={3}
+                    name="title"
+                    placeholder="Nama yang merepresentasikan karya"
                     required
-                  >
-                    <option disabled value="">
-                      {loadingOptions ? "Memuat term..." : "Pilih term"}
-                    </option>
-                    {options?.academicTerms.map((term) => (
-                      <option key={term.id} value={term.id}>
-                        {term.label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </FormField>
-                <FormField
-                  label="Angkatan"
-                  hint={
-                    creatorAngkatan !== null
-                      ? `Otomatis mengambil angkatan akun Anda (${creatorAngkatan}).`
-                      : "Angkatan akan diambil otomatis dari akun Anda setelah melengkapinya pada profil."
-                  }
-                >
+                <FormField label="Tagline" hint="Opsional, maks. 160 karakter.">
                   <input
                     className={fieldClassName}
-                    disabled
-                    readOnly
-                    value={creatorAngkatan ?? ""}
-                    placeholder="Diambil dari akun Anda"
+                    maxLength={160}
+                    name="tagline"
+                    placeholder="Satu kalimat tentang proyekmu"
                   />
                 </FormField>
               </div>
-              <FormField label="Bidang / domain" hint="Contoh: pendidikan, AI, kesehatan, atau keamanan.">
-                <input
-                  className={fieldClassName}
-                  maxLength={100}
-                  name="domain"
-                  placeholder="Bidang utama proyek"
-                />
-              </FormField>
-              <FormField label="Mata kuliah / konteks">
-                <input
-                  className={fieldClassName}
-                  maxLength={120}
-                  name="courseName"
-                  placeholder="Nama mata kuliah atau program terkait"
-                />
-              </FormField>
-              <FormField
-                label="Dosen pembimbing"
-                hint="Pilih dari daftar supervisor yang tersedia dan dikelola administrator. Jika nama pembimbing belum terdaftar, hubungi admin program studi."
-              >
-                <ProjectSupervisorPicker
-                  className={fieldClassName}
-                  disabled={loadingOptions || submitting}
-                  supervisors={options?.supervisors ?? []}
-                />
-              </FormField>
+
+              {/* Baris 2: Deskripsi (kiri) + Klasifikasi & Term (kanan) */}
+              <div className="grid gap-6 md:grid-cols-12 md:items-start">
+                <div className="md:col-span-7">
+                  <FormField
+                    label="Deskripsi *"
+                    hint="Masalah, solusi, dan dampak karya (min. 30 karakter)."
+                  >
+                    <textarea
+                      className={`${fieldClassName} min-h-[212px] resize-y`}
+                      maxLength={5000}
+                      minLength={30}
+                      name="description"
+                      placeholder="Jelaskan konteks dan hal yang membuat proyek ini berarti..."
+                      required
+                    />
+                  </FormField>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 md:col-span-5">
+                  <FormField label="Jenis karya *">
+                    <select
+                      className={`${fieldClassName} py-2.5`}
+                      onChange={(event) =>
+                        setProjectType(
+                          event.target
+                            .value as ProjectSubmissionPayload["projectType"],
+                        )
+                      }
+                      value={projectType}
+                    >
+                      {PROJECT_TYPES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <FormField label="Jenjang karya *">
+                    <select
+                      className={`${fieldClassName} py-2.5`}
+                      onChange={(event) =>
+                        setStudyLevel(
+                          event.target
+                            .value as ProjectSubmissionPayload["studyLevel"],
+                        )
+                      }
+                      value={studyLevel}
+                    >
+                      {STUDY_LEVELS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <FormField label="Term akademik *">
+                    <select
+                      className={`${fieldClassName} py-2.5`}
+                      defaultValue=""
+                      name="academicTermId"
+                      required
+                    >
+                      <option disabled value="">
+                        {loadingOptions ? "Memuat term..." : "Pilih term"}
+                      </option>
+                      {options?.academicTerms.map((term) => (
+                        <option key={term.id} value={term.id}>
+                          {term.label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <FormField
+                    label="Angkatan"
+                    hint={
+                      creatorAngkatan !== null
+                        ? `Otomatis dari akun (${creatorAngkatan}).`
+                        : "Otomatis dari profil akun."
+                    }
+                  >
+                    <input
+                      className={`${fieldClassName} cursor-not-allowed py-2.5 opacity-75`}
+                      disabled
+                      readOnly
+                      value={creatorAngkatan ?? ""}
+                      placeholder="Dari akun Anda"
+                    />
+                  </FormField>
+                </div>
+              </div>
+
+              {/* Baris 3: Konteks akademik & Pembimbing (3 kolom) */}
+              <div className="grid gap-6 md:grid-cols-3">
+                <FormField
+                  label="Bidang / domain"
+                  hint="Misal: AI, pendidikan, kesehatan."
+                >
+                  <input
+                    className={`${fieldClassName} py-2.5`}
+                    maxLength={100}
+                    name="domain"
+                    placeholder="Bidang utama proyek"
+                  />
+                </FormField>
+
+                <FormField label="Mata kuliah / konteks">
+                  <input
+                    className={`${fieldClassName} py-2.5`}
+                    maxLength={120}
+                    name="courseName"
+                    placeholder="Nama mata kuliah atau program"
+                  />
+                </FormField>
+
+                <FormField
+                  label="Dosen pembimbing"
+                  hint="Pilih supervisor terdaftar; hubungi admin jika belum ada."
+                >
+                  <ProjectSupervisorPicker
+                    className={`${fieldClassName} py-2.5`}
+                    disabled={loadingOptions || submitting}
+                    supervisors={options?.supervisors ?? []}
+                  />
+                </FormField>
+              </div>
             </div>
           </FormSection>
 
@@ -500,16 +524,14 @@ export default function ProjectSubmissionForm({
 
           <div className="flex flex-col justify-between gap-5 border-t border-[#f2eeda]/12 pt-7 sm:flex-row sm:items-center">
             <p className="max-w-xl text-xs normal-case leading-6 text-[#8c8a7f]">
-              Setelah dikirim, proyek menunggu verifikasi dan keputusan dosen. Informasi
-              repositori private atau restricted tidak akan dipublikasikan
-              sebagai karya terverifikasi tanpa pemeriksaan.
+              Setelah dikirim, proyek menunggu verifikasi dan keputusan dosen.
+              Informasi repositori private atau restricted tidak akan
+              dipublikasikan sebagai karya terverifikasi tanpa pemeriksaan.
             </p>
             <button
               className="inline-flex min-h-14 shrink-0 items-center justify-center gap-3 bg-[#ee6436] px-7 text-xs font-semibold tracking-[0.14em] text-[#141414] transition-colors hover:bg-[#ff8055] disabled:cursor-not-allowed disabled:opacity-50"
               disabled={
-                submitting ||
-                loadingOptions ||
-                !options?.academicTerms.length
+                submitting || loadingOptions || !options?.academicTerms.length
               }
               type="submit"
             >
