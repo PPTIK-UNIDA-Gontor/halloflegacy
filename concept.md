@@ -21,7 +21,7 @@ Agar platform ini terasa megah (sesuai nuansa *Hall of Legacy*), interaktif, dan
 3. **Leaderboard & Nominations (Papan Peringkat):** Halaman khusus *flexing* klasemen berdasarkan jenjang dan kategori penghargaan.
 4. **Tech Radar (Peta Teknologi):** Visualisasi data tren *tech stack* yang paling sering dipakai mahasiswa TI dari waktu ke waktu (misal: pergeseran dari PHP/MySQL ke Go/Rust/PyTorch).
 5. **Creators & Mentors (Direktori):** Profil mahasiswa (kreator) dan dosen pembimbing beserta daftar "warisan" karya yang pernah mereka hasilkan.
-6. **Submit Legacy:** Portal pengajuan karya bagi mahasiswa. Nama dosen pembimbing diisi sebagai teks bebas; semua dosen dapat memverifikasi seluruh pengajuan dan menetapkan keputusan publikasi. Moderator dapat melihat seluruh proyek dan mengoreksi metadata, tetapi tidak mengubah verifikasi atau keputusan publikasi dosen. Riwayat aktivitas mencatat pengajuan, revisi, keputusan dosen, dan koreksi metadata untuk ditampilkan pada panel terkait; mahasiswa mendapat notifikasi dalam aplikasi saat dosen mengambil keputusan.
+6. **Submit Legacy:** Portal pengajuan karya bagi mahasiswa. Nama dosen pembimbing diisi sebagai teks bebas; semua dosen dapat memverifikasi seluruh pengajuan dan menetapkan keputusan publikasi. Penginisiasi (creator) proyek dapat memperbarui data proyeknya kapan saja dari halaman Proyek Saya; perubahan pada proyek yang sudah terbit mengembalikannya ke status menunggu verifikasi sehingga dosen memeriksa versi terbaru sebelum tampil publik lagi (vote dan penilaian pengguna tetap tersimpan), sedangkan dosen juga dapat membatalkan penerbitan proyek terbit (arsip/tidak tersedia/minta revisi) dengan catatan yang dikirim sebagai notifikasi ke pemilik. Moderator dapat melihat seluruh proyek dan mengoreksi metadata, tetapi tidak mengubah verifikasi atau keputusan publikasi dosen. Riwayat aktivitas mencatat pengajuan, revisi, keputusan dosen, dan koreksi metadata untuk ditampilkan pada panel terkait; mahasiswa mendapat notifikasi dalam aplikasi saat dosen mengambil keputusan.
 7. **Legacy Timeline:** Rekam jejak karya berdasarkan semester dan tahun akademik, dari Semester 1 sampai proyek akhir.
 8. **Cohort Journey:** Perjalanan satu angkatan dari awal masuk sampai lulus, lengkap dengan milestone proyek tiap semester.
 9. **Technology Atlas:** Peta penggunaan teknologi berdasarkan tahun, bulan, bidang, angkatan, dan jenis proyek.
@@ -224,13 +224,16 @@ Untuk mengakomodasi pengurutan di berbagai jenjang, database perlu memiliki atri
   * *Hall of Alumni* (Karya alumni yang terus berkembang di industri).
 * **Per Dosen Pembimbing:** Klasemen "Lab / Bimbingan Paling Produktif & Paling Banyak Di-vote".
 
-### D. Kategori Nominasi (Penghargaan Otomatis & Kurasi)
-* **The People's Choice (Most Voted):** Proyek dengan total *unlimited vote* tertinggi secara keseluruhan atau per periode.
-* **Most Complex Architecture:** Nominasi kurasi dosen untuk proyek dengan rekayasa sistem, algoritma, atau AI paling mendalam.
-* **Best UI/UX & Craftsmanship:** Penghargaan untuk proyek dengan antarmuka dan pengalaman pengguna paling estetik.
-* **Most Forked / Open-Source Impact:** Proyek yang repositori *source code*-nya paling banyak di-*star* atau digunakan ulang oleh adik tingkat.
-* **Production-Ready Award:** Khusus untuk aplikasi yang benar-benar dipakai oleh masyarakat, UMKM, atau sistem internal kampus.
-* **The Pioneer (First of Its Kind):** Penghargaan historis untuk proyek pertama di prodi yang menggunakan teknologi baru tertentu (misal: proyek *Computer Vision* pertama atau *Blockchain* pertama di prodi).
+### D. Kategori Nominasi (Otomatis dari Penilaian Pengguna)
+Nominasi **tidak dipilih manual oleh moderator**. Sistem menghitungnya dari penilaian pengguna login pada halaman detail proyek (skala 1–5 per dimensi; satu akun satu penilaian per proyek dan dapat diubah; anggota tim proyek tidak boleh menilai proyeknya sendiri) serta dari vote tervalidasi:
+* **The People's Choice (Most Voted):** Proyek dengan total *unlimited vote* tervalidasi tertinggi di antara proyek terbit (minimal 10 vote tervalidasi).
+* **Most Complex Architecture:** Rata-rata penilaian pengguna pada dimensi arsitektur ≥ 4,0/5 dari minimal 3 penilai.
+* **Best UI/UX & Craftsmanship:** Rata-rata penilaian dimensi UI/UX ≥ 4,0/5 dari minimal 3 penilai.
+* **Most Forked / Open-Source Impact:** Rata-rata penilaian dimensi dampak & adopsi ≥ 4,0/5 dari minimal 3 penilai.
+* **Production-Ready Award:** Rata-rata penilaian dimensi kesiapan produksi ≥ 4,0/5 dari minimal 3 penilai.
+* **The Pioneer (First of Its Kind):** Rata-rata penilaian dimensi inovasi ≥ 4,0/5 dari minimal 3 penilai.
+
+Setiap proyek yang memenuhi ambang memperoleh nominasinya; nominasi diperbarui otomatis setiap ada penilaian/vote baru dan hilang bila ambang tidak lagi terpenuhi. Moderator hanya dapat memantau daftar nominasi dan memicu hitung ulang, bukan memilih penerima. Nominasi kurasi manual lama ditandai `LEGACY_CURATED` dan tidak lagi ditampilkan ke publik.
 
 ---
 
