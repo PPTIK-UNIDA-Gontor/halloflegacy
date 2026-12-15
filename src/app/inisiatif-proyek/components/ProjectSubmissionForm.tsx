@@ -148,7 +148,7 @@ export default function ProjectSubmissionForm({
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
       repoAccess,
-      supervisorId: String(formData.get("supervisorId") ?? ""),
+      supervisorIds: formData.getAll("supervisorIds") as string[],
       repoUrl: String(formData.get("repoUrl") ?? ""),
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),

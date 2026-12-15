@@ -552,7 +552,7 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
               studyLevel={project.studyLevel}
               domain={project.domain}
               courseName={project.courseName}
-              supervisorName={project.supervisorName}
+              supervisors={project.supervisors}
             />
 
           {/* Creators & Supervisors */}

@@ -238,12 +238,8 @@ function ProjectReviewCard({
                 Dosen pembimbing
               </dt>
               <dd className="mt-1 text-[#d8d4c2]">
-                {project.supervisorName ??
-                  (project.members
-                    .filter((member) => member.memberRole === "SUPERVISOR")
-                    .map((member) => member.user.name)
-                    .join(", ") ||
-                    "Belum dicantumkan")}
+                {project.supervisors.join(", ") ||
+                  "Belum dicantumkan"}
               </dd>
             </div>
           </dl>

@@ -124,7 +124,7 @@ function ProjectMetadataEditor({
       ) as ProjectMetadataInput["projectType"],
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
-      supervisorId: String(formData.get("supervisorId") ?? ""),
+      supervisorIds: formData.getAll("supervisorIds") as string[],
       repoUrl: String(formData.get("repoUrl") ?? ""),
       licenseName: String(formData.get("licenseName") ?? ""),
       liveDemoUrl: String(formData.get("liveDemoUrl") ?? ""),
@@ -178,8 +178,10 @@ function ProjectMetadataEditor({
           )}
           <p className="mt-3 text-xs normal-case text-[#8c8a7f]">
             Pengaju: {creator?.name ?? "Tidak tersedia"}
-            {project.supervisorName
-              ? ` · Dosen pembimbing: ${project.supervisorName}`
+            {project.supervisors.length > 0
+              ? ` · Dosen pembimbing: ${project.supervisors
+                  .map((supervisor) => supervisor.name)
+                  .join(", ")}`
               : ""}
           </p>
         </div>
@@ -394,13 +396,14 @@ function ProjectMetadataEditor({
           </label>
           <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             DOSEN PEMBIMBING
-            <ProjectSupervisorPicker
-              className={fieldClassName}
-              currentSupervisorId={project.supervisorId}
-              currentSupervisorName={project.supervisorName}
-              disabled={saving}
-              supervisors={supervisors}
-            />
+          <ProjectSupervisorPicker
+            className={fieldClassName}
+            currentSupervisorIds={project.supervisors.map(
+              (supervisor) => supervisor.id,
+            )}
+            disabled={saving}
+            supervisors={supervisors}
+          />
           </label>
           <label className="text-[10px] tracking-widest text-[#c8c4b5]">
             URL REPOSITORI

@@ -144,7 +144,7 @@ function ProjectEditForm({
       ) as ProjectSubmissionPayload["projectType"],
       domain: String(formData.get("domain") ?? ""),
       courseName: String(formData.get("courseName") ?? ""),
-      supervisorId: String(formData.get("supervisorId") ?? ""),
+      supervisorIds: formData.getAll("supervisorIds") as string[],
       repoAccess: String(
         formData.get("repoAccess"),
       ) as ProjectSubmissionPayload["repoAccess"],
@@ -294,8 +294,9 @@ function ProjectEditForm({
           DOSEN PEMBIMBING
           <ProjectSupervisorPicker
             className={fieldClassName}
-            currentSupervisorId={project.supervisorId}
-            currentSupervisorName={project.supervisorName}
+            currentSupervisorIds={project.supervisors.map(
+              (supervisor) => supervisor.id,
+            )}
             disabled={submitting}
             supervisors={supervisors}
           />

@@ -232,12 +232,14 @@ function ProjectCard({
                 : "Komunitas Hall of Legacy"}
             </dd>
           </div>
-          {project.supervisorName && (
+          {project.supervisors.length > 0 && (
             <div className="col-span-2">
               <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
                 Dosen pembimbing
               </dt>
-              <dd className="mt-1 text-[#d8d4c2]">{project.supervisorName}</dd>
+              <dd className="mt-1 text-[#d8d4c2]">
+                {project.supervisors.join(", ")}
+              </dd>
             </div>
           )}
         </dl>
