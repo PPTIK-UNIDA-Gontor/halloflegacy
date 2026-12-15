@@ -133,7 +133,7 @@ export default function SupervisorConsole() {
   }
 
   async function handleDelete(supervisor: SupervisorDto) {
-    const projectCount = supervisor._count?.projects ?? 0;
+    const projectCount = supervisor._count?.projectSupervisors ?? 0;
     const warning =
       projectCount > 0
         ? `Hapus supervisor "${supervisor.name}"? Supervisor ini dipakai ${projectCount} proyek. Nama tetap tampil pada proyek lama, tetapi tidak lagi dapat dipilih untuk pengajuan baru.`
@@ -403,7 +403,7 @@ export default function SupervisorConsole() {
                           {supervisor.isActive ? "AKTIF" : "NONAKTIF"}
                         </span>
                         <span className="rounded border border-white/10 px-2.5 py-1 text-[9px] tracking-[0.1em] text-[#aaa79b]">
-                          {supervisor._count?.projects ?? 0} PROYEK
+                          {supervisor._count?.projectSupervisors ?? 0} PROYEK
                         </span>
                       </div>
                     </div>
