@@ -218,7 +218,9 @@ export type RawPublicProjectSummary = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
-  supervisorName: string | null;
+  projectSupervisors: Array<{
+    supervisor: { name: string };
+  }>;
   publicationStatus: PublicationStatus;
   repoAccess: RepoAccess;
   repoUrl: string | null;
@@ -325,7 +327,9 @@ export function mapPublicProjectSummary(
     projectType: project.projectType,
     domain: project.domain,
     courseName: project.courseName,
-    supervisorName: project.supervisorName,
+    supervisors: project.projectSupervisors.map(
+      ({ supervisor }) => supervisor.name,
+    ),
     repoAccess: project.repoAccess,
     repoUrl: sourceIsPublic ? safeHttpUrl(project.repoUrl) : null,
     licenseName: sourceIsPublic ? project.licenseName : null,
@@ -364,7 +368,7 @@ export function mapPublicProjectDetail(
     }));
 
   const supervisors = [
-    ...(project.supervisorName ? [project.supervisorName] : []),
+    ...project.projectSupervisors.map(({ supervisor }) => supervisor.name),
     ...project.members
       .filter((member) => member.memberRole === ProjectMemberRole.SUPERVISOR)
       .map((member) => member.user.name),
@@ -420,7 +424,6 @@ export function mapPublicProjectDetail(
     projectType: project.projectType,
     domain: project.domain,
     courseName: project.courseName,
-    supervisorName: project.supervisorName,
     repoAccess: project.repoAccess,
     isRepoArchived: project.isRepoArchived,
     accessReason: sourceIsPublic ? null : project.accessReason,

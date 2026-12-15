@@ -63,8 +63,7 @@ export type ModeratorProject = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
-  supervisorId: string | null;
-  supervisorName: string | null;
+  supervisors: Array<{ id: string; name: string }>;
   publicationStatus: PublicationStatus;
   repoAccess: RepoAccess;
   repoUrl: string | null;

@@ -99,7 +99,7 @@ export function filterAndSortGalleryProjects(
       project.description,
       project.domain,
       project.courseName,
-      project.supervisorName,
+      ...project.supervisors,
       project.academicTermLabel,
       ...project.members,
       ...project.techStack.map((item) => item.name),

@@ -77,7 +77,9 @@ const publicProjectSummarySelect = {
   projectType: true,
   domain: true,
   courseName: true,
-  supervisorName: true,
+  projectSupervisors: {
+    select: { supervisor: { select: { name: true } } },
+  },
   publicationStatus: true,
   repoAccess: true,
   repoUrl: true,
@@ -204,7 +206,9 @@ export async function getPublicProjectBySlug(
       projectType: true,
       domain: true,
       courseName: true,
-      supervisorName: true,
+      projectSupervisors: {
+        select: { supervisor: { select: { id: true, name: true } } },
+      },
       publicationStatus: true,
       repoAccess: true,
       isRepoArchived: true,

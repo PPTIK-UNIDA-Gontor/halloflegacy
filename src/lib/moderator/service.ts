@@ -63,8 +63,9 @@ export async function getModeratorProjects() {
         projectType: true,
         domain: true,
         courseName: true,
-        supervisorId: true,
-        supervisorName: true,
+        projectSupervisors: {
+          select: { supervisor: { select: { id: true, name: true } } },
+        },
         publicationStatus: true,
         repoAccess: true,
         repoUrl: true,
@@ -138,8 +139,15 @@ export async function getModeratorProjects() {
 
   return {
     projects: projects.map(
-      ({ taxonomies, incomingLineages, outgoingLineages, ...project }) => ({
+      ({
+        taxonomies,
+        incomingLineages,
+        outgoingLineages,
+        projectSupervisors,
+        ...project
+      }) => ({
         ...project,
+        supervisors: projectSupervisors.map(({ supervisor }) => supervisor),
         techStack: mapProjectTechStack(taxonomies),
         incomingLineages: incomingLineages.map(
           ({ id, relationType, notes, sourceProject }) => ({
@@ -186,8 +194,9 @@ export async function updateModeratorProject(
         projectType: true,
         domain: true,
         courseName: true,
-        supervisorId: true,
-        supervisorName: true,
+        projectSupervisors: {
+          select: { supervisor: { select: { id: true, name: true } } },
+        },
         repoUrl: true,
         licenseName: true,
         liveDemoUrl: true,
@@ -243,14 +252,16 @@ export async function updateModeratorProject(
       };
     }
 
-    const supervisor = await resolveSupervisorFields(tx, input, {
-      allowInactiveId: project.supervisorId,
+    const supervisorResult = await resolveSupervisorFields(tx, input, {
+      allowInactiveIds: project.projectSupervisors.map(
+        ({ supervisor }) => supervisor.id,
+      ),
     });
-    if (!supervisor.ok) {
+    if (!supervisorResult.ok) {
       return {
         ok: false as const,
         reason: "invalid" as const,
-        message: supervisor.message,
+        message: supervisorResult.message,
       };
     }
 
@@ -338,8 +349,6 @@ export async function updateModeratorProject(
       projectType: input.projectType,
       domain: input.domain ?? null,
       courseName: input.courseName ?? null,
-      supervisorId: supervisor.data.supervisorId,
-      supervisorName: supervisor.data.supervisorName,
       repoUrl: input.repoUrl ?? null,
       licenseName: input.licenseName ?? null,
       liveDemoUrl: input.liveDemoUrl ?? null,
@@ -352,12 +361,22 @@ export async function updateModeratorProject(
       techStack?.ok === true &&
       !haveSameIdSet(existingTechStackIds, techStack.ids);
 
+    const existingSupervisorIds = project.projectSupervisors.map(
+      ({ supervisor }) => supervisor.id,
+    );
+    const nextSupervisorIds = input.supervisorIds ?? existingSupervisorIds;
+    const supervisorsChanged = !haveSameIdSet(
+      existingSupervisorIds,
+      nextSupervisorIds,
+    );
+
     const changedFields = [
       ...(Object.keys(data) as Array<keyof typeof data>).filter(
         (field) => project[field] !== data[field],
       ),
       ...(techStackChanged ? ["techStack"] : []),
       ...(lineageChanged ? ["lineage"] : []),
+      ...(supervisorsChanged ? ["supervisors"] : []),
     ];
     if (changedFields.length === 0) {
       return { ok: true as const };
@@ -367,6 +386,17 @@ export async function updateModeratorProject(
       where: { id: projectId },
       data,
     });
+    if (supervisorsChanged) {
+      await tx.projectSupervisor.deleteMany({ where: { projectId } });
+      if (nextSupervisorIds.length > 0) {
+        await tx.projectSupervisor.createMany({
+          data: nextSupervisorIds.map((supervisorId) => ({
+            projectId,
+            supervisorId,
+          })),
+        });
+      }
+    }
     if (techStack?.ok) {
       await syncProjectTechStack(tx, projectId, techStack.ids);
     }

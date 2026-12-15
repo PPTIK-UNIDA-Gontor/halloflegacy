@@ -49,8 +49,7 @@ export type ProjectSubmissionPayload = {
   repoAccess: RepoAccess;
   repoUrl?: string;
   licenseName?: string;
-  supervisorId?: string;
-  supervisorName?: string;
+  supervisorIds: string[];
   liveDemoUrl?: string;
   videoDemoUrl?: string;
   collaboratorIds: string[];
@@ -112,8 +111,7 @@ export type StudentProject = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
-  supervisorId: string | null;
-  supervisorName: string | null;
+  supervisors: Array<{ id: string; name: string }>;
   repoAccess: RepoAccess;
   repoUrl: string | null;
   licenseName: string | null;

@@ -6,50 +6,60 @@ import type { ProjectSupervisorOption } from "@/lib/projects/client";
 type SupervisorResolution =
   | {
       ok: true;
-      data: { supervisorId: string | null; supervisorName: string | null };
+      data: { supervisors: Array<{ id: string; name: string }> };
     }
   | { ok: false; message: string };
 
 export async function resolveSupervisorFields(
   tx: Prisma.TransactionClient,
-  input: { supervisorId?: string; supervisorName?: string },
-  options?: { allowInactiveId?: string | null },
+  input: { supervisorIds?: string[] },
+  options?: { allowInactiveIds?: string[] },
 ): Promise<SupervisorResolution> {
-  if (input.supervisorId !== undefined) {
-    const supervisor = await tx.supervisor.findUnique({
-      where: { id: input.supervisorId },
-      select: { id: true, name: true, isActive: true },
-    });
-    if (!supervisor) {
-      return {
-        ok: false,
-        message:
-          "Dosen pembimbing yang dipilih tidak tersedia. Pilih dari daftar yang tersedia.",
-      };
-    }
-    if (!supervisor.isActive && supervisor.id !== options?.allowInactiveId) {
-      return {
-        ok: false,
-        message:
-          "Dosen pembimbing yang dipilih sudah tidak aktif. Pilih dosen lain dari daftar.",
-      };
-    }
+  const supervisorIds = (input.supervisorIds ?? []).filter(Boolean);
+  const uniqueIds = [...new Set(supervisorIds)];
+
+  if (uniqueIds.length === 0) {
+    return { ok: true, data: { supervisors: [] } };
+  }
+
+  const supervisors = await tx.supervisor.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true, name: true, isActive: true },
+  });
+
+  const foundIds = new Set(supervisors.map((supervisor) => supervisor.id));
+  const missingIds = uniqueIds.filter((id) => !foundIds.has(id));
+  if (missingIds.length > 0) {
     return {
-      ok: true,
-      data: { supervisorId: supervisor.id, supervisorName: supervisor.name },
+      ok: false,
+      message:
+        "Beberapa dosen pembimbing yang dipilih tidak tersedia. Pilih dari daftar yang tersedia.",
     };
   }
 
-  if (input.supervisorName !== undefined) {
+  const allowInactiveIds = new Set(options?.allowInactiveIds ?? []);
+  const inactiveIds = supervisors
+    .filter(
+      (supervisor) => !supervisor.isActive && !allowInactiveIds.has(supervisor.id),
+    )
+    .map((supervisor) => supervisor.id);
+
+  if (inactiveIds.length > 0) {
     return {
-      ok: true,
-      data: { supervisorId: null, supervisorName: input.supervisorName },
+      ok: false,
+      message:
+        "Beberapa dosen pembimbing yang dipilih sudah tidak aktif. Pilih dosen lain dari daftar.",
     };
   }
 
   return {
     ok: true,
-    data: { supervisorId: null, supervisorName: null },
+    data: {
+      supervisors: supervisors.map((supervisor) => ({
+        id: supervisor.id,
+        name: supervisor.name,
+      })),
+    },
   };
 }
 

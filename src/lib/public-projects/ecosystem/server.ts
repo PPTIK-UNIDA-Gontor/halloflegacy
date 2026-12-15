@@ -28,7 +28,9 @@ async function loadPublicEcosystemBundle() {
         tagline: true,
         angkatan: true,
         domain: true,
-        supervisorName: true,
+        projectSupervisors: {
+          select: { supervisor: { select: { name: true } } },
+        },
         publicationStatus: true,
         repoAccess: true,
         academicTerm: { select: { label: true } },

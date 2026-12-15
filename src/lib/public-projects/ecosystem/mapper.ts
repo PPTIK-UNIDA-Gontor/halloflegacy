@@ -64,7 +64,7 @@ export type RawEcosystemProject = {
   tagline: string | null;
   angkatan: number;
   domain: string | null;
-  supervisorName: string | null;
+  projectSupervisors: Array<{ supervisor: { name: string } }>;
   publicationStatus: PublicationStatus;
   repoAccess: RepoAccess;
   academicTerm: { label: string };
@@ -156,17 +156,19 @@ export function mapPublicEcosystemData(input: RawEcosystemSummaryInput): {
       }
     }
 
-    const trimmedSupervisor = project.supervisorName?.trim();
-    if (trimmedSupervisor) {
-      const key = trimmedSupervisor.toLowerCase();
-      const existingSup = supervisorMap.get(key);
-      if (!existingSup) {
-        supervisorMap.set(key, {
-          name: trimmedSupervisor,
-          publishedCount: 1,
-        });
-      } else {
-        existingSup.publishedCount += 1;
+    for (const { supervisor } of project.projectSupervisors) {
+      const trimmedSupervisor = supervisor.name.trim();
+      if (trimmedSupervisor) {
+        const key = trimmedSupervisor.toLowerCase();
+        const existingSup = supervisorMap.get(key);
+        if (!existingSup) {
+          supervisorMap.set(key, {
+            name: trimmedSupervisor,
+            publishedCount: 1,
+          });
+        } else {
+          existingSup.publishedCount += 1;
+        }
       }
     }
   }

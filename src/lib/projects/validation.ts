@@ -23,8 +23,7 @@ export type ProjectSubmissionInput = {
   repoAccess: RepoAccess;
   repoUrl?: string;
   licenseName?: string;
-  supervisorId?: string;
-  supervisorName?: string;
+  supervisorIds?: string[];
   liveDemoUrl?: string;
   videoDemoUrl?: string;
   collaboratorIds?: string[];
@@ -163,6 +162,36 @@ function parseCollaboratorEmails(
   }
 
   return { ok: true, value: emails };
+}
+
+function parseSupervisorIds(
+  value: unknown,
+):
+  | { ok: true; value?: string[] }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true };
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Daftar dosen pembimbing tidak valid." };
+  }
+  const ids: string[] = [];
+  for (const candidate of value) {
+    if (
+      typeof candidate !== "string" ||
+      candidate.trim().length === 0 ||
+      candidate.trim().length > 128
+    ) {
+      return { ok: false, message: "Daftar dosen pembimbing tidak valid." };
+    }
+    const id = candidate.trim();
+    if (ids.includes(id)) {
+      return {
+        ok: false,
+        message: "Dosen pembimbing tidak boleh dipilih lebih dari sekali.",
+      };
+    }
+    ids.push(id);
+  }
+  return { ok: true, value: ids };
 }
 
 function parseTechStackIds(
@@ -383,7 +412,8 @@ export function validateProjectSubmission(
       message: `Maksimal ${MAX_PROJECT_COLLABORATORS} collaborator untuk satu proyek.`,
     };
   }
-
+  const supervisorIds = parseSupervisorIds(raw.supervisorIds);
+  if (!supervisorIds.ok) return supervisorIds;
   const tagline = parseOptionalText(raw, "tagline", "Tagline", 160);
   if (!tagline.ok) return tagline;
   const domain = parseOptionalText(raw, "domain", "Bidang proyek", 100);
@@ -395,20 +425,6 @@ export function validateProjectSubmission(
     120,
   );
   if (!courseName.ok) return courseName;
-  const supervisorId = parseOptionalText(
-    raw,
-    "supervisorId",
-    "Dosen pembimbing",
-    128,
-  );
-  if (!supervisorId.ok) return supervisorId;
-  const supervisorName = parseOptionalText(
-    raw,
-    "supervisorName",
-    "Nama dosen pembimbing",
-    160,
-  );
-  if (!supervisorName.ok) return supervisorName;
   const licenseName = parseOptionalText(
     raw,
     "licenseName",
@@ -470,8 +486,9 @@ export function validateProjectSubmission(
       ...(tagline.value ? { tagline: tagline.value } : {}),
       ...(domain.value ? { domain: domain.value } : {}),
       ...(courseName.value ? { courseName: courseName.value } : {}),
-      ...(supervisorId.value ? { supervisorId: supervisorId.value } : {}),
-      ...(supervisorName.value ? { supervisorName: supervisorName.value } : {}),
+      ...(supervisorIds.value !== undefined
+        ? { supervisorIds: supervisorIds.value }
+        : {}),
       ...(licenseName.value ? { licenseName: licenseName.value } : {}),
       ...(repoUrl.value ? { repoUrl: repoUrl.value } : {}),
       ...(liveDemoUrl.value ? { liveDemoUrl: liveDemoUrl.value } : {}),

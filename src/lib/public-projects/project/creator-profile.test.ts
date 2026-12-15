@@ -30,7 +30,7 @@ function makeProjectSummary(
     projectType: ProjectType.COURSEWORK,
     domain: "Komunitas",
     courseName: "Rekayasa Perangkat Lunak",
-    supervisorName: "Dr. Hendra Wijaya, M.Kom.",
+    projectSupervisors: [{ supervisor: { name: "Dr. Hendra Wijaya, M.Kom." } }],
     publicationStatus: PublicationStatus.PUBLISHED,
     repoAccess: RepoAccess.OPEN_SOURCE,
     repoUrl: "https://github.com/hol/portal-alumni",

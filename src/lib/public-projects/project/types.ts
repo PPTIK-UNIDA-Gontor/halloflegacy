@@ -43,7 +43,7 @@ export type PublicProject = {
   projectType: ProjectType;
   domain: string | null;
   courseName: string | null;
-  supervisorName: string | null;
+  supervisors: string[];
   repoAccess: RepoAccess;
   repoUrl: string | null;
   licenseName: string | null;

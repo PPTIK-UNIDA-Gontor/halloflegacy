@@ -33,7 +33,9 @@ export async function getLecturerProjects() {
       projectType: true,
       domain: true,
       courseName: true,
-      supervisorName: true,
+      projectSupervisors: {
+        select: { supervisor: { select: { name: true } } },
+      },
       publicationStatus: true,
       reviewNote: true,
       reviewedAt: true,
@@ -86,7 +88,12 @@ export async function getLecturerProjects() {
     ).length,
   };
 
-  return { projects, stats };
+  const mappedProjects = projects.map(({ projectSupervisors, ...project }) => ({
+    ...project,
+    supervisors: projectSupervisors.map(({ supervisor }) => supervisor.name),
+  }));
+
+  return { projects: mappedProjects, stats };
 }
 
 export async function reviewProject(

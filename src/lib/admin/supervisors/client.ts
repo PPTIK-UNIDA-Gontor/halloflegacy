@@ -6,7 +6,7 @@ export type SupervisorDto = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  _count?: { projects: number };
+  _count?: { projectSupervisors: number };
 };
 
 export type SupervisorPayload = {

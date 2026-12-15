@@ -355,12 +355,12 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
       };
     }
 
-    const supervisor = await resolveSupervisorFields(tx, input);
-    if (!supervisor.ok) {
+    const supervisorResult = await resolveSupervisorFields(tx, input);
+    if (!supervisorResult.ok) {
       return {
         ok: false as const,
         status: 400,
-        message: supervisor.message,
+        message: supervisorResult.message,
       };
     }
 
@@ -376,8 +376,6 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
         projectType: input.projectType,
         domain: input.domain,
         courseName: input.courseName,
-        supervisorId: supervisor.data.supervisorId,
-        supervisorName: supervisor.data.supervisorName,
         repoAccess: input.repoAccess,
         repoUrl: input.repoUrl,
         licenseName: input.licenseName,
@@ -406,6 +404,11 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
               displayOrder: index + 1,
             })),
           ],
+        },
+        projectSupervisors: {
+          create: supervisorResult.data.supervisors.map((supervisor) => ({
+            supervisorId: supervisor.id,
+          })),
         },
         activities: {
           create: {
@@ -466,8 +469,6 @@ export async function getStudentProjects(studentId: string) {
         projectType: true,
         domain: true,
         courseName: true,
-        supervisorId: true,
-        supervisorName: true,
         repoAccess: true,
         repoUrl: true,
         licenseName: true,
@@ -488,6 +489,9 @@ export async function getStudentProjects(studentId: string) {
           },
           select: { email: true },
         },
+        projectSupervisors: {
+          select: { supervisor: { select: { id: true, name: true } } },
+        },
         members: {
           where: {
             memberRole: {
@@ -507,16 +511,18 @@ export async function getStudentProjects(studentId: string) {
   ]);
 
   return {
-    projects: projects.map(({ members, invitations, taxonomies, ...project }) => {
-      const isCreator = members.some(
-        (member) =>
-          member.userId === studentId &&
-          member.memberRole === ProjectMemberRole.CREATOR,
-      );
+    projects: projects.map(
+      ({ members, invitations, taxonomies, projectSupervisors, ...project }) => {
+        const isCreator = members.some(
+          (member) =>
+            member.userId === studentId &&
+            member.memberRole === ProjectMemberRole.CREATOR,
+        );
 
-      return {
-        ...project,
-        isCreator,
+        return {
+          ...project,
+          supervisors: projectSupervisors.map(({ supervisor }) => supervisor),
+          isCreator,
         techStack: mapProjectTechStack(taxonomies),
         invitedEmails: isCreator
           ? invitations.map((invitation) => invitation.email)
@@ -574,8 +580,9 @@ export async function resubmitStudentProject(
         liveDemoUrl: true,
         videoDemoUrl: true,
         publicationStatus: true,
-        supervisorId: true,
-        supervisorName: true,
+        projectSupervisors: {
+          select: { supervisor: { select: { id: true, name: true } } },
+        },
         members: {
           where: { memberRole: ProjectMemberRole.CREATOR },
           select: { userId: true, user: { select: { email: true } } },
@@ -645,14 +652,16 @@ export async function resubmitStudentProject(
       };
     }
 
-    const supervisor = await resolveSupervisorFields(tx, input, {
-      allowInactiveId: project.supervisorId,
+    const supervisorResult = await resolveSupervisorFields(tx, input, {
+      allowInactiveIds: project.projectSupervisors.map(
+        ({ supervisor }) => supervisor.id,
+      ),
     });
-    if (!supervisor.ok) {
+    if (!supervisorResult.ok) {
       return {
         ok: false as const,
         status: 400,
-        message: supervisor.message,
+        message: supervisorResult.message,
       };
     }
 
@@ -681,8 +690,6 @@ export async function resubmitStudentProject(
       projectType: input.projectType,
       domain: input.domain,
       courseName: input.courseName,
-      supervisorId: supervisor.data.supervisorId,
-      supervisorName: supervisor.data.supervisorName,
       repoAccess: input.repoAccess,
       repoUrl: input.repoUrl,
       licenseName: input.licenseName,
@@ -750,6 +757,28 @@ export async function resubmitStudentProject(
     });
     await saveInvitations(tx, projectId, collaborators.invitations);
 
+    const existingSupervisorIds = project.projectSupervisors.map(
+      ({ supervisor }) => supervisor.id,
+    );
+    const nextSupervisorIds = supervisorResult.data.supervisors.map(
+      ({ id }) => id,
+    );
+    const supervisorsChanged = !haveSameIdSet(
+      existingSupervisorIds,
+      nextSupervisorIds,
+    );
+    if (supervisorsChanged) {
+      await tx.projectSupervisor.deleteMany({ where: { projectId } });
+      if (nextSupervisorIds.length > 0) {
+        await tx.projectSupervisor.createMany({
+          data: nextSupervisorIds.map((supervisorId) => ({
+            projectId,
+            supervisorId,
+          })),
+        });
+      }
+    }
+
     const existingTechStackIds = project.taxonomies.map(
       (item) => item.taxonomy.id,
     );
@@ -768,6 +797,7 @@ export async function resubmitStudentProject(
           project[field] !== nextData[field],
       ),
       ...(techStackChanged ? ["techStack"] : []),
+      ...(supervisorsChanged ? ["supervisors"] : []),
     ];
 
     const statusChanged = targetStatus !== currentStatus;

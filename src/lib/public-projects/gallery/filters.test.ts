@@ -66,7 +66,7 @@ function makePublicProject(
     projectType: ProjectType.COURSEWORK,
     domain: "Pendidikan",
     courseName: null,
-    supervisorName: null,
+    supervisors: [],
     repoAccess: RepoAccess.OPEN_SOURCE,
     repoUrl: "https://github.com/example/proj-1",
     licenseName: "MIT",

@@ -27,7 +27,7 @@ export type LecturerProject = {
   licenseName: string | null;
   accessReason: string | null;
   isRepoArchived: boolean;
-  supervisorName: string | null;
+  supervisors: string[];
   liveDemoUrl: string | null;
   videoDemoUrl: string | null;
   createdAt: string;

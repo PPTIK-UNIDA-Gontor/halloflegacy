@@ -33,7 +33,7 @@ function buildRawDetail(
     projectType: ProjectType.RESEARCH,
     domain: "IoT & Energi",
     courseName: "Sistem Tertanam",
-    supervisorName: "Dr. Hendra Wijaya, M.Kom.",
+    projectSupervisors: [{ supervisor: { name: "Dr. Hendra Wijaya, M.Kom." } }],
     publicationStatus: PublicationStatus.PUBLISHED,
     repoAccess: RepoAccess.OPEN_SOURCE,
     isRepoArchived: false,

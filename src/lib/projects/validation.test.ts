@@ -125,51 +125,39 @@ describe("validateProjectSubmission", () => {
     });
   });
 
-  it("trims a manually entered supervisor name", () => {
+  it("accepts and trims selected supervisor IDs", () => {
     const result = validateProjectSubmission({
       ...validSubmission,
-      supervisorName: "  Dr. Dosen  ",
+      supervisorIds: ["  supervisor-1 ", "supervisor-2"],
     });
 
     expect(result).toMatchObject({
       ok: true,
-      data: { supervisorName: "Dr. Dosen" },
+      data: { supervisorIds: ["supervisor-1", "supervisor-2"] },
     });
   });
 
-  it("rejects a supervisor name longer than 160 characters", () => {
+  it("rejects duplicate supervisor IDs", () => {
     const result = validateProjectSubmission({
       ...validSubmission,
-      supervisorName: "D".repeat(161),
+      supervisorIds: ["supervisor-1", "supervisor-1"],
     });
 
     expect(result).toEqual({
       ok: false,
-      message: "Nama dosen pembimbing maksimal 160 karakter.",
+      message: "Dosen pembimbing tidak boleh dipilih lebih dari sekali.",
     });
   });
 
-  it("accepts and trims a selected supervisorId", () => {
+  it("rejects an invalid supervisor ID", () => {
     const result = validateProjectSubmission({
       ...validSubmission,
-      supervisorId: "  supervisor-1 ",
-    });
-
-    expect(result).toMatchObject({
-      ok: true,
-      data: { supervisorId: "supervisor-1" },
-    });
-  });
-
-  it("rejects a supervisorId longer than 128 characters", () => {
-    const result = validateProjectSubmission({
-      ...validSubmission,
-      supervisorId: "s".repeat(129),
+      supervisorIds: ["  "],
     });
 
     expect(result).toEqual({
       ok: false,
-      message: "Dosen pembimbing maksimal 128 karakter.",
+      message: "Daftar dosen pembimbing tidak valid.",
     });
   });
 
