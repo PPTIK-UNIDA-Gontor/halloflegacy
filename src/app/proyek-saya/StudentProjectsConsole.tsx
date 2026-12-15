@@ -27,6 +27,7 @@ import {
 } from "@/lib/projects/client";
 import type { ProjectSubmissionPayload } from "@/lib/projects/client";
 import type { CustomTechStackInput } from "@/lib/projects/shared/tech-stack";
+import { PUBLISHED_PROJECT_REVISION_FIELD_LABELS } from "@/lib/projects/shared/revision";
 import {
   PROJECT_TYPES,
   REPO_ACCESS_OPTIONS,
@@ -53,21 +54,29 @@ const STATUS_DESCRIPTIONS: Record<StudentProject["publicationStatus"], string> =
     REVISION_REQUESTED:
       "Dosen meminta revisi. Perbarui data sesuai catatan, lalu kirim ulang untuk diverifikasi.",
     PUBLISHED:
-      "Proyek Anda telah diterbitkan dan tampil publik. Jika diubah, proyek akan kembali menunggu verifikasi ulang dosen dan tidak tampil publik sampai disetujui lagi.",
+      "Proyek Anda telah diterbitkan dan tampil publik. Jika Anda mengajukan perubahan, versi terbit tetap tampil sampai dosen menyetujui versi baru.",
     ARCHIVED:
       "Proyek telah diarsipkan. Penginisiasi dapat memperbarui data dan mengajukan ulang untuk verifikasi dosen.",
     UNAVAILABLE:
       "Proyek ditandai tidak tersedia. Penginisiasi dapat memperbarui data dan mengajukan ulang untuk verifikasi dosen.",
   };
 
-function editButtonLabel(status: StudentProject["publicationStatus"]): string {
-  switch (status) {
+function editButtonLabel(project: StudentProject): string {
+  if (project.publicationStatus === "PUBLISHED") {
+    if (project.pendingRevision?.status === "REVISION_REQUESTED") {
+      return "PERBAIKI PENGAJUAN PERUBAHAN";
+    }
+    if (project.pendingRevision?.status === "PENDING_REVIEW") {
+      return "UBAH PENGAJUAN PERUBAHAN";
+    }
+    return "EDIT & AJUKAN PERUBAHAN";
+  }
+
+  switch (project.publicationStatus) {
     case "REVISION_REQUESTED":
       return "PERBAIKI & KIRIM ULANG";
     case "PENDING_REVIEW":
       return "EDIT PENGAJUAN";
-    case "PUBLISHED":
-      return "EDIT & AJUKAN VERIFIKASI ULANG";
     case "DRAFT":
       return "EDIT DRAFT";
     default:
@@ -75,14 +84,16 @@ function editButtonLabel(status: StudentProject["publicationStatus"]): string {
   }
 }
 
-function submitButtonLabel(status: StudentProject["publicationStatus"]): string {
-  switch (status) {
+function submitButtonLabel(project: StudentProject): string {
+  if (project.publicationStatus === "PUBLISHED") {
+    return "KIRIM PERUBAHAN UNTUK VERIFIKASI";
+  }
+
+  switch (project.publicationStatus) {
     case "REVISION_REQUESTED":
       return "KIRIM ULANG UNTUK VERIFIKASI";
     case "PENDING_REVIEW":
       return "SIMPAN PERUBAHAN PENGAJUAN";
-    case "PUBLISHED":
-      return "KIRIM PERUBAHAN UNTUK VERIFIKASI ULANG";
     case "DRAFT":
       return "SIMPAN DRAFT";
     default:
@@ -95,6 +106,30 @@ function formatDate(value: string) {
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(new Date(value));
+}
+
+function normalizeProjectEditPayload(payload: ProjectSubmissionPayload) {
+  return {
+    ...payload,
+    title: payload.title.trim(),
+    tagline: payload.tagline?.trim() ?? "",
+    description: payload.description.trim(),
+    domain: payload.domain?.trim() ?? "",
+    courseName: payload.courseName?.trim() ?? "",
+    repoUrl: payload.repoUrl?.trim() ?? "",
+    licenseName: payload.licenseName?.trim() ?? "",
+    liveDemoUrl: payload.liveDemoUrl?.trim() ?? "",
+    videoDemoUrl: payload.videoDemoUrl?.trim() ?? "",
+    supervisorIds: [...payload.supervisorIds].sort(),
+    collaboratorIds: [...payload.collaboratorIds].sort(),
+    collaboratorEmails: payload.collaboratorEmails
+      .map((email) => email.trim().toLowerCase())
+      .sort(),
+    techStackIds: [...(payload.techStackIds ?? [])].sort(),
+    customTechStacks: (payload.customTechStacks ?? [])
+      .map((item) => `${item.category}|${item.name.trim().toLowerCase()}`)
+      .sort(),
+  };
 }
 
 function ProjectEditForm({
@@ -114,18 +149,65 @@ function ProjectEditForm({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const pendingSnapshot =
+    project.publicationStatus === "PUBLISHED"
+      ? (project.pendingRevision?.snapshot ?? null)
+      : null;
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>(() =>
-    project.members.flatMap(({ id, name, memberRole }) =>
-      memberRole === "CONTRIBUTOR" && id ? [{ id, name }] : [],
-    ),
+    pendingSnapshot
+      ? pendingSnapshot.collaborators.map(({ id, name, email }) => ({
+          id,
+          name,
+          email,
+        }))
+      : project.members.flatMap(({ id, name, memberRole }) =>
+          memberRole === "CONTRIBUTOR" && id ? [{ id, name }] : [],
+        ),
   );
-  const [invitedEmails, setInvitedEmails] = useState(project.invitedEmails);
+  const [invitedEmails, setInvitedEmails] = useState(
+    pendingSnapshot
+      ? pendingSnapshot.pendingCollaboratorEmails
+      : project.invitedEmails,
+  );
   const [techStackIds, setTechStackIds] = useState<string[]>(() =>
-    project.techStack.map((item) => item.id),
+    pendingSnapshot
+      ? pendingSnapshot.techStackIds
+      : project.techStack.map((item) => item.id),
   );
   const [customTechStacks, setCustomTechStacks] = useState<
     CustomTechStackInput[]
-  >([]);
+  >(() => pendingSnapshot?.customTechStacks ?? []);
+
+  const baselinePayload: ProjectSubmissionPayload = {
+    academicTermId: pendingSnapshot?.academicTermId ?? project.academicTermId,
+    title: pendingSnapshot?.title ?? project.title,
+    tagline: pendingSnapshot?.tagline ?? "",
+    description: pendingSnapshot?.description ?? project.description,
+    studyLevel: pendingSnapshot?.studyLevel ?? project.studyLevel,
+    projectType: pendingSnapshot?.projectType ?? project.projectType,
+    domain: pendingSnapshot?.domain ?? "",
+    courseName: pendingSnapshot?.courseName ?? "",
+    supervisorIds:
+      pendingSnapshot?.supervisorIds ??
+      project.supervisors.map((supervisor) => supervisor.id),
+    repoAccess: pendingSnapshot?.repoAccess ?? project.repoAccess,
+    repoUrl: pendingSnapshot?.repoUrl ?? "",
+    licenseName: pendingSnapshot?.licenseName ?? "",
+    liveDemoUrl: pendingSnapshot?.liveDemoUrl ?? "",
+    videoDemoUrl: pendingSnapshot?.videoDemoUrl ?? "",
+    collaboratorIds: pendingSnapshot
+      ? pendingSnapshot.collaboratorIds
+      : project.members.flatMap(({ id, memberRole }) =>
+          memberRole === "CONTRIBUTOR" && id ? [id] : [],
+        ),
+    collaboratorEmails: pendingSnapshot
+      ? pendingSnapshot.pendingCollaboratorEmails
+      : project.invitedEmails,
+    techStackIds: pendingSnapshot
+      ? pendingSnapshot.techStackIds
+      : project.techStack.map((item) => item.id),
+    customTechStacks: pendingSnapshot?.customTechStacks ?? [],
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,6 +241,17 @@ function ProjectEditForm({
       customTechStacks,
     };
 
+    if (
+      project.publicationStatus === "PUBLISHED" &&
+      JSON.stringify(normalizeProjectEditPayload(payload)) ===
+        JSON.stringify(normalizeProjectEditPayload(baselinePayload))
+    ) {
+      setErrorMessage(
+        "Tidak ada perubahan dari data yang terakhir diajukan. Ubah minimal satu field dulu sebelum meminta verifikasi ulang dosen.",
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await resubmitStudentProject(project.id, payload);
@@ -184,10 +277,10 @@ function ProjectEditForm({
       </h3>
       {project.publicationStatus === "PUBLISHED" && (
         <p className="border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3 text-xs normal-case leading-5 text-amber-100">
-          Proyek ini sedang terbit publik. Setelah perubahan dikirim, proyek
-          akan berstatus menunggu verifikasi dan tidak tampil di Hall of
-          Legacy sampai dosen menyetujui versi terbaru. Vote dan penilaian
-          pengguna yang sudah masuk tetap tersimpan.
+          Proyek ini sedang terbit publik. Perubahan yang dikirim hanya menjadi
+          pengajuan untuk dosen — versi terbit saat ini tetap tampil di Hall of
+          Legacy dan baru diganti setelah dosen menyetujui perubahan. Submit
+          tanpa perubahan dari data terakhir yang diajukan akan ditolak.
         </p>
       )}
       {project.publicationStatus === "PENDING_REVIEW" && (
@@ -201,7 +294,7 @@ function ProjectEditForm({
           JUDUL PROYEK *
           <input
             className={fieldClassName}
-            defaultValue={project.title}
+            defaultValue={pendingSnapshot?.title ?? project.title}
             maxLength={120}
             minLength={3}
             name="title"
@@ -212,7 +305,7 @@ function ProjectEditForm({
           TAGLINE
           <input
             className={fieldClassName}
-            defaultValue={project.tagline ?? ""}
+            defaultValue={pendingSnapshot?.tagline ?? project.tagline ?? ""}
             maxLength={160}
             name="tagline"
           />
@@ -221,7 +314,7 @@ function ProjectEditForm({
           DESKRIPSI *
           <textarea
             className={`${fieldClassName} min-h-32 resize-y`}
-            defaultValue={project.description}
+            defaultValue={pendingSnapshot?.description ?? project.description}
             maxLength={5000}
             minLength={30}
             name="description"
@@ -232,7 +325,7 @@ function ProjectEditForm({
           JENIS KARYA *
           <select
             className={fieldClassName}
-            defaultValue={project.projectType}
+            defaultValue={pendingSnapshot?.projectType ?? project.projectType}
             name="projectType"
             required
           >
@@ -247,7 +340,7 @@ function ProjectEditForm({
           JENJANG KARYA *
           <select
             className={fieldClassName}
-            defaultValue={project.studyLevel}
+            defaultValue={pendingSnapshot?.studyLevel ?? project.studyLevel}
             name="studyLevel"
             required
           >
@@ -262,7 +355,9 @@ function ProjectEditForm({
           TERM AKADEMIK *
           <select
             className={fieldClassName}
-            defaultValue={project.academicTermId}
+            defaultValue={
+              pendingSnapshot?.academicTermId ?? project.academicTermId
+            }
             name="academicTermId"
             required
           >
@@ -277,7 +372,7 @@ function ProjectEditForm({
           BIDANG / DOMAIN
           <input
             className={fieldClassName}
-            defaultValue={project.domain ?? ""}
+            defaultValue={pendingSnapshot?.domain ?? project.domain ?? ""}
             maxLength={100}
             name="domain"
           />
@@ -286,7 +381,9 @@ function ProjectEditForm({
           MATA KULIAH / KONTEKS
           <input
             className={fieldClassName}
-            defaultValue={project.courseName ?? ""}
+            defaultValue={
+              pendingSnapshot?.courseName ?? project.courseName ?? ""
+            }
             maxLength={120}
             name="courseName"
           />
@@ -295,9 +392,10 @@ function ProjectEditForm({
           DOSEN PEMBIMBING
           <ProjectSupervisorPicker
             className={fieldClassName}
-            currentSupervisorIds={project.supervisors.map(
-              (supervisor) => supervisor.id,
-            )}
+            currentSupervisorIds={
+              pendingSnapshot?.supervisorIds ??
+              project.supervisors.map((supervisor) => supervisor.id)
+            }
             disabled={submitting}
             supervisors={supervisors}
           />
@@ -306,7 +404,7 @@ function ProjectEditForm({
           STATUS AKSES SOURCE *
           <select
             className={fieldClassName}
-            defaultValue={project.repoAccess}
+            defaultValue={pendingSnapshot?.repoAccess ?? project.repoAccess}
             name="repoAccess"
             required
           >
@@ -321,7 +419,7 @@ function ProjectEditForm({
           URL REPOSITORI
           <input
             className={fieldClassName}
-            defaultValue={project.repoUrl ?? ""}
+            defaultValue={pendingSnapshot?.repoUrl ?? project.repoUrl ?? ""}
             name="repoUrl"
             type="url"
           />
@@ -330,7 +428,9 @@ function ProjectEditForm({
           LISENSI
           <input
             className={fieldClassName}
-            defaultValue={project.licenseName ?? ""}
+            defaultValue={
+              pendingSnapshot?.licenseName ?? project.licenseName ?? ""
+            }
             maxLength={100}
             name="licenseName"
           />
@@ -339,7 +439,9 @@ function ProjectEditForm({
           LIVE DEMO
           <input
             className={fieldClassName}
-            defaultValue={project.liveDemoUrl ?? ""}
+            defaultValue={
+              pendingSnapshot?.liveDemoUrl ?? project.liveDemoUrl ?? ""
+            }
             name="liveDemoUrl"
             type="url"
           />
@@ -348,7 +450,9 @@ function ProjectEditForm({
           VIDEO DEMO
           <input
             className={fieldClassName}
-            defaultValue={project.videoDemoUrl ?? ""}
+            defaultValue={
+              pendingSnapshot?.videoDemoUrl ?? project.videoDemoUrl ?? ""
+            }
             name="videoDemoUrl"
             type="url"
           />
@@ -407,7 +511,7 @@ function ProjectEditForm({
           )}
           {submitting
             ? "MENYIMPAN..."
-            : submitButtonLabel(project.publicationStatus)}
+            : submitButtonLabel(project)}
         </button>
       </div>
     </form>
@@ -516,8 +620,8 @@ export default function StudentProjectsConsole() {
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-[#b8b5a8]">
             Pantau proses verifikasi setiap pengajuan. Penginisiasi dapat
-            memperbarui data kapan saja; perubahan pada proyek terbit akan
-            diverifikasi ulang dosen sebelum tampil publik lagi.
+            memperbarui data kapan saja; perubahan pada proyek terbit tetap
+            menunggu dosen dan baru mengganti versi publik setelah disetujui.
           </p>
         </header>
 
@@ -637,6 +741,34 @@ export default function StudentProjectsConsole() {
                   </div>
                 )}
 
+                {project.isCreator && project.pendingRevision && (
+                  <div className="mt-5 border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3">
+                    <p className="text-[9px] tracking-[0.12em] text-amber-200">
+                      {project.pendingRevision.status === "PENDING_REVIEW"
+                        ? "PERUBAHAN MENUNGGU VERIFIKASI DOSEN"
+                        : "PERUBAHAN PERLU REVISI"}
+                    </p>
+                    <p className="mt-2 text-xs normal-case leading-5 text-[#d8d4c2]">
+                      Versi terbit saat ini tetap tampil di Hall of Legacy.
+                      Perubahan berikut belum diterapkan:{" "}
+                      {project.pendingRevision.changedFields
+                        .map(
+                          (field) =>
+                            PUBLISHED_PROJECT_REVISION_FIELD_LABELS[field] ??
+                            field,
+                        )
+                        .join(", ")}
+                    </p>
+                    {project.pendingRevision.status ===
+                      "REVISION_REQUESTED" &&
+                      project.pendingRevision.lecturerNote && (
+                        <p className="mt-2 whitespace-pre-wrap text-xs normal-case leading-5 text-amber-100">
+                          Catatan dosen: {project.pendingRevision.lecturerNote}
+                        </p>
+                      )}
+                  </div>
+                )}
+
                 <ProjectActivityTimeline activities={project.activities} />
 
                 <ProjectAchievementsManager
@@ -651,7 +783,7 @@ export default function StudentProjectsConsole() {
                       onClick={() => setEditingProjectId(project.id)}
                       type="button"
                     >
-                      {editButtonLabel(project.publicationStatus)}
+                      {editButtonLabel(project)}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </button>
                   )}

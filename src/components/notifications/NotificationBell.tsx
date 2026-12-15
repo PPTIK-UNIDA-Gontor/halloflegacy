@@ -27,6 +27,10 @@ const ACTIVITY_LABELS: Record<
   ACHIEVEMENT_REVISION_REQUESTED: "Dosen meminta revisi penghargaan",
   ACHIEVEMENT_REJECTED: "Penghargaan ditolak dosen",
   ACHIEVEMENT_REMOVED: "Penghargaan dihapus",
+  PUBLISHED_REVISION_SUBMITTED: "Perubahan proyek diajukan",
+  PUBLISHED_REVISION_APPLIED: "Perubahan proyek diterapkan dosen",
+  PUBLISHED_REVISION_CHANGES_REQUESTED: "Dosen meminta revisi perubahan proyek",
+  PUBLISHED_REVISION_REJECTED: "Perubahan proyek ditolak dosen",
 };
 
 function formatDate(value: string) {

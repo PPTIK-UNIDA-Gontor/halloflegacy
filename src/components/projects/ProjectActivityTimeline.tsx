@@ -17,6 +17,10 @@ const ACTIVITY_LABELS: Record<
   ACHIEVEMENT_REVISION_REQUESTED: "Dosen meminta revisi penghargaan",
   ACHIEVEMENT_REJECTED: "Dosen menolak penghargaan",
   ACHIEVEMENT_REMOVED: "Penghargaan dihapus oleh pengaju",
+  PUBLISHED_REVISION_SUBMITTED: "Perubahan proyek terbit diajukan",
+  PUBLISHED_REVISION_APPLIED: "Dosen menerapkan perubahan proyek",
+  PUBLISHED_REVISION_CHANGES_REQUESTED: "Dosen meminta revisi perubahan proyek",
+  PUBLISHED_REVISION_REJECTED: "Perubahan proyek ditolak",
 };
 
 const ROLE_LABELS: Record<ProjectActivityRecord["actorRole"], string> = {
@@ -49,6 +53,8 @@ const FIELD_LABELS: Record<string, string> = {
   domain: "Domain",
   courseName: "Mata kuliah / konteks",
   supervisorName: "Dosen pembimbing",
+  supervisors: "Dosen pembimbing",
+  collaborators: "Tim kolaborator",
   repoAccess: "Akses repositori",
   repoUrl: "URL repositori",
   accessReason: "Alasan pembatasan akses",

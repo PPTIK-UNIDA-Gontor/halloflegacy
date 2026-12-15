@@ -4,22 +4,28 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Archive,
+  ArrowRight,
   Check,
   ExternalLink,
+  GitCompareArrows,
   LoaderCircle,
   MessageSquareText,
   RefreshCw,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import LecturerAchievementQueue from "./LecturerAchievementQueue";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import {
   getLecturerProjects,
+  submitLecturerPublishedRevisionReview,
   submitLecturerReview,
   type LecturerProject,
   type LecturerProjectsResponse,
+  type LecturerPublishedRevisionReviewPayload,
   type LecturerReviewPayload,
 } from "@/lib/lecturer/client";
+import { PUBLISHED_PROJECT_REVISION_FIELD_LABELS } from "@/lib/projects/shared/revision";
 
 const REPO_ACCESS_OPTIONS = [
   { value: "OPEN_SOURCE", label: "Open source" },
@@ -87,6 +93,9 @@ function ProjectReviewCard({
   const [reviewNote, setReviewNote] = useState(project.reviewNote ?? "");
   const [savingStatus, setSavingStatus] =
     useState<LecturerReviewPayload["publicationStatus"] | null>(null);
+  const [revisionNote, setRevisionNote] = useState("");
+  const [savingRevisionDecision, setSavingRevisionDecision] =
+    useState<LecturerPublishedRevisionReviewPayload["decision"] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function handleReview(
@@ -136,6 +145,45 @@ function ProjectReviewCard({
     }
   }
 
+  async function handleRevisionReview(
+    decision: LecturerPublishedRevisionReviewPayload["decision"],
+  ) {
+    const note = revisionNote.trim();
+    if (decision !== "APPLIED" && !note) {
+      setErrorMessage(
+        "Isi catatan perubahan sebelum meminta revisi atau menolak pengajuan.",
+      );
+      return;
+    }
+
+    if (
+      decision === "APPLIED" &&
+      !window.confirm(
+        "Terapkan perubahan ini ke versi publik proyek? Data Hall of Legacy akan langsung diganti dengan pengajuan mahasiswa.",
+      )
+    ) {
+      return;
+    }
+
+    setSavingRevisionDecision(decision);
+    setErrorMessage(null);
+    try {
+      await submitLecturerPublishedRevisionReview(project.id, {
+        decision,
+        note: note || null,
+      });
+      await onReviewed();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan keputusan perubahan proyek.",
+      );
+    } finally {
+      setSavingRevisionDecision(null);
+    }
+  }
+
   const creator = project.members.find(
     (member) => member.memberRole === "CREATOR",
   )?.user;
@@ -145,6 +193,8 @@ function ProjectReviewCard({
     project.publicationStatus === "PUBLISHED" ||
     project.publicationStatus === "ARCHIVED" ||
     project.publicationStatus === "UNAVAILABLE";
+  const canUsePublicationControls =
+    isActionable && !project.pendingRevision;
 
   return (
     <article className="border border-[#f2eeda]/12 bg-[#1a1a1a]">
@@ -157,6 +207,13 @@ function ProjectReviewCard({
                 : STATUS_LABELS[project.publicationStatus].toUpperCase()}
             </span>
             <span className="text-[#aaa79b]">{project.academicTerm.label}</span>
+            {project.pendingRevision && (
+              <span className="border border-amber-300/40 bg-amber-300/10 px-2.5 py-1 text-amber-200">
+                {project.pendingRevision.status === "PENDING_REVIEW"
+                  ? "PERUBAHAN MENUNGGU VERIFIKASI"
+                  : "PERUBAHAN PERLU REVISI"}
+              </span>
+            )}
           </div>
           <h2 className="mt-4 font-[SCHABO,sans-serif] text-3xl uppercase sm:text-4xl">
             {project.title}
@@ -173,6 +230,138 @@ function ProjectReviewCard({
           <p className="mt-2">DITERIMA {formatDate(project.createdAt)}</p>
         </div>
       </div>
+
+      {project.pendingRevision && (
+        <section
+          aria-label="Pengajuan perubahan proyek terbit"
+          className="border-b border-amber-300/25 bg-[#191510] p-5 sm:p-7"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.14em] text-amber-300">
+                <GitCompareArrows aria-hidden="true" className="h-4 w-4" />
+                PERUBAHAN DARI VERSI TERBIT
+              </p>
+              <p className="mt-2 text-xs normal-case leading-5 text-[#aaa79b]">
+                Diajukan oleh {project.pendingRevision.submittedBy.name} ·{" "}
+                {formatDate(project.pendingRevision.submittedAt)} · Versi
+                terbit saat ini tetap tampil publik sampai perubahan disetujui.
+              </p>
+            </div>
+            <span className="border border-amber-300/35 bg-amber-300/10 px-2.5 py-1 text-[9px] tracking-[0.12em] text-amber-200">
+              {project.pendingRevision.status === "PENDING_REVIEW"
+                ? "MENUNGGU KEPUTUSAN"
+                : "MENUNGGU PERBAIKAN MAHASISWA"}
+            </span>
+          </div>
+
+          {project.pendingRevision.lecturerNote && (
+            <p className="mt-4 border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3 text-xs normal-case leading-5 text-amber-100">
+              Catatan dosen terakhir: {project.pendingRevision.lecturerNote}
+            </p>
+          )}
+
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            {project.pendingRevision.diff.map((entry) => (
+              <div
+                className="border border-white/10 bg-[#141414] p-4"
+                key={entry.field}
+              >
+                <p className="text-[9px] uppercase tracking-[0.13em] text-[#8c8a7f]">
+                  {PUBLISHED_PROJECT_REVISION_FIELD_LABELS[entry.field] ??
+                    entry.field}
+                </p>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <p className="text-[8px] tracking-[0.14em] text-red-200/80">
+                      SEBELUM
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-xs normal-case leading-5 text-[#c8c4b5]">
+                      {entry.before ?? "—"}
+                    </p>
+                  </div>
+                  <p className="flex items-center gap-2 text-[9px] tracking-[0.14em] text-[#77756d]">
+                    <ArrowRight aria-hidden="true" className="h-3 w-3" />
+                    MENJADI
+                  </p>
+                  <div>
+                    <p className="text-[8px] tracking-[0.14em] text-emerald-200/90">
+                      USULAN
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-xs normal-case leading-5 text-[#f2eeda]">
+                      {entry.after ?? "—"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {project.pendingRevision.status === "PENDING_REVIEW" ? (
+            <>
+              <label className="mt-5 block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
+                CATATAN KEPUTUSAN PERUBAHAN
+                <textarea
+                  className="mt-2 min-h-20 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436] disabled:opacity-50"
+                  disabled={savingRevisionDecision !== null}
+                  maxLength={2000}
+                  onChange={(event) => setRevisionNote(event.target.value)}
+                  placeholder="Wajib diisi bila meminta revisi atau menolak; opsional bila menyetujui."
+                  value={revisionNote}
+                />
+              </label>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-widest text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
+                  disabled={savingRevisionDecision !== null}
+                  onClick={() => void handleRevisionReview("APPLIED")}
+                  type="button"
+                >
+                  {savingRevisionDecision === "APPLIED" ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                  )}
+                  SETUJUI & TERAPKAN
+                </button>
+                <button
+                  className="inline-flex min-h-10 items-center gap-2 border border-orange-300/45 px-4 text-[9px] tracking-widest text-orange-200 hover:bg-orange-300/10 disabled:opacity-50"
+                  disabled={savingRevisionDecision !== null}
+                  onClick={() =>
+                    void handleRevisionReview("REVISION_REQUESTED")
+                  }
+                  type="button"
+                >
+                  {savingRevisionDecision === "REVISION_REQUESTED" ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
+                  )}
+                  MINTA REVISI PERUBAHAN
+                </button>
+                <button
+                  className="inline-flex min-h-10 items-center gap-2 border border-red-400/40 px-4 text-[9px] tracking-widest text-red-200 hover:bg-red-400/10 disabled:opacity-50"
+                  disabled={savingRevisionDecision !== null}
+                  onClick={() => void handleRevisionReview("REJECTED")}
+                  type="button"
+                >
+                  {savingRevisionDecision === "REJECTED" ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  )}
+                  TOLAK PERUBAHAN
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="mt-4 text-xs normal-case leading-5 text-[#aaa79b]">
+              Pengajuan ini sedang menunggu mahasiswa memperbaikinya. Versi
+              terbit tetap digunakan sebagai data publik.
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-7 p-5 sm:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
         <div>
@@ -311,7 +500,7 @@ function ProjectReviewCard({
                       .value as LecturerReviewPayload["repoAccess"],
                   )
                 }
-                disabled={!isActionable}
+                disabled={!canUsePublicationControls}
                 value={repoAccess}
               >
                 {REPO_ACCESS_OPTIONS.map((option) => (
@@ -325,7 +514,7 @@ function ProjectReviewCard({
               <input
                 checked={isRepoArchived}
                 className="h-4 w-4 accent-[#ee6436]"
-                disabled={!isActionable}
+                disabled={!canUsePublicationControls}
                 onChange={(event) =>
                   setIsRepoArchived(event.currentTarget.checked)
                 }
@@ -340,7 +529,7 @@ function ProjectReviewCard({
                 maxLength={500}
                 onChange={(event) => setAccessReason(event.target.value)}
                 placeholder="Alasan akses source code dibatasi"
-                disabled={!isActionable}
+                disabled={!canUsePublicationControls}
                 value={accessReason}
               />
             </label>
@@ -351,7 +540,7 @@ function ProjectReviewCard({
                 maxLength={2000}
                 onChange={(event) => setReviewNote(event.target.value)}
                 placeholder="Tuliskan catatan revisi atau alasan pembatalan penerbitan"
-                disabled={!isActionable}
+                disabled={!canUsePublicationControls}
                 value={reviewNote}
               />
             </label>
@@ -375,7 +564,7 @@ function ProjectReviewCard({
               project.publicationStatus === "PUBLISHED") && (
               <button
                 className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
-                disabled={savingStatus !== null}
+                disabled={savingStatus !== null || Boolean(project.pendingRevision)}
                 onClick={() => void handleReview("REVISION_REQUESTED")}
                 type="button"
               >
@@ -392,7 +581,7 @@ function ProjectReviewCard({
             {project.publicationStatus !== "PUBLISHED" && (
               <button
                 className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-widest text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
-                disabled={savingStatus !== null}
+                disabled={savingStatus !== null || Boolean(project.pendingRevision)}
                 onClick={() => void handleReview("PUBLISHED")}
                 type="button"
               >
@@ -409,7 +598,7 @@ function ProjectReviewCard({
             {project.publicationStatus !== "ARCHIVED" && (
               <button
                 className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
-                disabled={savingStatus !== null}
+                disabled={savingStatus !== null || Boolean(project.pendingRevision)}
                 onClick={() => void handleReview("ARCHIVED")}
                 type="button"
               >
@@ -422,7 +611,7 @@ function ProjectReviewCard({
             {project.publicationStatus !== "UNAVAILABLE" && (
               <button
                 className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-widest text-red-200 hover:bg-red-400/8 disabled:opacity-50"
-                disabled={savingStatus !== null}
+                disabled={savingStatus !== null || Boolean(project.pendingRevision)}
                 onClick={() => void handleReview("UNAVAILABLE")}
                 type="button"
               >
@@ -431,6 +620,12 @@ function ProjectReviewCard({
                   ? "BATALKAN (TIDAK TERSEDIA)"
                   : "TIDAK TERSEDIA"}
               </button>
+            )}
+            {project.pendingRevision && (
+              <p className="w-full text-[11px] normal-case leading-5 text-amber-200/90">
+                Selesaikan pengajuan perubahan di bagian atas kartu ini
+                terlebih dahulu sebelum mengubah status publikasi proyek.
+              </p>
             )}
             {project.publicationStatus === "PUBLISHED" && (
               <p className="w-full text-[11px] normal-case leading-5 text-[#8c8a7f]">
@@ -580,7 +775,7 @@ export default function LecturerReviewConsole() {
         {data && (
           <section
             aria-label="Ringkasan status proyek"
-            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-7"
+            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-8"
           >
             <StatCard label="SELURUH PROYEK" value={data.stats.total} />
             <StatCard
@@ -597,6 +792,10 @@ export default function LecturerReviewConsole() {
             <StatCard
               label="PENGHARGAAN MENUNGGU"
               value={data.stats.pendingAchievements}
+            />
+            <StatCard
+              label="PERUBAHAN MENUNGGU"
+              value={data.stats.pendingProjectRevisions}
             />
           </section>
         )}
