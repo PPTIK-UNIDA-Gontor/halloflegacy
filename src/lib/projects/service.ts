@@ -13,6 +13,8 @@ import {
 } from "@prisma/client";
 import { auth } from "@/lib/auth/config";
 import { prisma } from "@/lib/database/prisma";
+import { recomputeSystemNominations } from "@/lib/nominations/service";
+import { recomputeRankingSnapshots } from "@/lib/ranking/service";
 import {
   projectActivityListSelection,
   recordProjectActivity,
@@ -558,8 +560,22 @@ export async function resubmitStudentProject(
       },
       select: {
         id: true,
+        title: true,
+        tagline: true,
+        description: true,
+        academicTermId: true,
+        studyLevel: true,
+        projectType: true,
+        domain: true,
+        courseName: true,
+        repoAccess: true,
+        repoUrl: true,
+        licenseName: true,
+        liveDemoUrl: true,
+        videoDemoUrl: true,
         publicationStatus: true,
         supervisorId: true,
+        supervisorName: true,
         members: {
           where: { memberRole: ProjectMemberRole.CREATOR },
           select: { userId: true, user: { select: { email: true } } },
@@ -583,13 +599,14 @@ export async function resubmitStudentProject(
       };
     }
 
-    if (project.publicationStatus !== PublicationStatus.REVISION_REQUESTED) {
-      return {
-        ok: false as const,
-        status: 409,
-        message: "Proyek ini tidak sedang menunggu revisi.",
-      };
-    }
+    const currentStatus = project.publicationStatus;
+    // Edit pemilik selalu kembali ke antrean verifikasi dosen, kecuali draft
+    // yang memang belum pernah diajukan. Proyek terbit yang diedit pemilik
+    // berhenti tampil publik sampai dosen menyetujui versi terbaru.
+    const targetStatus =
+      currentStatus === PublicationStatus.DRAFT
+        ? PublicationStatus.DRAFT
+        : PublicationStatus.PENDING_REVIEW;
 
     const creatorId = project.members[0]?.userId;
     const creatorEmail = project.members[0]?.user.email;
@@ -655,10 +672,29 @@ export async function resubmitStudentProject(
       };
     }
 
+    const nextData = {
+      title: input.title,
+      tagline: input.tagline,
+      description: input.description,
+      academicTermId: input.academicTermId,
+      studyLevel: input.studyLevel,
+      projectType: input.projectType,
+      domain: input.domain,
+      courseName: input.courseName,
+      supervisorId: supervisor.data.supervisorId,
+      supervisorName: supervisor.data.supervisorName,
+      repoAccess: input.repoAccess,
+      repoUrl: input.repoUrl,
+      licenseName: input.licenseName,
+      liveDemoUrl: input.liveDemoUrl,
+      videoDemoUrl: input.videoDemoUrl,
+      publicationStatus: targetStatus,
+    };
+
     const updated = await tx.project.updateMany({
       where: {
         id: projectId,
-        publicationStatus: PublicationStatus.REVISION_REQUESTED,
+        publicationStatus: currentStatus,
         members: {
           some: {
             userId: actor.id,
@@ -666,25 +702,8 @@ export async function resubmitStudentProject(
           },
         },
       },
-      data: {
-        slug: createProjectSlug(input.title),
-        title: input.title,
-        tagline: input.tagline,
-        description: input.description,
-        academicTermId: input.academicTermId,
-        studyLevel: input.studyLevel,
-        projectType: input.projectType,
-        domain: input.domain,
-        courseName: input.courseName,
-        supervisorId: supervisor.data.supervisorId,
-        supervisorName: supervisor.data.supervisorName,
-        repoAccess: input.repoAccess,
-        repoUrl: input.repoUrl,
-        licenseName: input.licenseName,
-        liveDemoUrl: input.liveDemoUrl,
-        videoDemoUrl: input.videoDemoUrl,
-        publicationStatus: PublicationStatus.PENDING_REVIEW,
-      },
+      // Slug dipertahankan agar tautan publik proyek tidak berubah karena edit.
+      data: nextData,
     });
 
     if (updated.count === 0) {
@@ -742,17 +761,44 @@ export async function resubmitStudentProject(
       await syncProjectTechStack(tx, projectId, techStack.ids);
     }
 
+    const changedFields = [
+      ...(Object.keys(nextData) as Array<keyof typeof nextData>).filter(
+        (field) =>
+          field !== "publicationStatus" &&
+          project[field] !== nextData[field],
+      ),
+      ...(techStackChanged ? ["techStack"] : []),
+    ];
+
+    const statusChanged = targetStatus !== currentStatus;
     await recordProjectActivity(tx, {
       projectId,
       actor,
-      activityType: "RESUBMITTED",
-      fromStatus: PublicationStatus.REVISION_REQUESTED,
-      toStatus: PublicationStatus.PENDING_REVIEW,
-      ...(techStackChanged ? { changedFields: ["techStack"] } : {}),
+      activityType: statusChanged ? "RESUBMITTED" : "METADATA_UPDATED",
+      fromStatus: currentStatus,
+      toStatus: targetStatus,
+      changedFields,
     });
+
+    if (currentStatus === PublicationStatus.PUBLISHED && statusChanged) {
+      await recomputeRankingSnapshots(tx, {
+        academicTermId: nextData.academicTermId,
+      });
+      await recomputeSystemNominations(tx);
+    }
+
+    const message =
+      targetStatus === PublicationStatus.DRAFT
+        ? "Draft proyek berhasil diperbarui."
+        : currentStatus === PublicationStatus.PUBLISHED
+          ? "Perubahan tersimpan dan proyek menunggu verifikasi ulang dosen. Selama proses ini proyek tidak tampil di Hall of Legacy."
+          : currentStatus === PublicationStatus.PENDING_REVIEW
+            ? "Perubahan tersimpan pada pengajuan yang sedang menunggu verifikasi dosen."
+            : "Perubahan berhasil dikirim dan menunggu verifikasi dosen.";
 
     return {
       ok: true as const,
+      message,
       project: await tx.project.findUniqueOrThrow({
         where: { id: projectId },
         select: {
@@ -770,3 +816,7 @@ export async function resubmitStudentProject(
     };
   });
 }
+
+/** Alias nama generik: fungsi yang sama menangani revisi, edit pengajuan
+ * berjalan, dan edit proyek terbit (semua kembali ke verifikasi dosen). */
+export const updateStudentProject = resubmitStudentProject;

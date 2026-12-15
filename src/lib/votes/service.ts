@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/database/prisma";
+import { recomputeSystemNominations } from "@/lib/nominations/service";
 import { recomputeRankingSnapshots } from "@/lib/ranking/service";
 import {
   VOTE_WINDOW_MINUTES,
@@ -118,6 +119,8 @@ export async function submitProjectVoteBatch({
       await recomputeRankingSnapshots(tx, {
         academicTermId: project.academicTermId,
       });
+
+      await recomputeSystemNominations(tx);
     }
 
     if (evaluation.isFlaggedBot) {

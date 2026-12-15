@@ -1,6 +1,7 @@
-import { AwardType, PublicationStatus } from "@prisma/client";
+import { AwardType, NominationSource } from "@prisma/client";
 
-export const CURATED_AWARD_TYPES = [
+export const ALL_AWARD_TYPES = [
+  AwardType.PEOPLES_CHOICE,
   AwardType.MOST_COMPLEX_ARCH,
   AwardType.BEST_UI_UX,
   AwardType.MOST_FORKED_IMPACT,
@@ -8,76 +9,95 @@ export const CURATED_AWARD_TYPES = [
   AwardType.THE_PIONEER,
 ] as const;
 
-export const ALL_AWARD_TYPES = [
-  ...CURATED_AWARD_TYPES,
-  AwardType.PEOPLES_CHOICE,
-] as const;
+export type AssessmentDimension =
+  | "architectureScore"
+  | "uiUxScore"
+  | "impactScore"
+  | "productionReadyScore"
+  | "innovationScore";
 
-export type CuratedAwardType = (typeof CURATED_AWARD_TYPES)[number];
+export const ASSESSMENT_DIMENSIONS: ReadonlyArray<{
+  dimension: AssessmentDimension;
+  awardType: AwardType;
+  label: string;
+}> = [
+  {
+    dimension: "architectureScore",
+    awardType: AwardType.MOST_COMPLEX_ARCH,
+    label: "Arsitektur & kompleksitas",
+  },
+  {
+    dimension: "uiUxScore",
+    awardType: AwardType.BEST_UI_UX,
+    label: "UI/UX & craftsmanship",
+  },
+  {
+    dimension: "impactScore",
+    awardType: AwardType.MOST_FORKED_IMPACT,
+    label: "Dampak & adopsi",
+  },
+  {
+    dimension: "productionReadyScore",
+    awardType: AwardType.PRODUCTION_READY,
+    label: "Kesiapan produksi",
+  },
+  {
+    dimension: "innovationScore",
+    awardType: AwardType.THE_PIONEER,
+    label: "Inovasi / kepeloporan",
+  },
+];
 
-export const CURATED_AWARD_META: Record<
-  CuratedAwardType,
-  { label: string; description: string }
-> = {
-  MOST_COMPLEX_ARCH: {
-    label: "Most Complex Architecture",
-    description: "Arsitektur sistem paling matang dan terstruktur.",
-  },
-  BEST_UI_UX: {
-    label: "Best UI / UX",
-    description: "Pengalaman pengguna dan antarmuka terbaik.",
-  },
-  MOST_FORKED_IMPACT: {
-    label: "Most Forked Impact",
-    description: "Dampak adopsi, kelanjutan, atau turunan karya tertinggi.",
-  },
-  PRODUCTION_READY: {
-    label: "Production Ready",
-    description: "Kesiapan implementasi dan keandalan operasional terbaik.",
-  },
-  THE_PIONEER: {
-    label: "The Pioneer",
-    description: "Pelopor ide, pendekatan, atau domain baru di prodi.",
-  },
-};
+export const ASSESSMENT_AWARD_TYPES = ASSESSMENT_DIMENSIONS.map(
+  (item) => item.awardType,
+) as ReadonlyArray<AwardType>;
+
+export const MIN_ASSESSORS_FOR_NOMINATION = 3;
+export const MIN_AVERAGE_ASSESSMENT_SCORE = 4.0;
+export const MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE = 10;
 
 export const ALL_AWARD_META: Record<
   AwardType,
   { label: string; description: string }
 > = {
-  ...CURATED_AWARD_META,
   PEOPLES_CHOICE: {
     label: "The People's Choice",
-    description: "Penghargaan pilihan publik berdasarkan vote tervalidasi.",
+    description:
+      "Vote tervalidasi tertinggi di antara proyek terbit (minimal 10 vote tervalidasi).",
+  },
+  MOST_COMPLEX_ARCH: {
+    label: "Most Complex Architecture",
+    description:
+      "Rata-rata penilaian pengguna pada arsitektur minimal 4,0/5 dari minimal 3 penilai.",
+  },
+  BEST_UI_UX: {
+    label: "Best UI / UX",
+    description:
+      "Rata-rata penilaian pengguna pada UI/UX minimal 4,0/5 dari minimal 3 penilai.",
+  },
+  MOST_FORKED_IMPACT: {
+    label: "Most Forked Impact",
+    description:
+      "Rata-rata penilaian pengguna pada dampak & adopsi minimal 4,0/5 dari minimal 3 penilai.",
+  },
+  PRODUCTION_READY: {
+    label: "Production Ready",
+    description:
+      "Rata-rata penilaian pengguna pada kesiapan produksi minimal 4,0/5 dari minimal 3 penilai.",
+  },
+  THE_PIONEER: {
+    label: "The Pioneer",
+    description:
+      "Rata-rata penilaian pengguna pada inovasi minimal 4,0/5 dari minimal 3 penilai.",
   },
 };
 
-export const MAX_PERIOD_LABEL_LENGTH = 80;
-export const MAX_AWARD_NOTES_LENGTH = 500;
-
-export function isCuratedAwardType(value: unknown): value is CuratedAwardType {
-  return CURATED_AWARD_TYPES.some((type) => type === value);
+export function getAwardLabel(awardType: AwardType): string | null {
+  return ALL_AWARD_META[awardType]?.label ?? null;
 }
 
 export function isValidAwardType(value: unknown): value is AwardType {
   return ALL_AWARD_TYPES.some((type) => type === value);
-}
-
-export function getAwardLabel(
-  awardType: AwardType,
-  hasVerifiedVotes = true,
-): string | null {
-  if (awardType === AwardType.PEOPLES_CHOICE && !hasVerifiedVotes) {
-    return null;
-  }
-  return ALL_AWARD_META[awardType]?.label ?? null;
-}
-
-export function getCuratedAwardLabel(awardType: AwardType): string | null {
-  if (!isCuratedAwardType(awardType)) {
-    return null;
-  }
-  return CURATED_AWARD_META[awardType].label;
 }
 
 export function normalizePeriodLabel(value: unknown): string | null {
@@ -88,132 +108,141 @@ export function normalizePeriodLabel(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
-export function isSameAwardPeriod(
-  left: string | null | undefined,
-  right: string | null | undefined,
-): boolean {
-  const normalizedLeft = (normalizePeriodLabel(left) ?? "").toLowerCase();
-  const normalizedRight = (normalizePeriodLabel(right) ?? "").toLowerCase();
-  return normalizedLeft === normalizedRight;
-}
+export type AssessmentScoreSet = Record<AssessmentDimension, number>;
 
-export type ValidatedNominationInput = {
-  projectId: string;
-  awardType: AwardType;
-  periodLabel: string | null;
-  notes: string | null;
+export type DimensionAverage = {
+  average: number;
+  assessorCount: number;
 };
 
-export type NominationInputValidationResult =
-  | { ok: true; data: ValidatedNominationInput }
-  | { ok: false; message: string };
-
-export function validateNominationInput(
-  raw: unknown,
-): NominationInputValidationResult {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ok: false, message: "Payload penghargaan tidak valid." };
+export function computeAssessmentAverages(
+  assessments: ReadonlyArray<AssessmentScoreSet>,
+): Record<AssessmentDimension, DimensionAverage> {
+  const result = {} as Record<AssessmentDimension, DimensionAverage>;
+  for (const { dimension } of ASSESSMENT_DIMENSIONS) {
+    const total = assessments.reduce(
+      (sum, item) => sum + item[dimension],
+      0,
+    );
+    result[dimension] = {
+      average: assessments.length > 0 ? total / assessments.length : 0,
+      assessorCount: assessments.length,
+    };
   }
-
-  const record = raw as Record<string, unknown>;
-  const projectId =
-    typeof record.projectId === "string" ? record.projectId.trim() : "";
-
-  if (!projectId || projectId.length > 128) {
-    return { ok: false, message: "Proyek penerima penghargaan wajib dipilih." };
-  }
-
-  if (!isValidAwardType(record.awardType)) {
-    return { ok: false, message: "Jenis penghargaan tidak valid." };
-  }
-
-  let periodLabel: string | null = null;
-  if (record.periodLabel !== undefined && record.periodLabel !== null) {
-    if (typeof record.periodLabel !== "string") {
-      return { ok: false, message: "Label periode penghargaan tidak valid." };
-    }
-    const normalized = normalizePeriodLabel(record.periodLabel);
-    if (normalized && normalized.length > MAX_PERIOD_LABEL_LENGTH) {
-      return {
-        ok: false,
-        message: `Label periode maksimal ${MAX_PERIOD_LABEL_LENGTH} karakter.`,
-      };
-    }
-    periodLabel = normalized;
-  }
-
-  let notes: string | null = null;
-  if (record.notes !== undefined && record.notes !== null) {
-    if (typeof record.notes !== "string") {
-      return { ok: false, message: "Catatan penghargaan tidak valid." };
-    }
-    const trimmedNotes = record.notes.trim();
-    if (trimmedNotes.length > MAX_AWARD_NOTES_LENGTH) {
-      return {
-        ok: false,
-        message: `Catatan penghargaan maksimal ${MAX_AWARD_NOTES_LENGTH} karakter.`,
-      };
-    }
-    notes = trimmedNotes || null;
-  }
-
-  return {
-    ok: true,
-    data: {
-      projectId,
-      awardType: record.awardType,
-      periodLabel,
-      notes,
-    },
-  };
+  return result;
 }
 
-export function validateNominationCreationRules({
-  projectStatus,
-  existingNominations,
-  input,
-  verifiedVoteCount = 0,
-}: {
-  projectStatus: PublicationStatus;
-  existingNominations: ReadonlyArray<{
-    awardType: AwardType;
-    periodLabel: string | null;
-  }>;
-  input: ValidatedNominationInput;
-  verifiedVoteCount?: number;
-}): { ok: true } | { ok: false; message: string } {
-  if (projectStatus !== PublicationStatus.PUBLISHED) {
-    return {
-      ok: false,
-      message:
-        "Penghargaan hanya dapat diberikan kepada proyek yang berstatus PUBLISHED.",
-    };
-  }
-
-  if (
-    input.awardType === AwardType.PEOPLES_CHOICE &&
-    verifiedVoteCount <= 0
-  ) {
-    return {
-      ok: false,
-      message:
-        "Penghargaan People's Choice hanya dapat diberikan untuk proyek yang memiliki vote tervalidasi.",
-    };
-  }
-
-  const hasDuplicate = existingNominations.some(
-    (item) =>
-      item.awardType === input.awardType &&
-      isSameAwardPeriod(item.periodLabel, input.periodLabel),
+export function isAssessmentNominationEligible({
+  average,
+  assessorCount,
+}: DimensionAverage): boolean {
+  return (
+    assessorCount >= MIN_ASSESSORS_FOR_NOMINATION &&
+    average >= MIN_AVERAGE_ASSESSMENT_SCORE
   );
+}
 
-  if (hasDuplicate) {
-    return {
-      ok: false,
-      message:
-        "Penghargaan dengan jenis dan periode yang sama sudah terdaftar untuk proyek ini.",
-    };
+export type SystemNominationCandidate = {
+  projectId: string;
+  awardType: AwardType;
+  source: NominationSource;
+  periodLabel: null;
+  notes: string;
+  assessmentScore: number | null;
+  assessorCount: number | null;
+  validatedVotes: number | null;
+};
+
+export type NominationSourceProject = {
+  id: string;
+  publishedAt: Date;
+  createdAt: Date;
+};
+
+function formatScore(value: number): string {
+  return value.toFixed(2).replace(".", ",");
+}
+
+/**
+ * Menurunkan seluruh nominasi sistem dari data pengguna:
+ * - Nominasi per dimensi diberikan kepada SETIAP proyek terbit yang rata-rata
+ *   penilaian penggunanya memenuhi ambang (bukan dipilih moderator).
+ * - People's Choice diberikan kepada satu proyek dengan vote tervalidasi
+ *   tertinggi (seri: diterbitkan lebih awal, lalu dibuat lebih awal, lalu id).
+ * Fungsi murni agar dapat diuji tanpa database.
+ */
+export function deriveSystemNominations({
+  projects,
+  assessmentsByProject,
+  validatedVotesByProject,
+}: {
+  projects: ReadonlyArray<NominationSourceProject>;
+  assessmentsByProject: ReadonlyMap<string, ReadonlyArray<AssessmentScoreSet>>;
+  validatedVotesByProject: ReadonlyMap<string, number>;
+}): SystemNominationCandidate[] {
+  const derived: SystemNominationCandidate[] = [];
+
+  for (const project of projects) {
+    const assessments = assessmentsByProject.get(project.id) ?? [];
+    if (assessments.length === 0) continue;
+    const averages = computeAssessmentAverages(assessments);
+
+    for (const { dimension, awardType, label } of ASSESSMENT_DIMENSIONS) {
+      const stats = averages[dimension];
+      if (!isAssessmentNominationEligible(stats)) continue;
+
+      derived.push({
+        projectId: project.id,
+        awardType,
+        source: NominationSource.USER_ASSESSMENT,
+        periodLabel: null,
+        notes: `Rata-rata penilaian pengguna pada ${label} ${formatScore(
+          stats.average,
+        )}/5 dari ${stats.assessorCount} penilai (syarat: ≥${formatScore(
+          MIN_AVERAGE_ASSESSMENT_SCORE,
+        )}/5 dari ≥${MIN_ASSESSORS_FOR_NOMINATION} penilai).`,
+        assessmentScore: stats.average,
+        assessorCount: stats.assessorCount,
+        validatedVotes: validatedVotesByProject.get(project.id) ?? null,
+      });
+    }
   }
 
-  return { ok: true };
+  const peoplesChoiceWinner = [...projects]
+    .map((project) => ({
+      project,
+      validatedVotes: validatedVotesByProject.get(project.id) ?? 0,
+    }))
+    .filter(
+      (item) =>
+        item.validatedVotes >= MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE,
+    )
+    .sort((left, right) => {
+      if (right.validatedVotes !== left.validatedVotes) {
+        return right.validatedVotes - left.validatedVotes;
+      }
+      const publishedDiff =
+        left.project.publishedAt.getTime() -
+        right.project.publishedAt.getTime();
+      if (publishedDiff !== 0) return publishedDiff;
+      const createdDiff =
+        left.project.createdAt.getTime() - right.project.createdAt.getTime();
+      if (createdDiff !== 0) return createdDiff;
+      return left.project.id.localeCompare(right.project.id);
+    })[0];
+
+  if (peoplesChoiceWinner) {
+    derived.push({
+      projectId: peoplesChoiceWinner.project.id,
+      awardType: AwardType.PEOPLES_CHOICE,
+      source: NominationSource.USER_VOTE,
+      periodLabel: null,
+      notes: `Vote tervalidasi tertinggi (${peoplesChoiceWinner.validatedVotes}) di antara proyek terbit.`,
+      assessmentScore: null,
+      assessorCount: null,
+      validatedVotes: peoplesChoiceWinner.validatedVotes,
+    });
+  }
+
+  return derived;
 }

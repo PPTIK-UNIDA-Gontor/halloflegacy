@@ -1,249 +1,140 @@
 import { describe, expect, it } from "bun:test";
-import { AwardType, PublicationStatus, UserRole } from "@prisma/client";
-import { requireRoleApi } from "@/lib/auth/server";
-import { MODERATOR_ALLOWED_ROLES } from "@/lib/moderator/validation";
+import { AwardType, NominationSource } from "@prisma/client";
 import {
-  CURATED_AWARD_TYPES,
-  getCuratedAwardLabel,
-  validateNominationCreationRules,
-  validateNominationInput,
+  computeAssessmentAverages,
+  deriveSystemNominations,
+  MIN_ASSESSORS_FOR_NOMINATION,
+  MIN_AVERAGE_ASSESSMENT_SCORE,
 } from "./awards";
 
-describe("curated award authorization", () => {
-  const messages = {
-    unauthenticatedMessage: "Masuk untuk mengelola penghargaan proyek.",
-    forbiddenMessage:
-      "Hanya moderator atau admin yang dapat mengelola penghargaan.",
-  };
+const scores = (v: number) => ({
+  architectureScore: v,
+  uiUxScore: v,
+  impactScore: v,
+  productionReadyScore: v,
+  innovationScore: v,
+});
 
-  it("rejects unauthenticated requests with 401", async () => {
-    const request = new Request("http://localhost/api/moderator/nominations", {
-      method: "POST",
+const project = (id: string, daysOffset = 0) => ({
+  id,
+  publishedAt: new Date(Date.UTC(2026, 0, 10 + daysOffset)),
+  createdAt: new Date(Date.UTC(2026, 0, 1 + daysOffset)),
+});
+
+describe("system nomination derivation from user assessments", () => {
+  it("awards a dimension nomination only at >=3 assessors and >=4.0 average", () => {
+    const derived = deriveSystemNominations({
+      projects: [project("p1")],
+      assessmentsByProject: new Map([["p1", [scores(5), scores(5)]]]),
+      validatedVotesByProject: new Map(),
+    });
+    expect(derived).toEqual([]);
+
+    const eligible = deriveSystemNominations({
+      projects: [project("p1")],
+      assessmentsByProject: new Map([
+        ["p1", [scores(5), scores(4), scores(4)]],
+      ]),
+      validatedVotesByProject: new Map(),
     });
 
-    const result = await requireRoleApi(
-      request,
-      MODERATOR_ALLOWED_ROLES,
-      messages,
-      {
-        getSession: async () => null,
-        findActor: async () => null,
-      },
+    expect(MIN_ASSESSORS_FOR_NOMINATION).toBe(3);
+    expect(MIN_AVERAGE_ASSESSMENT_SCORE).toBe(4.0);
+    // architecture: (5+4+4)/3 = 4.33 -> all dimensions eligible here
+    expect(eligible).toHaveLength(5);
+    expect(
+      eligible.every((item) => item.source === NominationSource.USER_ASSESSMENT),
+    ).toBe(true);
+    expect(
+      eligible.find(
+        (item) => item.awardType === AwardType.MOST_COMPLEX_ARCH,
+      )?.assessmentScore,
+    ).toBeCloseTo(13 / 3);
+  });
+
+  it("does not nominate dimensions below the threshold average", () => {
+    const mixed = {
+      architectureScore: 5,
+      uiUxScore: 2,
+      impactScore: 2,
+      productionReadyScore: 2,
+      innovationScore: 2,
+    };
+    const derived = deriveSystemNominations({
+      projects: [project("p1")],
+      assessmentsByProject: new Map([
+        ["p1", [mixed, mixed, mixed]],
+      ]),
+      validatedVotesByProject: new Map(),
+    });
+    expect(derived.map((item) => item.awardType)).toEqual([
+      AwardType.MOST_COMPLEX_ARCH,
+    ]);
+  });
+
+  it("multiple projects can hold the same dimension nomination", () => {
+    const derived = deriveSystemNominations({
+      projects: [project("p1"), project("p2", 1)],
+      assessmentsByProject: new Map([
+        ["p1", [scores(5), scores(5), scores(5)]],
+        ["p2", [scores(4), scores(4), scores(4)]],
+      ]),
+      validatedVotesByProject: new Map(),
+    });
+    const arch = derived.filter(
+      (item) => item.awardType === AwardType.MOST_COMPLEX_ARCH,
     );
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.response.status).toBe(401);
-    }
+    expect(arch.map((item) => item.projectId).sort()).toEqual(["p1", "p2"]);
   });
 
-  it("rejects STUDENT and LECTURER roles with 403", async () => {
-    for (const role of [UserRole.STUDENT, UserRole.LECTURER]) {
-      const request = new Request(
-        "http://localhost/api/moderator/nominations",
-        { method: "POST" },
-      );
-
-      const result = await requireRoleApi(
-        request,
-        MODERATOR_ALLOWED_ROLES,
-        messages,
-        {
-          getSession: async () => ({ user: { id: "user-1" } }),
-          findActor: async () => ({
-            id: "user-1",
-            name: "Pengguna",
-            email: "user@example.ac.id",
-            role,
-          }),
-        },
-      );
-
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.response.status).toBe(403);
-      }
-    }
-  });
-
-  it("allows MODERATOR and ADMIN roles", async () => {
-    for (const role of [UserRole.MODERATOR, UserRole.ADMIN]) {
-      const request = new Request(
-        "http://localhost/api/moderator/nominations",
-        { method: "POST" },
-      );
-
-      const result = await requireRoleApi(
-        request,
-        MODERATOR_ALLOWED_ROLES,
-        messages,
-        {
-          getSession: async () => ({ user: { id: "curator-1" } }),
-          findActor: async () => ({
-            id: "curator-1",
-            name: "Kurator",
-            email: "curator@example.ac.id",
-            role,
-          }),
-        },
-      );
-
-      expect(result).toEqual({
-        ok: true,
-        actor: {
-          id: "curator-1",
-          name: "Kurator",
-          email: "curator@example.ac.id",
-          role,
-        },
-      });
-    }
+  it("averages are computed per dimension", () => {
+    const averages = computeAssessmentAverages([
+      { ...scores(4), architectureScore: 2 },
+      { ...scores(4), architectureScore: 4 },
+    ]);
+    expect(averages.architectureScore).toEqual({
+      average: 3,
+      assessorCount: 2,
+    });
+    expect(averages.uiUxScore.average).toBe(4);
   });
 });
 
-describe("curated award validation and creation rules", () => {
-  it("requires verified votes (> 0) to award PEOPLES_CHOICE", () => {
-    expect(CURATED_AWARD_TYPES).not.toContain(AwardType.PEOPLES_CHOICE);
-    expect(getCuratedAwardLabel(AwardType.PEOPLES_CHOICE)).toBeNull();
+describe("system People's Choice from validated votes", () => {
+  it("goes to the highest validated votes, requiring at least 10", () => {
+    const none = deriveSystemNominations({
+      projects: [project("p1")],
+      assessmentsByProject: new Map(),
+      validatedVotesByProject: new Map([["p1", 9]]),
+    });
+    expect(none).toEqual([]);
 
-    const parsed = validateNominationInput({
-      projectId: "proj-1",
+    const derived = deriveSystemNominations({
+      projects: [project("p1"), project("p2", 5)],
+      assessmentsByProject: new Map(),
+      validatedVotesByProject: new Map([
+        ["p1", 30],
+        ["p2", 42],
+      ]),
+    });
+    expect(derived).toHaveLength(1);
+    expect(derived[0]).toMatchObject({
+      projectId: "p2",
       awardType: AwardType.PEOPLES_CHOICE,
-      periodLabel: "Semester Ganjil 2026/2027",
-    });
-    expect(parsed.ok).toBe(true);
-
-    if (parsed.ok) {
-      expect(
-        validateNominationCreationRules({
-          projectStatus: PublicationStatus.PUBLISHED,
-          existingNominations: [],
-          input: parsed.data,
-          verifiedVoteCount: 0,
-        }),
-      ).toEqual({
-        ok: false,
-        message:
-          "Penghargaan People's Choice hanya dapat diberikan untuk proyek yang memiliki vote tervalidasi.",
-      });
-
-      expect(
-        validateNominationCreationRules({
-          projectStatus: PublicationStatus.PUBLISHED,
-          existingNominations: [],
-          input: parsed.data,
-          verifiedVoteCount: 15,
-        }),
-      ).toEqual({ ok: true });
-    }
-  });
-
-  it("validates and normalizes valid curated award payloads", () => {
-    const valid = validateNominationInput({
-      projectId: " proj-1 ",
-      awardType: AwardType.BEST_UI_UX,
-      periodLabel: "  Semester   Ganjil 2026/2027 ",
-      notes: "  Alur navigasi sangat intuitif.  ",
-    });
-
-    expect(valid).toEqual({
-      ok: true,
-      data: {
-        projectId: "proj-1",
-        awardType: AwardType.BEST_UI_UX,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Alur navigasi sangat intuitif.",
-      },
+      source: NominationSource.USER_VOTE,
+      validatedVotes: 42,
     });
   });
 
-  it("rejects unpublished projects", () => {
-    const input = {
-      projectId: "proj-draft",
-      awardType: AwardType.PRODUCTION_READY,
-      periodLabel: "Semester Ganjil 2026/2027",
-      notes: null,
-    } as const;
-
-    for (const status of [
-      PublicationStatus.DRAFT,
-      PublicationStatus.PENDING_REVIEW,
-      PublicationStatus.REVISION_REQUESTED,
-      PublicationStatus.ARCHIVED,
-      PublicationStatus.UNAVAILABLE,
-    ]) {
-      const result = validateNominationCreationRules({
-        projectStatus: status,
-        existingNominations: [],
-        input,
-      });
-
-      expect(result).toEqual({
-        ok: false,
-        message:
-          "Penghargaan hanya dapat diberikan kepada proyek yang berstatus PUBLISHED.",
-      });
-    }
-  });
-
-  it("rejects duplicate awards for the same project, awardType, and period", () => {
-    const duplicateWithPeriod = validateNominationCreationRules({
-      projectStatus: PublicationStatus.PUBLISHED,
-      existingNominations: [
-        {
-          awardType: AwardType.MOST_COMPLEX_ARCH,
-          periodLabel: "Semester Ganjil 2026/2027",
-        },
-      ],
-      input: {
-        projectId: "proj-1",
-        awardType: AwardType.MOST_COMPLEX_ARCH,
-        periodLabel: "semester ganjil 2026/2027",
-        notes: null,
-      },
+  it("breaks vote ties toward the earlier published project", () => {
+    const derived = deriveSystemNominations({
+      projects: [project("later", 10), project("earlier", 0)],
+      assessmentsByProject: new Map(),
+      validatedVotesByProject: new Map([
+        ["later", 20],
+        ["earlier", 20],
+      ]),
     });
-    expect(duplicateWithPeriod).toEqual({
-      ok: false,
-      message:
-        "Penghargaan dengan jenis dan periode yang sama sudah terdaftar untuk proyek ini.",
-    });
-
-    const duplicateWithoutPeriod = validateNominationCreationRules({
-      projectStatus: PublicationStatus.PUBLISHED,
-      existingNominations: [
-        {
-          awardType: AwardType.THE_PIONEER,
-          periodLabel: null,
-        },
-      ],
-      input: {
-        projectId: "proj-1",
-        awardType: AwardType.THE_PIONEER,
-        periodLabel: null,
-        notes: "Catatan lain",
-      },
-    });
-    expect(duplicateWithoutPeriod).toEqual({
-      ok: false,
-      message:
-        "Penghargaan dengan jenis dan periode yang sama sudah terdaftar untuk proyek ini.",
-    });
-
-    const differentPeriod = validateNominationCreationRules({
-      projectStatus: PublicationStatus.PUBLISHED,
-      existingNominations: [
-        {
-          awardType: AwardType.BEST_UI_UX,
-          periodLabel: "Semester Ganjil 2025/2026",
-        },
-      ],
-      input: {
-        projectId: "proj-1",
-        awardType: AwardType.BEST_UI_UX,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: null,
-      },
-    });
-    expect(differentPeriod).toEqual({ ok: true });
+    expect(derived[0]?.projectId).toBe("earlier");
   });
 });
