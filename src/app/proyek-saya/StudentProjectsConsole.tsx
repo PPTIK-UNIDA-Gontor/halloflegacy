@@ -46,15 +46,48 @@ const STATUS_LABELS: Record<StudentProject["publicationStatus"], string> = {
 
 const STATUS_DESCRIPTIONS: Record<StudentProject["publicationStatus"], string> =
   {
-    DRAFT: "Proyek ini masih berupa draft.",
+    DRAFT: "Proyek ini masih berupa draft dan belum diajukan ke dosen.",
     PENDING_REVIEW:
-      "Pengajuan Anda sudah dikirim dan sedang menunggu verifikasi dosen.",
+      "Pengajuan Anda sedang menunggu verifikasi dosen. Anda tetap dapat memperbaikinya selama menunggu.",
     REVISION_REQUESTED:
       "Dosen meminta revisi. Perbarui data sesuai catatan, lalu kirim ulang untuk diverifikasi.",
-    PUBLISHED: "Proyek Anda telah diterbitkan.",
-    ARCHIVED: "Proyek Anda telah diarsipkan.",
-    UNAVAILABLE: "Proyek ditandai tidak tersedia.",
+    PUBLISHED:
+      "Proyek Anda telah diterbitkan dan tampil publik. Jika diubah, proyek akan kembali menunggu verifikasi ulang dosen dan tidak tampil publik sampai disetujui lagi.",
+    ARCHIVED:
+      "Proyek telah diarsipkan. Penginisiasi dapat memperbarui data dan mengajukan ulang untuk verifikasi dosen.",
+    UNAVAILABLE:
+      "Proyek ditandai tidak tersedia. Penginisiasi dapat memperbarui data dan mengajukan ulang untuk verifikasi dosen.",
   };
+
+function editButtonLabel(status: StudentProject["publicationStatus"]): string {
+  switch (status) {
+    case "REVISION_REQUESTED":
+      return "PERBAIKI & KIRIM ULANG";
+    case "PENDING_REVIEW":
+      return "EDIT PENGAJUAN";
+    case "PUBLISHED":
+      return "EDIT & AJUKAN VERIFIKASI ULANG";
+    case "DRAFT":
+      return "EDIT DRAFT";
+    default:
+      return "EDIT & AJUKAN ULANG";
+  }
+}
+
+function submitButtonLabel(status: StudentProject["publicationStatus"]): string {
+  switch (status) {
+    case "REVISION_REQUESTED":
+      return "KIRIM ULANG UNTUK VERIFIKASI";
+    case "PENDING_REVIEW":
+      return "SIMPAN PERUBAHAN PENGAJUAN";
+    case "PUBLISHED":
+      return "KIRIM PERUBAHAN UNTUK VERIFIKASI ULANG";
+    case "DRAFT":
+      return "SIMPAN DRAFT";
+    default:
+      return "KIRIM ULANG UNTUK VERIFIKASI";
+  }
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
@@ -131,7 +164,9 @@ function ProjectEditForm({
       await onSubmitted(result);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Gagal mengirim revisi.",
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan perubahan proyek.",
       );
     } finally {
       setSubmitting(false);
@@ -146,6 +181,20 @@ function ProjectEditForm({
       <h3 className="font-[SCHABO,sans-serif] text-2xl uppercase">
         Perbarui Data Proyek
       </h3>
+      {project.publicationStatus === "PUBLISHED" && (
+        <p className="border-l-2 border-amber-300/50 bg-amber-300/5 px-4 py-3 text-xs normal-case leading-5 text-amber-100">
+          Proyek ini sedang terbit publik. Setelah perubahan dikirim, proyek
+          akan berstatus menunggu verifikasi dan tidak tampil di Hall of
+          Legacy sampai dosen menyetujui versi terbaru. Vote dan penilaian
+          pengguna yang sudah masuk tetap tersimpan.
+        </p>
+      )}
+      {project.publicationStatus === "PENDING_REVIEW" && (
+        <p className="border-l-2 border-white/20 bg-white/3 px-4 py-3 text-xs normal-case leading-5 text-[#c8c4b5]">
+          Pengajuan ini sedang menunggu verifikasi dosen. Perubahan yang Anda
+          simpan akan menjadi versi yang diperiksa dosen.
+        </p>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         <label className="block text-[10px] tracking-[0.12em] text-[#d8d4c2]">
           JUDUL PROYEK *
@@ -354,7 +403,9 @@ function ProjectEditForm({
           ) : (
             <Send aria-hidden="true" className="h-4 w-4" />
           )}
-          {submitting ? "MENGIRIM..." : "KIRIM ULANG UNTUK VERIFIKASI"}
+          {submitting
+            ? "MENYIMPAN..."
+            : submitButtonLabel(project.publicationStatus)}
         </button>
       </div>
     </form>
@@ -416,7 +467,8 @@ export default function StudentProjectsConsole() {
   async function handleResubmitted(result: ResubmittedProjectResult) {
     setEditingProjectId(null);
     setSuccessMessage(
-      `${result.project.title} berhasil dikirim ulang dan menunggu verifikasi dosen.`,
+      result.message ??
+        `${result.project.title} berhasil dikirim ulang dan menunggu verifikasi dosen.`,
     );
     setResubmissionInvitations({
       projectTitle: result.project.title,
@@ -461,8 +513,9 @@ export default function StudentProjectsConsole() {
             Proyek Saya
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-[#b8b5a8]">
-            Pantau proses verifikasi setiap pengajuan. Jika dosen meminta
-            revisi, catatan dan formulir perbaikan akan tersedia di sini.
+            Pantau proses verifikasi setiap pengajuan. Penginisiasi dapat
+            memperbarui data kapan saja; perubahan pada proyek terbit akan
+            diverifikasi ulang dosen sebelum tampil publik lagi.
           </p>
         </header>
 
@@ -585,14 +638,13 @@ export default function StudentProjectsConsole() {
                 <ProjectActivityTimeline activities={project.activities} />
 
                 {project.isCreator &&
-                  project.publicationStatus === "REVISION_REQUESTED" &&
                   editingProjectId !== project.id && (
                     <button
                       className="mt-6 inline-flex min-h-11 items-center gap-2 bg-[#ee6436] px-5 text-[10px] font-semibold tracking-[0.12em] text-[#141414] hover:bg-[#ff8055]"
                       onClick={() => setEditingProjectId(project.id)}
                       type="button"
                     >
-                      PERBAIKI & KIRIM ULANG
+                      {editButtonLabel(project.publicationStatus)}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </button>
                   )}

@@ -71,8 +71,8 @@ async function ArchitectureTelemetryContent() {
     },
     {
       label: "PENGHARGAAN & GITBADGE",
-      value: telemetry.curatedAwardsCount + telemetry.activePublishedBadgesCount,
-      note: `${telemetry.curatedAwardsCount} nominasi · ${telemetry.activePublishedBadgesCount} badge aktif`,
+      value: telemetry.systemNominationsCount + telemetry.activePublishedBadgesCount,
+      note: `${telemetry.systemNominationsCount} nominasi · ${telemetry.activePublishedBadgesCount} badge aktif`,
       Icon: Award,
     },
   ];

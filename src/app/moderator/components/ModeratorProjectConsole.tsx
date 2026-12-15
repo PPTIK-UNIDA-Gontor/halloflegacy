@@ -600,11 +600,9 @@ export default function ModeratorProjectConsole() {
         )}
 
         <ModeratorNominationsPanel
-          academicTerms={data?.academicTerms ?? []}
           loading={loading}
           nominations={nominations}
           onRefresh={refreshProjects}
-          projects={data?.projects ?? []}
         />
 
         <section>

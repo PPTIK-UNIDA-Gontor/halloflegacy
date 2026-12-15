@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { ALL_AWARD_META } from "@/lib/projects/awards";
 import { LINEAGE_RELATION_LABELS } from "@/lib/projects/lineage";
-import { ProjectVoteButton } from "@/components/projects/ProjectVoteButton";
+import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
 import { DemoVideoPreview } from "@/components/projects/DemoVideoPreview";
 import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
 import {
@@ -327,21 +327,26 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
               </section>
             )}
 
-            {/* Curated Awards & Nominations Section (Only shown when published & non-empty) */}
+            {/* System Awards & Nominations Section (only shown when non-empty) */}
             {project.awards.length > 0 && (
               <section
-                aria-label="Penghargaan dan nominasi kurasi"
+                aria-label="Nominasi sistem dari penilaian pengguna"
                 className="border border-amber-300/25 bg-[#191919] p-6 sm:p-8"
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2 text-[10px] tracking-[0.14em] text-amber-300">
                     <Award aria-hidden="true" className="h-3.5 w-3.5" />
-                    PENGHARGAAN & NOMINASI TERKURASI
+                    NOMINASI SISTEM DARI PENGGUNA
                   </div>
                   <span className="text-[10px] tracking-[0.12em] text-[#8c8a7f]">
-                    {project.awards.length} PENGHARGAAN
+                    {project.awards.length} NOMINASI
                   </span>
                 </div>
+                <p className="mt-2.5 text-[11px] normal-case leading-5 text-[#8c8a7f]">
+                  Nominasi diberikan otomatis oleh sistem berdasarkan
+                  penilaian pengguna login dan vote tervalidasi — bukan
+                  dipilih langsung oleh moderator.
+                </p>
 
                 <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                   {project.awards.map((award) => {
@@ -366,7 +371,15 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                           {award.notes ?? meta.description}
                         </p>
                         <p className="mt-2 text-[10px] tracking-[0.11em] text-[#77756d]">
-                          DIANUGERAHKAN{" "}
+                          {award.assessmentScore !== null &&
+                          award.assessorCount !== null
+                            ? `RATA-RATA PENILAIAN ${award.assessmentScore
+                                .toFixed(2)
+                                .replace(".", ",")}/5 · ${award.assessorCount} PENILAI · `
+                            : award.validatedVotes !== null
+                              ? `${award.validatedVotes} VOTE TERVALIDASI · `
+                              : ""}
+                          DINILAI SISTEM{" "}
                           {formatDate(award.awardedAt).toUpperCase()}
                         </p>
                       </li>
@@ -530,64 +543,19 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
           </div>
 
           {/* Sidebar Metadata */}
-          <aside className="space-y-6">
-            <ProjectVoteButton
-              initialVotes={project.totalVotesCached}
+          <div className="space-y-6">
+            <ProjectSidebar
               projectId={project.id}
+              totalVotesCached={project.totalVotesCached}
+              academicTermLabel={project.academicTermLabel}
+              angkatan={project.angkatan}
+              studyLevel={project.studyLevel}
+              domain={project.domain}
+              courseName={project.courseName}
+              supervisorName={project.supervisorName}
             />
 
-            {/* Academic Metadata */}
-            <section className="border border-[#f2eeda]/12 bg-[#191919] p-6">
-              <p className="text-[10px] tracking-[0.14em] text-[#ee6436]">
-                METADATA AKADEMIK
-              </p>
-              <dl className="mt-5 space-y-4 text-xs normal-case">
-                <div className="border-b border-white/10 pb-3">
-                  <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
-                    Term Akademik
-                  </dt>
-                  <dd className="mt-1 text-[#f2eeda]">
-                    {project.academicTermLabel}
-                  </dd>
-                </div>
-                <div className="grid grid-cols-2 gap-4 border-b border-white/10 pb-3">
-                  <div>
-                    <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
-                      Angkatan
-                    </dt>
-                    <dd className="mt-1 text-[#f2eeda]">{project.angkatan}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
-                      Jenjang
-                    </dt>
-                    <dd className="mt-1 text-[#f2eeda]">
-                      {STUDY_LEVEL_LABELS[project.studyLevel]}
-                    </dd>
-                  </div>
-                </div>
-                {project.domain && (
-                  <div className="border-b border-white/10 pb-3">
-                    <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
-                      Bidang / Domain
-                    </dt>
-                    <dd className="mt-1 text-[#f2eeda]">{project.domain}</dd>
-                  </div>
-                )}
-                {project.courseName && (
-                  <div>
-                    <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
-                      Mata Kuliah / Konteks
-                    </dt>
-                    <dd className="mt-1 text-[#f2eeda]">
-                      {project.courseName}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </section>
-
-            {/* Creators & Supervisors */}
+          {/* Creators & Supervisors */}
             <section className="border border-[#f2eeda]/12 bg-[#191919] p-6">
               <div className="flex items-center gap-2 text-[10px] tracking-[0.14em] text-[#ee6436]">
                 <Users aria-hidden="true" className="h-3.5 w-3.5" />
@@ -749,7 +717,7 @@ async function ProjectDetailContent({ slug }: { slug: string }) {
                 </div>
               )}
             </section>
-          </aside>
+          </div>
         </div>
       </div>
     </main>

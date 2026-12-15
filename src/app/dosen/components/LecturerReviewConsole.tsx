@@ -9,7 +9,6 @@ import {
   LoaderCircle,
   MessageSquareText,
   RefreshCw,
-  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
@@ -92,8 +91,25 @@ function ProjectReviewCard({
   async function handleReview(
     publicationStatus: LecturerReviewPayload["publicationStatus"],
   ) {
-    if (publicationStatus === "REVISION_REQUESTED" && !reviewNote.trim()) {
-      setErrorMessage("Isi catatan revisi sebelum mengirim permintaan revisi.");
+    const requiresNote =
+      publicationStatus === "REVISION_REQUESTED" ||
+      (project.publicationStatus === "PUBLISHED" &&
+        publicationStatus !== "PUBLISHED");
+    if (requiresNote && !reviewNote.trim()) {
+      setErrorMessage(
+        "Isi catatan dosen sebelum membatalkan penerbitan atau meminta revisi.",
+      );
+      return;
+    }
+
+    if (
+      project.publicationStatus === "PUBLISHED" &&
+      (publicationStatus === "ARCHIVED" ||
+        publicationStatus === "UNAVAILABLE") &&
+      !window.confirm(
+        "Batalkan penerbitan proyek ini? Proyek akan berhenti tampil publik dan pemilik proyek menerima catatan Anda.",
+      )
+    ) {
       return;
     }
 
@@ -122,6 +138,12 @@ function ProjectReviewCard({
   const creator = project.members.find(
     (member) => member.memberRole === "CREATOR",
   )?.user;
+
+  const isActionable =
+    project.publicationStatus === "PENDING_REVIEW" ||
+    project.publicationStatus === "PUBLISHED" ||
+    project.publicationStatus === "ARCHIVED" ||
+    project.publicationStatus === "UNAVAILABLE";
 
   return (
     <article className="border border-[#f2eeda]/12 bg-[#1a1a1a]">
@@ -292,7 +314,7 @@ function ProjectReviewCard({
                       .value as LecturerReviewPayload["repoAccess"],
                   )
                 }
-                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                disabled={!isActionable}
                 value={repoAccess}
               >
                 {REPO_ACCESS_OPTIONS.map((option) => (
@@ -306,7 +328,7 @@ function ProjectReviewCard({
               <input
                 checked={isRepoArchived}
                 className="h-4 w-4 accent-[#ee6436]"
-                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                disabled={!isActionable}
                 onChange={(event) =>
                   setIsRepoArchived(event.currentTarget.checked)
                 }
@@ -321,7 +343,7 @@ function ProjectReviewCard({
                 maxLength={500}
                 onChange={(event) => setAccessReason(event.target.value)}
                 placeholder="Alasan akses source code dibatasi"
-                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                disabled={!isActionable}
                 value={accessReason}
               />
             </label>
@@ -331,8 +353,8 @@ function ProjectReviewCard({
                 className="mt-2 min-h-24 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
                 maxLength={2000}
                 onChange={(event) => setReviewNote(event.target.value)}
-                placeholder="Tuliskan bagian yang perlu diperbaiki mahasiswa"
-                disabled={project.publicationStatus !== "PENDING_REVIEW"}
+                placeholder="Tuliskan catatan revisi atau alasan pembatalan penerbitan"
+                disabled={!isActionable}
                 value={reviewNote}
               />
             </label>
@@ -347,56 +369,86 @@ function ProjectReviewCard({
             </p>
           )}
 
-          {project.publicationStatus === "PENDING_REVIEW" ? (
+          {project.publicationStatus === "PENDING_REVIEW" ||
+          project.publicationStatus === "PUBLISHED" ||
+          project.publicationStatus === "ARCHIVED" ||
+          project.publicationStatus === "UNAVAILABLE" ? (
             <div className="flex flex-wrap gap-2 border-t border-white/8 pt-5">
-            <button
-              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
-              disabled={savingStatus !== null}
-              onClick={() => void handleReview("REVISION_REQUESTED")}
-              type="button"
-            >
-              {savingStatus === "REVISION_REQUESTED" ? (
-                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
-              )}
-              MINTA REVISI
-            </button>
-            <button
-              className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-widest text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
-              disabled={savingStatus !== null}
-              onClick={() => void handleReview("PUBLISHED")}
-              type="button"
-            >
-              {savingStatus === "PUBLISHED" ? (
-                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Check aria-hidden="true" className="h-3.5 w-3.5" />
-              )}
-              TERBITKAN
-            </button>
-            <button
-              className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
-              disabled={savingStatus !== null}
-              onClick={() => void handleReview("ARCHIVED")}
-              type="button"
-            >
-              <Archive aria-hidden="true" className="h-3.5 w-3.5" />
-              ARSIPKAN
-            </button>
-            <button
-              className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-widest text-red-200 hover:bg-red-400/8 disabled:opacity-50"
-              disabled={savingStatus !== null}
-              onClick={() => void handleReview("UNAVAILABLE")}
-              type="button"
-            >
-              <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
-              TIDAK TERSEDIA
-            </button>
+            {(project.publicationStatus === "PENDING_REVIEW" ||
+              project.publicationStatus === "PUBLISHED") && (
+              <button
+                className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+                disabled={savingStatus !== null}
+                onClick={() => void handleReview("REVISION_REQUESTED")}
+                type="button"
+              >
+                {savingStatus === "REVISION_REQUESTED" ? (
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+                {project.publicationStatus === "PUBLISHED"
+                  ? "MINTA REVISI (BATAL TERBIT)"
+                  : "MINTA REVISI"}
+              </button>
+            )}
+            {project.publicationStatus !== "PUBLISHED" && (
+              <button
+                className="inline-flex min-h-10 items-center gap-2 bg-emerald-400 px-4 text-[9px] font-semibold tracking-widest text-[#141414] hover:bg-emerald-300 disabled:opacity-50"
+                disabled={savingStatus !== null}
+                onClick={() => void handleReview("PUBLISHED")}
+                type="button"
+              >
+                {savingStatus === "PUBLISHED" ? (
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+                {project.publicationStatus === "PENDING_REVIEW"
+                  ? "TERBITKAN"
+                  : "TERBITKAN KEMBALI"}
+              </button>
+            )}
+            {project.publicationStatus !== "ARCHIVED" && (
+              <button
+                className="inline-flex min-h-10 items-center gap-2 border border-amber-300/35 px-4 text-[9px] tracking-widest text-amber-200 hover:bg-amber-300/8 disabled:opacity-50"
+                disabled={savingStatus !== null}
+                onClick={() => void handleReview("ARCHIVED")}
+                type="button"
+              >
+                <Archive aria-hidden="true" className="h-3.5 w-3.5" />
+                {project.publicationStatus === "PUBLISHED"
+                  ? "BATALKAN & ARSIPKAN"
+                  : "ARSIPKAN"}
+              </button>
+            )}
+            {project.publicationStatus !== "UNAVAILABLE" && (
+              <button
+                className="inline-flex min-h-10 items-center gap-2 border border-red-400/30 px-4 text-[9px] tracking-widest text-red-200 hover:bg-red-400/8 disabled:opacity-50"
+                disabled={savingStatus !== null}
+                onClick={() => void handleReview("UNAVAILABLE")}
+                type="button"
+              >
+                <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                {project.publicationStatus === "PUBLISHED"
+                  ? "BATALKAN (TIDAK TERSEDIA)"
+                  : "TIDAK TERSEDIA"}
+              </button>
+            )}
+            {project.publicationStatus === "PUBLISHED" && (
+              <p className="w-full text-[11px] normal-case leading-5 text-[#8c8a7f]">
+                Proyek ini sedang terbit publik. Membatalkan penerbitan
+                memerlukan catatan dosen dan akan memberi tahu pemilik
+                proyek.
+              </p>
+            )}
             </div>
           ) : (
             <p className="border-t border-white/8 pt-5 text-xs normal-case text-[#8c8a7f]">
               Keputusan verifikasi: {STATUS_LABELS[project.publicationStatus]}.
+              {project.publicationStatus === "REVISION_REQUESTED"
+                ? " Proyek menunggu perbaikan dari pemilik proyek."
+                : ""}
             </p>
           )}
         </div>

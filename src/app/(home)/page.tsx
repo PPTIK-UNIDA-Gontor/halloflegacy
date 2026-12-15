@@ -6,10 +6,10 @@ import ProjectShowcase from "./components/ProjectShowcase";
 import ObservatoryHero from "./components/ObservatoryHero";
 import RevealObserver from "./components/RevealObserver";
 import Preloader from "@/components/Preloader";
-import { getPublicCuratedNominations } from "@/lib/public-projects/service";
+import { getPublicSystemNominations } from "@/lib/public-projects/service";
 
 async function AwardNominationsShowcase() {
-  const nominations = await getPublicCuratedNominations();
+  const nominations = await getPublicSystemNominations();
   return <ProjectShowcase nominations={nominations} />;
 }
 
