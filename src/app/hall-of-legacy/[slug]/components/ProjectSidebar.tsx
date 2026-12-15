@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Star, Users, GraduationCap, Calendar, BookOpen } from "lucide-react";
-import { ProjectVoteButton } from "@/app/hall-of-legacy/components/ProjectVoteButton";
-import { AssessmentModal } from "@/components/projects/AssessmentModal";
+import { ProjectVoteButton } from "@/app/hall-of-legacy/[slug]/components/ProjectVoteButton";
+import { AssessmentModal } from "@/app/hall-of-legacy/[slug]/components/AssessmentModal";
 import { STUDY_LEVEL_LABELS } from "@/lib/public-projects/project/constants";
 
 type ProjectSidebarProps = {

@@ -6,7 +6,7 @@ import {
   type OpenGraphData,
 } from "@/lib/public-projects/media/open-graph";
 import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
-import { ProjectDetailView } from "../components/ProjectDetailView";
+import { ProjectDetailView } from "./components/ProjectDetailView";
 
 const loadPublicProject = cache(getPublicProjectBySlug);
 

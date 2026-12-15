@@ -37,8 +37,11 @@ import {
   resolveSelectedTechSlug,
   type GallerySortOrder,
 } from "@/lib/public-projects/gallery/filters";
-import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/project/types";
-import { NominationRosetteBadge } from "@/app/hall-of-legacy/components/NominationRosetteBadge";
+import type {
+  PublicProject,
+  PublicProjectGalleryData,
+} from "@/lib/public-projects/project/types";
+import { NominationRosetteBadge } from "@/app/hall-of-legacy/[slug]/components/NominationRosetteBadge";
 
 const PROJECT_TYPES: Record<
   ProjectType,
@@ -102,10 +105,6 @@ function ProjectCard({
     !ogError && project.ogImageUrl?.trim() ? project.ogImageUrl.trim() : null;
   const awards = project.awards ?? [];
   const primaryAward = awards[0];
-  const extraAwardsCount = awards.length > 1 ? awards.length - 1 : 0;
-  const awardTitles = awards
-    .map((item) => ALL_AWARD_META[item.awardType].label)
-    .join(" · ");
 
   return (
     <article className="group relative flex h-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
@@ -128,9 +127,6 @@ function ProjectCard({
           />
           <div className="relative z-10 flex h-full flex-col justify-between p-5">
             <div className="flex items-start justify-between gap-4">
-              <p className="text-[9px] tracking-[0.16em] text-white/75">
-                HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
-              </p>
               {project.totalVotesCached > 0 && !primaryAward && (
                 <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
                   <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
@@ -170,9 +166,6 @@ function ProjectCard({
             strokeWidth={0.8}
           />
           <div className="flex items-start justify-between gap-4">
-            <p className="text-[9px] tracking-[0.16em] text-white/75">
-              HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
-            </p>
             {project.totalVotesCached > 0 && !primaryAward && (
               <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
                 <Heart aria-hidden="true" className="h-3 w-3 fill-current" />

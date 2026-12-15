@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Star, Users } from "lucide-react";
-import { AssessmentModal } from "@/components/projects/AssessmentModal";
+import { AssessmentModal } from "@/app/hall-of-legacy/[slug]/components/AssessmentModal";
 
 export function ProjectAssessmentCard({ projectId }: { projectId: string }) {
   const [isAssessmentOpen, setIsAssessmentOpen] = useState(false);
