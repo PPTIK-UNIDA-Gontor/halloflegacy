@@ -55,6 +55,10 @@ enum ProjectActivityType {
   ACHIEVEMENT_REVISION_REQUESTED
   ACHIEVEMENT_REJECTED
   ACHIEVEMENT_REMOVED
+  PUBLISHED_REVISION_SUBMITTED
+  PUBLISHED_REVISION_APPLIED
+  PUBLISHED_REVISION_CHANGES_REQUESTED
+  PUBLISHED_REVISION_REJECTED
 }
 
 enum RepoAccess {
@@ -197,6 +201,13 @@ enum ProjectAchievementVerificationStatus {
   REJECTED
 }
 
+enum PublishedProjectRevisionStatus {
+  PENDING_REVIEW
+  REVISION_REQUESTED
+  APPLIED
+  REJECTED
+}
+
 model User {
   id             String   @id @default(cuid())
   name           String
@@ -217,15 +228,17 @@ model User {
   sessions                     Session[]
   accounts                     Account[]
   projectMemberships           ProjectMember[]
-  projectActivities            ProjectActivity[]     @relation("ProjectActivityActor")
+  projectActivities            ProjectActivity[]          @relation("ProjectActivityActor")
   projectNotifications         ProjectNotification[]
   voteBatches                  VoteBatch[]
   projectAssessments           ProjectAssessment[]
-  curatedNominations           Nominations[]         @relation("CuratedByUser")
-  submittedProjectAchievements ProjectAchievement[]  @relation("ProjectAchievementSubmitter")
-  reviewedProjectAchievements  ProjectAchievement[]  @relation("ProjectAchievementReviewer")
-  ownedBadges                  GitBadge[]            @relation("BadgeOwner")
-  badgeAuditLogs               BadgeAuditLog[]       @relation("BadgeAuditActor")
+  curatedNominations           Nominations[]              @relation("CuratedByUser")
+  submittedProjectAchievements ProjectAchievement[]       @relation("ProjectAchievementSubmitter")
+  reviewedProjectAchievements  ProjectAchievement[]       @relation("ProjectAchievementReviewer")
+  submittedPublishedRevisions  PublishedProjectRevision[] @relation("PublishedRevisionSubmitter")
+  reviewedPublishedRevisions   PublishedProjectRevision[] @relation("PublishedRevisionReviewer")
+  ownedBadges                  GitBadge[]                 @relation("BadgeOwner")
+  badgeAuditLogs               BadgeAuditLog[]            @relation("BadgeAuditActor")
 
   @@index([angkatan])
   @@index([role])
@@ -363,20 +376,21 @@ model Project {
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
-  academicTerm       AcademicTerm         @relation(fields: [academicTermId], references: [id])
+  academicTerm       AcademicTerm               @relation(fields: [academicTermId], references: [id])
   projectSupervisors ProjectSupervisor[]
   members            ProjectMember[]
   invitations        ProjectInvitation[]
   activities         ProjectActivity[]
   media              ProjectMedia[]
   taxonomies         ProjectTaxonomy[]
-  outgoingLineages   ProjectLineage[]     @relation("SourceProject")
-  incomingLineages   ProjectLineage[]     @relation("TargetProject")
+  outgoingLineages   ProjectLineage[]           @relation("SourceProject")
+  incomingLineages   ProjectLineage[]           @relation("TargetProject")
   voteBatches        VoteBatch[]
   assessments        ProjectAssessment[]
   rankingSnapshots   RankingSnapshot[]
   nominations        Nominations[]
   achievements       ProjectAchievement[]
+  publishedRevisions PublishedProjectRevision[]
   gitBadges          GitBadge[]
 
   @@index([academicTermId])
@@ -627,6 +641,31 @@ model ProjectAchievement {
 
   @@index([projectId, verificationStatus, awardedAt(sort: Desc)])
   @@index([verificationStatus, createdAt])
+  @@index([submittedByUserId])
+}
+
+model PublishedProjectRevision {
+  id                       String                         @id @default(cuid())
+  projectId                String
+  activeProjectId          String?                        @unique
+  submittedByUserId        String
+  status                   PublishedProjectRevisionStatus @default(PENDING_REVIEW)
+  snapshotJson             Json
+  diffJson                 Json
+  changedFields            String[]                       @default([])
+  baseUpdatedAt            DateTime
+  lecturerNote             String?
+  lecturerReviewedByUserId String?
+  lecturerReviewedAt       DateTime?
+  createdAt                DateTime                       @default(now())
+  updatedAt                DateTime                       @updatedAt
+
+  project            Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedBy        User    @relation("PublishedRevisionSubmitter", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  lecturerReviewedBy User?   @relation("PublishedRevisionReviewer", fields: [lecturerReviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
   @@index([submittedByUserId])
 }
 
