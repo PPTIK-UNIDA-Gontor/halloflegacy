@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  AwardType,
+  NominationSource,
   Prisma,
   ProjectMemberRole,
   PublicationStatus,
@@ -9,13 +9,12 @@ import {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { ALL_AWARD_TYPES } from "@/lib/projects/awards";
 import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
 import {
   mapPublicCreatorProfile,
-  mapPublicCuratedNominations,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
+  mapPublicSystemNominations,
 } from "./mapper";
 import type {
   PublicCreatorProfile,
@@ -47,16 +46,22 @@ const publicTechStackSelect = {
   },
 } as const;
 
-const publicCuratedNominationsSelect = {
+const publicSystemNominationsSelect = {
   where: {
-    awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
+    source: {
+      in: [NominationSource.USER_ASSESSMENT, NominationSource.USER_VOTE],
+    },
   },
   orderBy: { awardedAt: "desc" as const },
   select: {
     id: true,
     awardType: true,
+    source: true,
     periodLabel: true,
     notes: true,
+    assessmentScore: true,
+    assessorCount: true,
+    validatedVotes: true,
     awardedAt: true,
   },
 } satisfies Prisma.Project$nominationsArgs;
@@ -95,7 +100,7 @@ const publicProjectSummarySelect = {
     },
   },
   taxonomies: publicTechStackSelect,
-  nominations: publicCuratedNominationsSelect,
+  nominations: publicSystemNominationsSelect,
 } satisfies Prisma.ProjectSelect;
 
 export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
@@ -138,12 +143,14 @@ export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
     },
   };
 }
-export async function getPublicCuratedNominations(
+export async function getPublicSystemNominations(
   limit = 12,
 ): Promise<PublicHomeAwardHighlight[]> {
   const rows = await prisma.nominations.findMany({
     where: {
-      awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
+      source: {
+        in: [NominationSource.USER_ASSESSMENT, NominationSource.USER_VOTE],
+      },
       project: { publicationStatus: PublicationStatus.PUBLISHED },
     },
     orderBy: [{ awardedAt: "desc" }],
@@ -151,8 +158,12 @@ export async function getPublicCuratedNominations(
     select: {
       id: true,
       awardType: true,
+      source: true,
       periodLabel: true,
       notes: true,
+      assessmentScore: true,
+      assessorCount: true,
+      validatedVotes: true,
       awardedAt: true,
       project: {
         select: {
@@ -168,7 +179,7 @@ export async function getPublicCuratedNominations(
     },
   });
 
-  return mapPublicCuratedNominations(rows);
+  return mapPublicSystemNominations(rows);
 }
 
 export async function getPublicProjectBySlug(
@@ -228,7 +239,7 @@ export async function getPublicProjectBySlug(
         },
       },
       taxonomies: publicTechStackSelect,
-      nominations: publicCuratedNominationsSelect,
+      nominations: publicSystemNominationsSelect,
       media: {
         orderBy: { sortOrder: "asc" },
         select: {

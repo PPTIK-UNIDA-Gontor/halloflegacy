@@ -2,6 +2,7 @@ import type {
   AwardType,
   LineageRelationType,
   MediaType,
+  NominationSource,
   ProjectMemberRole,
   ProjectType,
   RepoAccess,
@@ -12,8 +13,12 @@ import type { TechStackOption } from "@/lib/projects/tech-stack";
 export type PublicProjectAwardItem = {
   id: string;
   awardType: AwardType;
+  source: NominationSource;
   periodLabel: string | null;
   notes: string | null;
+  assessmentScore: number | null;
+  assessorCount: number | null;
+  validatedVotes: number | null;
   awardedAt: string;
 };
 

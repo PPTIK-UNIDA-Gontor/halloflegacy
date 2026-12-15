@@ -3,6 +3,7 @@ import {
   AwardType,
   LineageRelationType,
   MediaType,
+  NominationSource,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -11,9 +12,9 @@ import {
   TaxonomyCategory,
 } from "@prisma/client";
 import {
-  mapPublicCuratedNominations,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
+  mapPublicSystemNominations,
   type RawPublicProjectDetail,
 } from "./mapper";
 
@@ -278,56 +279,77 @@ describe("public project mappers", () => {
     ]);
   });
 
-  it("maps curated awards for published projects and hides PEOPLES_CHOICE when verified votes are zero", () => {
+  it("maps system awards for published projects and hides legacy-curated nominations", () => {
     const nominations = [
       {
         id: "nom-1",
         awardType: AwardType.BEST_UI_UX,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Desain visual konsisten",
+        source: NominationSource.USER_ASSESSMENT,
+        periodLabel: null,
+        notes: "Rata-rata penilaian pengguna pada UI/UX 4,50/5 dari 4 penilai.",
+        assessmentScore: 4.5,
+        assessorCount: 4,
+        validatedVotes: 12,
         awardedAt: new Date("2026-11-01T00:00:00.000Z"),
       },
       {
         id: "nom-peoples",
         awardType: AwardType.PEOPLES_CHOICE,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Belum boleh tampil jika vote 0",
+        source: NominationSource.USER_VOTE,
+        periodLabel: null,
+        notes: "Vote tervalidasi tertinggi (12) di antara proyek terbit.",
+        assessmentScore: null,
+        assessorCount: null,
+        validatedVotes: 12,
         awardedAt: new Date("2026-11-02T00:00:00.000Z"),
+      },
+      {
+        id: "nom-legacy",
+        awardType: AwardType.THE_PIONEER,
+        source: NominationSource.LEGACY_CURATED,
+        periodLabel: "Semester Ganjil 2026/2027",
+        notes: "Kurasi lama moderator, tidak boleh tampil publik.",
+        assessmentScore: null,
+        assessorCount: null,
+        validatedVotes: null,
+        awardedAt: new Date("2026-11-03T00:00:00.000Z"),
       },
     ];
 
-    const detailNoVotes = mapPublicProjectDetail(
+    const detail = mapPublicProjectDetail(
       buildRawDetail({ totalVotesCached: 0, nominations }),
     );
-    expect(detailNoVotes?.awards).toEqual([
+    expect(detail?.awards).toEqual([
       {
         id: "nom-1",
         awardType: AwardType.BEST_UI_UX,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Desain visual konsisten",
+        source: NominationSource.USER_ASSESSMENT,
+        periodLabel: null,
+        notes: "Rata-rata penilaian pengguna pada UI/UX 4,50/5 dari 4 penilai.",
+        assessmentScore: 4.5,
+        assessorCount: 4,
+        validatedVotes: 12,
         awardedAt: "2026-11-01T00:00:00.000Z",
       },
+      {
+        id: "nom-peoples",
+        awardType: AwardType.PEOPLES_CHOICE,
+        source: NominationSource.USER_VOTE,
+        periodLabel: null,
+        notes: "Vote tervalidasi tertinggi (12) di antara proyek terbit.",
+        assessmentScore: null,
+        assessorCount: null,
+        validatedVotes: 12,
+        awardedAt: "2026-11-02T00:00:00.000Z",
+      },
     ]);
-
-    const detailWithVerifiedVotes = mapPublicProjectDetail(
-      buildRawDetail({ totalVotesCached: 12, nominations }),
-    );
-    expect(detailWithVerifiedVotes?.awards).toHaveLength(2);
 
     const summaryRaw = buildRawDetail({ totalVotesCached: 0, nominations });
     const summary = mapPublicProjectSummary({
       ...summaryRaw,
       members: summaryRaw.members.map((m) => ({ user: { name: m.user.name } })),
     });
-    expect(summary?.awards).toEqual([
-      {
-        id: "nom-1",
-        awardType: AwardType.BEST_UI_UX,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Desain visual konsisten",
-        awardedAt: "2026-11-01T00:00:00.000Z",
-      },
-    ]);
+    expect(summary?.awards).toHaveLength(2);
 
     const draftWithAwards = buildRawDetail({
       publicationStatus: PublicationStatus.DRAFT,
@@ -336,13 +358,17 @@ describe("public project mappers", () => {
     expect(mapPublicProjectDetail(draftWithAwards)).toBeNull();
   });
 
-  it("maps curated home award highlights only for published projects and excludes unverified PEOPLES_CHOICE", () => {
-    const highlights = mapPublicCuratedNominations([
+  it("maps system home award highlights only for published projects and excludes legacy nominations", () => {
+    const highlights = mapPublicSystemNominations([
       {
         id: "hl-1",
         awardType: AwardType.THE_PIONEER,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Terobosan baru di edge AI",
+        source: NominationSource.USER_ASSESSMENT,
+        periodLabel: null,
+        notes: "Rata-rata penilaian pengguna pada inovasi 4,67/5 dari 3 penilai.",
+        assessmentScore: 14 / 3,
+        assessorCount: 3,
+        validatedVotes: null,
         awardedAt: new Date("2026-11-10T00:00:00.000Z"),
         project: {
           id: "proj-pub",
@@ -355,10 +381,14 @@ describe("public project mappers", () => {
         },
       },
       {
-        id: "hl-peoples",
+        id: "hl-legacy",
         awardType: AwardType.PEOPLES_CHOICE,
+        source: NominationSource.LEGACY_CURATED,
         periodLabel: "Semester Ganjil 2026/2027",
         notes: null,
+        assessmentScore: null,
+        assessorCount: null,
+        validatedVotes: null,
         awardedAt: new Date("2026-11-11T00:00:00.000Z"),
         project: {
           id: "proj-pub",
@@ -373,8 +403,12 @@ describe("public project mappers", () => {
       {
         id: "hl-draft",
         awardType: AwardType.PRODUCTION_READY,
+        source: NominationSource.USER_ASSESSMENT,
         periodLabel: null,
         notes: null,
+        assessmentScore: 5,
+        assessorCount: 3,
+        validatedVotes: null,
         awardedAt: new Date("2026-11-12T00:00:00.000Z"),
         project: {
           id: "proj-draft",
@@ -391,8 +425,12 @@ describe("public project mappers", () => {
       {
         id: "hl-1",
         awardType: AwardType.THE_PIONEER,
-        periodLabel: "Semester Ganjil 2026/2027",
-        notes: "Terobosan baru di edge AI",
+        source: NominationSource.USER_ASSESSMENT,
+        periodLabel: null,
+        notes: "Rata-rata penilaian pengguna pada inovasi 4,67/5 dari 3 penilai.",
+        assessmentScore: 14 / 3,
+        assessorCount: 3,
+        validatedVotes: null,
         awardedAt: "2026-11-10T00:00:00.000Z",
         project: {
           id: "proj-pub",

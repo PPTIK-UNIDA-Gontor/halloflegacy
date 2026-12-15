@@ -2,6 +2,7 @@ import {
   AwardType,
   LineageRelationType,
   MediaType,
+  NominationSource,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -10,7 +11,6 @@ import {
   TaxonomyCategory,
   UserRole,
 } from "@prisma/client";
-import { isCuratedAwardType } from "@/lib/projects/awards";
 import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
@@ -116,8 +116,12 @@ function mapTechStack(rows: readonly RawTaxonomyLink[]): TechStackOption[] {
 type RawPublicNomination = {
   id: string;
   awardType: AwardType;
+  source: NominationSource;
   periodLabel: string | null;
   notes: string | null;
+  assessmentScore: number | null;
+  assessorCount: number | null;
+  validatedVotes: number | null;
   awardedAt: Date;
 };
 
@@ -135,22 +139,24 @@ export type RawPublicAwardHighlight = RawPublicNomination & {
 
 function isEligiblePublicAward(
   awardType: AwardType,
-  hasVerifiedVotes: boolean,
+  source: NominationSource,
 ): boolean {
-  return (
-    isCuratedAwardType(awardType) ||
-    (awardType === AwardType.PEOPLES_CHOICE && hasVerifiedVotes)
-  );
+  if (source === NominationSource.USER_ASSESSMENT) {
+    return awardType !== AwardType.PEOPLES_CHOICE;
+  }
+  if (source === NominationSource.USER_VOTE) {
+    return awardType === AwardType.PEOPLES_CHOICE;
+  }
+  return false;
 }
 
-export function mapPublicCuratedNominations(
+export function mapPublicSystemNominations(
   rows: ReadonlyArray<RawPublicAwardHighlight>,
 ): PublicHomeAwardHighlight[] {
   return rows.flatMap((row) => {
-    const hasVerifiedVotes = (row.project.totalVotesCached ?? 0) > 0;
     if (
       row.project.publicationStatus !== PublicationStatus.PUBLISHED ||
-      !isEligiblePublicAward(row.awardType, hasVerifiedVotes)
+      !isEligiblePublicAward(row.awardType, row.source)
     ) {
       return [];
     }
@@ -159,8 +165,12 @@ export function mapPublicCuratedNominations(
       {
         id: row.id,
         awardType: row.awardType,
+        source: row.source,
         periodLabel: row.periodLabel,
         notes: row.notes,
+        assessmentScore: row.assessmentScore,
+        assessorCount: row.assessorCount,
+        validatedVotes: row.validatedVotes,
         awardedAt: row.awardedAt.toISOString(),
         project: {
           id: row.project.id,
@@ -174,19 +184,22 @@ export function mapPublicCuratedNominations(
   });
 }
 
-function mapCuratedAwards(
+function mapSystemAwards(
   nominations: RawPublicNomination[] | undefined,
-  hasVerifiedVotes: boolean,
 ): PublicProjectAwardItem[] {
   if (!nominations) return [];
   return nominations.flatMap((item) =>
-    isEligiblePublicAward(item.awardType, hasVerifiedVotes)
+    isEligiblePublicAward(item.awardType, item.source)
       ? [
           {
             id: item.id,
             awardType: item.awardType,
+            source: item.source,
             periodLabel: item.periodLabel,
             notes: item.notes,
+            assessmentScore: item.assessmentScore,
+            assessorCount: item.assessorCount,
+            validatedVotes: item.validatedVotes,
             awardedAt: item.awardedAt.toISOString(),
           },
         ]
@@ -324,7 +337,7 @@ export function mapPublicProjectSummary(
     academicTermLabel: project.academicTerm.label,
     members: project.members.map((member) => member.user.name),
     techStack: mapTechStack(project.taxonomies),
-    awards: mapCuratedAwards(project.nominations, project.totalVotesCached > 0),
+    awards: mapSystemAwards(project.nominations),
   };
 }
 
@@ -436,7 +449,7 @@ export function mapPublicProjectDetail(
     media,
     originProjects,
     continuationProjects,
-    awards: mapCuratedAwards(project.nominations, project.totalVotesCached > 0),
+    awards: mapSystemAwards(project.nominations),
   };
 }
 

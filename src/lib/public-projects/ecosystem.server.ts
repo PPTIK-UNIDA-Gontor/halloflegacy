@@ -1,8 +1,7 @@
 import "server-only";
 
-import { AwardType, BadgeStatus, PublicationStatus } from "@prisma/client";
+import { BadgeStatus, NominationSource, PublicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { CURATED_AWARD_TYPES } from "@/lib/projects/awards";
 import {
   mapPublicEcosystemData,
   type ArchitectureTelemetryData,
@@ -17,7 +16,7 @@ async function loadPublicEcosystemBundle() {
     voteAgg,
     flaggedBotBatchCount,
     activePublishedBadgesCount,
-    curatedAwardsCount,
+    systemNominationsCount,
   ] = await Promise.all([
     prisma.project.findMany({
       where: { publicationStatus: PublicationStatus.PUBLISHED },
@@ -84,14 +83,10 @@ async function loadPublicEcosystemBundle() {
     }),
     prisma.nominations.count({
       where: {
+        source: {
+          in: [NominationSource.USER_ASSESSMENT, NominationSource.USER_VOTE],
+        },
         project: { publicationStatus: PublicationStatus.PUBLISHED },
-        OR: [
-          { awardType: { in: [...CURATED_AWARD_TYPES] as AwardType[] } },
-          {
-            awardType: AwardType.PEOPLES_CHOICE,
-            project: { totalVotesCached: { gt: 0 } },
-          },
-        ],
       },
     }),
   ]);
@@ -102,7 +97,7 @@ async function loadPublicEcosystemBundle() {
     validatedVoteSum: voteAgg._sum.clicksValid ?? 0,
     flaggedBotBatchCount,
     activePublishedBadgesCount,
-    curatedAwardsCount,
+    systemNominationsCount,
   });
 }
 

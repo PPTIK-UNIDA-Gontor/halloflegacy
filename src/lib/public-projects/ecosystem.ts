@@ -15,7 +15,7 @@ export type ArchitectureTelemetryData = {
   validatedVoteSum: number;
   flaggedBotBatchCount: number;
   activePublishedBadgesCount: number;
-  curatedAwardsCount: number;
+  systemNominationsCount: number;
 };
 
 export type PublicArchitectCreator = {
@@ -88,7 +88,7 @@ export type RawEcosystemSummaryInput = {
   validatedVoteSum: number;
   flaggedBotBatchCount: number;
   activePublishedBadgesCount: number;
-  curatedAwardsCount: number;
+  systemNominationsCount: number;
 };
 
 /**
@@ -192,7 +192,7 @@ export function mapPublicEcosystemData(input: RawEcosystemSummaryInput): {
       validatedVoteSum: input.validatedVoteSum,
       flaggedBotBatchCount: input.flaggedBotBatchCount,
       activePublishedBadgesCount: input.activePublishedBadgesCount,
-      curatedAwardsCount: input.curatedAwardsCount,
+      systemNominationsCount: input.systemNominationsCount,
     },
     dewan: {
       creators,

@@ -14,7 +14,7 @@ describe("mapPublicEcosystemData", () => {
       validatedVoteSum: 45,
       flaggedBotBatchCount: 2,
       activePublishedBadgesCount: 4,
-      curatedAwardsCount: 1,
+      systemNominationsCount: 1,
       projects: [
         {
           id: "proj-open",
@@ -108,7 +108,7 @@ describe("mapPublicEcosystemData", () => {
       validatedVoteSum: 45,
       flaggedBotBatchCount: 2,
       activePublishedBadgesCount: 4,
-      curatedAwardsCount: 1,
+      systemNominationsCount: 1,
     });
 
     expect(result.dewan.creators).toEqual([
