@@ -1,154 +1,62 @@
 import "server-only";
 
+import { NominationSource } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { type ProjectActivityActor } from "@/lib/projects/activity";
-import {
-  ALL_AWARD_TYPES,
-  validateNominationCreationRules,
-  validateNominationInput,
-} from "@/lib/projects/awards";
-import type { AwardType } from "@prisma/client";
+import { recomputeSystemNominations } from "@/lib/nominations/service";
+
+const nominationSelect = {
+  id: true,
+  projectId: true,
+  awardType: true,
+  source: true,
+  periodLabel: true,
+  notes: true,
+  assessmentScore: true,
+  assessorCount: true,
+  validatedVotes: true,
+  awardedAt: true,
+  project: {
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      angkatan: true,
+      publicationStatus: true,
+    },
+  },
+  curatedByUser: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+} as const;
 
 export async function getModeratorNominations() {
   return prisma.nominations.findMany({
-    where: {
-      awardType: { in: [...ALL_AWARD_TYPES] as AwardType[] },
-    },
     orderBy: [{ awardedAt: "desc" }],
-    select: {
-      id: true,
-      projectId: true,
-      awardType: true,
-      periodLabel: true,
-      notes: true,
-      awardedAt: true,
-      project: {
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          angkatan: true,
-          publicationStatus: true,
-        },
-      },
-      curatedByUser: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-        },
-      },
-    },
+    select: nominationSelect,
   });
 }
 
-export async function createModeratorNomination(
-  rawInput: unknown,
-  actor: ProjectActivityActor,
-) {
-  const parsed = validateNominationInput(rawInput);
-  if (!parsed.ok) {
-    return {
-      ok: false as const,
-      reason: "invalid" as const,
-      message: parsed.message,
-    };
-  }
-
-  const input = parsed.data;
-
+/**
+ * Nominasi tidak lagi dibuat manual oleh moderator: seluruh nominasi aktif
+ * dihasilkan sistem dari penilaian & vote pengguna. Endpoint ini hanya
+ * memicu hitung ulang penuh (mis. setelah perubahan ambang di kode).
+ */
+export async function recomputeModeratorNominations() {
   return prisma.$transaction(async (tx) => {
-    const project = await tx.project.findUnique({
-      where: { id: input.projectId },
-      select: {
-        id: true,
-        publicationStatus: true,
-      },
-    });
-
-    if (!project) {
-      return {
-        ok: false as const,
-        reason: "not-found" as const,
-        message: "Proyek tidak ditemukan.",
-      };
-    }
-
-    const [existingNominations, verifiedAgg] = await Promise.all([
-      tx.nominations.findMany({
-        where: {
-          projectId: input.projectId,
-          awardType: input.awardType,
-        },
-        select: {
-          awardType: true,
-          periodLabel: true,
-        },
-      }),
-      tx.voteBatch.aggregate({
-        where: {
-          projectId: input.projectId,
-          isFlaggedBot: false,
-        },
-        _sum: { clicksValid: true },
-      }),
-    ]);
-
-    const verifiedVoteCount = verifiedAgg._sum.clicksValid ?? 0;
-
-    const check = validateNominationCreationRules({
-      projectStatus: project.publicationStatus,
-      existingNominations,
-      input,
-      verifiedVoteCount,
-    });
-
-    if (!check.ok) {
-      return {
-        ok: false as const,
-        reason: "invalid" as const,
-        message: check.message,
-      };
-    }
-
-    const created = await tx.nominations.create({
-      data: {
-        projectId: input.projectId,
-        awardType: input.awardType,
-        periodLabel: input.periodLabel,
-        notes: input.notes,
-        curatedByUserId: actor.id,
-      },
-      select: {
-        id: true,
-        projectId: true,
-        awardType: true,
-        periodLabel: true,
-        notes: true,
-        awardedAt: true,
-        project: {
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            angkatan: true,
-            publicationStatus: true,
-          },
-        },
-        curatedByUser: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-    });
-
-    return { ok: true as const, nomination: created };
+    const derived = await recomputeSystemNominations(tx);
+    return { count: derived.length };
   });
 }
 
+/**
+ * Moderator hanya boleh menghapus nominasi LEGACY_CURATED (kurasi lama).
+ * Nominasi sistem tidak dapat dihapus manual karena akan dihasilkan ulang
+ * oleh recompute selama ambang penilaian/vote masih terpenuhi.
+ */
 export async function deleteModeratorNomination(nominationId: string) {
   const normalizedId = nominationId.trim();
   if (!normalizedId) {
@@ -157,10 +65,13 @@ export async function deleteModeratorNomination(nominationId: string) {
 
   const existing = await prisma.nominations.findUnique({
     where: { id: normalizedId },
-    select: { id: true },
+    select: { id: true, source: true },
   });
   if (!existing) {
     return { ok: false as const, reason: "not-found" as const };
+  }
+  if (existing.source !== NominationSource.LEGACY_CURATED) {
+    return { ok: false as const, reason: "system-managed" as const };
   }
 
   await prisma.nominations.delete({

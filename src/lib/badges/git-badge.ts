@@ -3,11 +3,15 @@ import {
   BadgeMode,
   BadgeTheme,
   BadgeType,
+  NominationSource,
   ProjectMemberRole,
   PublicationStatus,
   VoteTier,
 } from "@prisma/client";
-import { ALL_AWARD_META, isCuratedAwardType } from "@/lib/projects/awards";
+import {
+  ALL_AWARD_META,
+  MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE,
+} from "@/lib/projects/awards";
 import { resolveVoteTier } from "@/lib/votes/validation";
 
 export const BADGE_TYPES = [
@@ -25,7 +29,7 @@ export const BADGE_TYPE_LABELS: Record<BadgeType, string> = {
   VOTE_TIER: "Tier Apresiasi",
   LEADERBOARD_POS: "Posisi Leaderboard",
   PERIOD_META: "Angkatan & Periode",
-  AWARD: "Penghargaan Terkurasi",
+  AWARD: "Nominasi Sistem Pengguna",
 };
 
 export const BADGE_MODES = [BadgeMode.DYNAMIC, BadgeMode.SNAPSHOT] as const;
@@ -94,7 +98,11 @@ export type BadgeProjectContext = {
     positionTitle: string;
     validatedVotes: number;
   } | null;
-  awards: ReadonlyArray<{ awardType: AwardType }>;
+  awards: ReadonlyArray<{
+    awardType: AwardType;
+    source?: NominationSource;
+    validatedVotes?: number | null;
+  }>;
 };
 
 export function validateBadgeCreateInput(
@@ -240,11 +248,15 @@ export function buildBadgeSnapshotPayload(
       };
 
     case BadgeType.AWARD: {
-      const eligibleAward = project.awards.find(
+      // Daftar awards publik hanya berisi nominasi sistem (penilaian/vote
+      // pengguna); badge menampilkan nominasi pertama proyek tersebut.
+      // People's Choice tetap mensyaratkan bukti vote tervalidasi.
+      const eligibleAward = project.awards?.find(
         (award) =>
-          isCuratedAwardType(award.awardType) ||
-          (award.awardType === AwardType.PEOPLES_CHOICE &&
-            project.totalVotesCached > 0),
+          award.source !== NominationSource.LEGACY_CURATED &&
+          (award.awardType !== AwardType.PEOPLES_CHOICE ||
+            (award.validatedVotes ?? project.totalVotesCached) >=
+              MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE),
       );
       return {
         label: "AWARD",

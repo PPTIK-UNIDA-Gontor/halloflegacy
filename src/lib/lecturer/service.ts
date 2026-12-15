@@ -6,12 +6,18 @@ import {
   PublicationStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
+import { recomputeSystemNominations } from "@/lib/nominations/service";
 import {
   projectActivityListSelection,
   recordProjectActivity,
   type ProjectActivityActor,
 } from "@/lib/projects/activity";
-import type { LecturerReviewInput } from "./validation";
+import { recomputeRankingSnapshots } from "@/lib/ranking/service";
+import {
+  canLecturerTransition,
+  lecturerActionRequiresNote,
+  type LecturerReviewInput,
+} from "./validation";
 
 export async function getLecturerProjects() {
   const projects = await prisma.project.findMany({
@@ -89,12 +95,12 @@ export async function reviewProject(
   actor: ProjectActivityActor,
 ) {
   return prisma.$transaction(async (tx) => {
-    const previousReviewValues = await tx.project.findFirst({
-      where: {
-        id: projectId,
-        publicationStatus: PublicationStatus.PENDING_REVIEW,
-      },
+    const project = await tx.project.findUnique({
+      where: { id: projectId },
       select: {
+        id: true,
+        publicationStatus: true,
+        academicTermId: true,
         repoAccess: true,
         accessReason: true,
         isRepoArchived: true,
@@ -106,10 +112,35 @@ export async function reviewProject(
       },
     });
 
+    if (!project) {
+      return { ok: false as const, reason: "not-found" as const };
+    }
+
+    const fromStatus = project.publicationStatus;
+
+    if (!canLecturerTransition(fromStatus, input.publicationStatus)) {
+      return {
+        ok: false as const,
+        reason: "invalid-transition" as const,
+        fromStatus,
+      };
+    }
+
+    if (
+      lecturerActionRequiresNote(fromStatus, input.publicationStatus) &&
+      !input.reviewNote
+    ) {
+      return {
+        ok: false as const,
+        reason: "note-required" as const,
+        fromStatus,
+      };
+    }
+
     const updated = await tx.project.updateMany({
       where: {
         id: projectId,
-        publicationStatus: PublicationStatus.PENDING_REVIEW,
+        publicationStatus: fromStatus,
       },
       data: {
         publicationStatus: input.publicationStatus,
@@ -123,13 +154,10 @@ export async function reviewProject(
     });
 
     if (updated.count === 0) {
-      const exists = await tx.project.findUnique({
-        where: { id: projectId },
-        select: { id: true },
-      });
       return {
         ok: false as const,
-        reason: exists ? ("already-reviewed" as const) : ("not-found" as const),
+        reason: "invalid-transition" as const,
+        fromStatus,
       };
     }
 
@@ -139,31 +167,27 @@ export async function reviewProject(
       ARCHIVED: ProjectActivityType.ARCHIVED,
       UNAVAILABLE: ProjectActivityType.MARKED_UNAVAILABLE,
     } satisfies Record<LecturerReviewInput["publicationStatus"], ProjectActivityType>;
-    const changedFields = previousReviewValues
-      ? [
-          ...(previousReviewValues.repoAccess !== input.repoAccess
-            ? ["repoAccess"]
-            : []),
-          ...(previousReviewValues.accessReason !== input.accessReason
-            ? ["accessReason"]
-            : []),
-          ...(previousReviewValues.isRepoArchived !== input.isRepoArchived
-            ? ["isRepoArchived"]
-            : []),
-        ]
-      : [];
+    const changedFields = [
+      ...(project.repoAccess !== input.repoAccess ? ["repoAccess"] : []),
+      ...(project.accessReason !== input.accessReason
+        ? ["accessReason"]
+        : []),
+      ...(project.isRepoArchived !== input.isRepoArchived
+        ? ["isRepoArchived"]
+        : []),
+    ];
 
     const activity = await recordProjectActivity(tx, {
       projectId,
       actor,
       activityType: activityTypeByStatus[input.publicationStatus],
-      fromStatus: PublicationStatus.PENDING_REVIEW,
+      fromStatus,
       toStatus: input.publicationStatus,
       note: input.reviewNote,
       changedFields,
     });
 
-    const creatorId = previousReviewValues?.members[0]?.userId;
+    const creatorId = project.members[0]?.userId;
     if (creatorId) {
       await tx.projectNotification.create({
         data: {
@@ -171,6 +195,16 @@ export async function reviewProject(
           projectActivityId: activity.id,
         },
       });
+    }
+
+    const involvesPublication =
+      fromStatus === PublicationStatus.PUBLISHED ||
+      input.publicationStatus === PublicationStatus.PUBLISHED;
+    if (involvesPublication) {
+      await recomputeRankingSnapshots(tx, {
+        academicTermId: project.academicTermId,
+      });
+      await recomputeSystemNominations(tx);
     }
 
     return { ok: true as const };

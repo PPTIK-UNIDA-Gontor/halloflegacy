@@ -1,10 +1,47 @@
-import { RepoAccess } from "@prisma/client";
+import { PublicationStatus, RepoAccess } from "@prisma/client";
 
 type ReviewPublicationStatus =
   | "REVISION_REQUESTED"
   | "PUBLISHED"
   | "ARCHIVED"
   | "UNAVAILABLE";
+
+/**
+ * Transisi status yang boleh dilakukan dosen. Selain dari PENDING_REVIEW,
+ * dosen juga dapat membatalkan penerbitan proyek PUBLISHED (menjadi
+ * REVISION_REQUESTED/ARCHIVED/UNAVAILABLE) dan menerbitkan kembali proyek
+ * ARCHIVED/UNAVAILABLE. REVISION_REQUESTED menunggu edit pemilik proyek.
+ */
+export const LECTURER_TRANSITIONS: Record<
+  PublicationStatus,
+  ReadonlyArray<ReviewPublicationStatus>
+> = {
+  DRAFT: [],
+  PENDING_REVIEW: ["REVISION_REQUESTED", "PUBLISHED", "ARCHIVED", "UNAVAILABLE"],
+  REVISION_REQUESTED: [],
+  PUBLISHED: ["REVISION_REQUESTED", "ARCHIVED", "UNAVAILABLE"],
+  ARCHIVED: ["PUBLISHED", "UNAVAILABLE"],
+  UNAVAILABLE: ["PUBLISHED", "ARCHIVED"],
+};
+
+export function canLecturerTransition(
+  fromStatus: PublicationStatus,
+  toStatus: ReviewPublicationStatus,
+): boolean {
+  return LECTURER_TRANSITIONS[fromStatus].includes(toStatus);
+}
+
+/** Catatan wajib: permintaan revisi (selalu) dan pembatalan proyek terbit. */
+export function lecturerActionRequiresNote(
+  fromStatus: PublicationStatus,
+  toStatus: ReviewPublicationStatus,
+): boolean {
+  if (toStatus === "REVISION_REQUESTED") return true;
+  return (
+    fromStatus === PublicationStatus.PUBLISHED &&
+    (toStatus === "ARCHIVED" || toStatus === "UNAVAILABLE")
+  );
+}
 
 export type LecturerReviewInput = {
   publicationStatus: ReviewPublicationStatus;

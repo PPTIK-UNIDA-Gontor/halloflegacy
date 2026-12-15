@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { validateLecturerReview } from "./validation";
+import { PublicationStatus } from "@prisma/client";
+import {
+  canLecturerTransition,
+  lecturerActionRequiresNote,
+  validateLecturerReview,
+} from "./validation";
 
 const validReview = {
   publicationStatus: "PUBLISHED",
@@ -65,5 +70,61 @@ describe("validateLecturerReview", () => {
         reviewNote: "Mohon lengkapi deskripsi dampak proyek.",
       },
     });
+  });
+});
+
+describe("lecturer transitions incl. cancelling published projects", () => {
+  it("allows cancelling a PUBLISHED project via revision/archive/unavailable", () => {
+    expect(
+      canLecturerTransition(PublicationStatus.PUBLISHED, "ARCHIVED"),
+    ).toBe(true);
+    expect(
+      canLecturerTransition(PublicationStatus.PUBLISHED, "UNAVAILABLE"),
+    ).toBe(true);
+    expect(
+      canLecturerTransition(
+        PublicationStatus.PUBLISHED,
+        "REVISION_REQUESTED",
+      ),
+    ).toBe(true);
+    expect(
+      canLecturerTransition(PublicationStatus.PUBLISHED, "PUBLISHED"),
+    ).toBe(false);
+  });
+
+  it("allows re-publishing archived/unavailable projects but blocks revision-requested", () => {
+    expect(canLecturerTransition(PublicationStatus.ARCHIVED, "PUBLISHED")).toBe(
+      true,
+    );
+    expect(
+      canLecturerTransition(PublicationStatus.UNAVAILABLE, "PUBLISHED"),
+    ).toBe(true);
+    expect(
+      canLecturerTransition(
+        PublicationStatus.REVISION_REQUESTED,
+        "PUBLISHED",
+      ),
+    ).toBe(false);
+    expect(canLecturerTransition(PublicationStatus.DRAFT, "PUBLISHED")).toBe(
+      false,
+    );
+  });
+
+  it("requires a note when cancelling a published project", () => {
+    expect(
+      lecturerActionRequiresNote(PublicationStatus.PUBLISHED, "ARCHIVED"),
+    ).toBe(true);
+    expect(
+      lecturerActionRequiresNote(PublicationStatus.PUBLISHED, "UNAVAILABLE"),
+    ).toBe(true);
+    expect(
+      lecturerActionRequiresNote(
+        PublicationStatus.PENDING_REVIEW,
+        "ARCHIVED",
+      ),
+    ).toBe(false);
+    expect(
+      lecturerActionRequiresNote(PublicationStatus.PUBLISHED, "PUBLISHED"),
+    ).toBe(false);
   });
 });

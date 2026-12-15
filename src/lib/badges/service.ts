@@ -5,6 +5,7 @@ import {
   BadgeAuditAction,
   BadgeMode,
   BadgeStatus,
+  NominationSource,
   Prisma,
   ProjectMemberRole,
   PublicationStatus,
@@ -54,8 +55,13 @@ async function loadBadgeProjectContext(
         take: 1,
       },
       nominations: {
+        where: {
+          source: {
+            in: [NominationSource.USER_ASSESSMENT, NominationSource.USER_VOTE],
+          },
+        },
         orderBy: { awardedAt: "desc" },
-        select: { awardType: true },
+        select: { awardType: true, source: true, validatedVotes: true },
         take: 5,
       },
     },

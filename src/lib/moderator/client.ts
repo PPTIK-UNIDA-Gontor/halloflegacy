@@ -1,6 +1,7 @@
 import type {
   AwardType,
   LineageRelationType,
+  NominationSource,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -16,8 +17,12 @@ export type ModeratorNomination = {
   id: string;
   projectId: string;
   awardType: AwardType;
+  source: NominationSource;
   periodLabel: string | null;
   notes: string | null;
+  assessmentScore: number | null;
+  assessorCount: number | null;
+  validatedVotes: number | null;
   awardedAt: string;
   project: {
     id: string;
@@ -125,18 +130,13 @@ export async function getModeratorNominations(): Promise<{
   );
 }
 
-export async function createModeratorNomination(payload: {
-  projectId: string;
-  awardType: AwardType;
-  periodLabel?: string | null;
-  notes?: string | null;
-}): Promise<{ nomination: ModeratorNomination }> {
-  return requestJson<{ nomination: ModeratorNomination }>(
-    "/api/moderator/nominations",
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    },
+export async function recomputeModeratorNominations(): Promise<{
+  recomputed: number;
+  message?: string;
+}> {
+  return requestJson<{ recomputed: number; message?: string }>(
+    "/api/moderator/nominations/recompute",
+    { method: "POST" },
   );
 }
 
