@@ -1,4 +1,4 @@
-import type { ProjectSubmissionPayload } from "./client";
+import type { ProjectSubmissionPayload } from "@/lib/projects/client";
 
 export const MAX_PROJECT_COLLABORATORS = 10;
 

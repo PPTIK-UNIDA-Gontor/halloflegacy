@@ -1,4 +1,4 @@
-import { ASSESSMENT_DIMENSIONS, type AssessmentScoreSet } from "@/lib/projects/awards";
+import { ASSESSMENT_DIMENSIONS, type AssessmentScoreSet } from "@/lib/projects/shared/awards";
 
 export const MIN_ASSESSMENT_SCORE = 1;
 export const MAX_ASSESSMENT_SCORE = 5;

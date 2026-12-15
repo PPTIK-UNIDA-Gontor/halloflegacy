@@ -8,7 +8,7 @@ import {
   parseLineageDraftList,
   type LineageDraftInput,
   type NormalizedLineageDraft,
-} from "@/lib/projects/lineage";
+} from "@/lib/projects/shared/lineage";
 import {
   validateProjectSubmission,
   type ProjectSubmissionInput,

@@ -7,7 +7,7 @@ import {
   MAX_LINEAGE_NOTES_LENGTH,
   MAX_PROJECT_LINEAGES,
   type LineageDraftInput,
-} from "@/lib/projects/lineage";
+} from "@/lib/projects/shared/lineage";
 import type { LineageRelationType } from "@prisma/client";
 
 export type LineageCandidateProject = {

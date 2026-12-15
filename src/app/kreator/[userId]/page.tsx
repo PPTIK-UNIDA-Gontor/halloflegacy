@@ -18,7 +18,7 @@ import {
   PROJECT_TYPE_LABELS,
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
-} from "@/lib/public-projects/constants";
+} from "@/lib/public-projects/project/constants";
 import { getPublicCreatorProfile } from "@/lib/public-projects/service";
 
 const loadCreatorProfile = cache(getPublicCreatorProfile);

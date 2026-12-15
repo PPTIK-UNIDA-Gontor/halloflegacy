@@ -7,7 +7,7 @@ import {
   type ArchitectureTelemetryData,
   type CollaborationShowcaseData,
   type DewanArsitekData,
-} from "./ecosystem";
+} from "@/lib/public-projects/ecosystem/mapper";
 
 async function loadPublicEcosystemBundle() {
   const [

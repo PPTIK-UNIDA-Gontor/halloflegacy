@@ -5,7 +5,7 @@ import {
   deriveSystemNominations,
   MIN_ASSESSORS_FOR_NOMINATION,
   MIN_AVERAGE_ASSESSMENT_SCORE,
-} from "./awards";
+} from "@/lib/projects/shared/awards";
 
 const scores = (v: number) => ({
   architectureScore: v,

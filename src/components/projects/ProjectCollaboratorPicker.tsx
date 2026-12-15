@@ -6,7 +6,7 @@ import {
   searchProjectCollaborators,
   type ProjectCollaborator,
 } from "@/lib/projects/client";
-import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/options";
+import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/shared/options";
 
 export default function ProjectCollaboratorPicker({
   value,

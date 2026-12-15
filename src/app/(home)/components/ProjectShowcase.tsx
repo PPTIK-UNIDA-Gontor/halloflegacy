@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Award } from "lucide-react";
-import { ALL_AWARD_META } from "@/lib/projects/awards";
-import type { PublicHomeAwardHighlight } from "@/lib/public-projects/types";
+import { ALL_AWARD_META } from "@/lib/projects/shared/awards";
+import type { PublicHomeAwardHighlight } from "@/lib/public-projects/project/types";
 
 export default function ProjectShowcase({
   nominations = [],

@@ -9,23 +9,23 @@ import {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
+import { TECH_STACK_CATEGORIES } from "@/lib/projects/shared/tech-stack";
 import {
   mapPublicCreatorProfile,
   mapPublicProjectDetail,
   mapPublicProjectSummary,
   mapPublicSystemNominations,
-} from "./mapper";
+} from "@/lib/public-projects/project/mapper";
 import type {
   PublicCreatorProfile,
   PublicHomeAwardHighlight,
   PublicProject,
   PublicProjectDetail,
   PublicProjectGalleryData,
-} from "./types";
+} from "@/lib/public-projects/project/types";
 
-import { loadOpenGraph } from "./open-graph";
-import { resolveVideoEmbedTarget } from "./video-embed";
+import { loadOpenGraph } from "@/lib/public-projects/media/open-graph";
+import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
 
 const publicTechStackSelect = {
   where: {

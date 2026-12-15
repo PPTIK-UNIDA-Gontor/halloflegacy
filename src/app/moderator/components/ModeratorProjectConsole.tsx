@@ -30,8 +30,8 @@ import type { ProjectMetadataInput } from "@/lib/moderator/validation";
 import {
   LINEAGE_RELATION_LABELS,
   type LineageDraftInput,
-} from "@/lib/projects/lineage";
-import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/lineage";
+import type { CustomTechStackInput } from "@/lib/projects/shared/tech-stack";
 
 const PROJECT_TYPES = [
   { value: "COURSEWORK", label: "Proyek Mata Kuliah" },

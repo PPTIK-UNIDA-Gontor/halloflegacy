@@ -3,14 +3,14 @@ import { ProjectType, RepoAccess, StudyLevel } from "@prisma/client";
 import {
   groupTechStackByCategory,
   type TechStackOption,
-} from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 import {
   buildCatalogUrlWithTech,
   extractUsedTechStackOptions,
   filterAndSortGalleryProjects,
   resolveSelectedTechSlug,
-} from "./gallery-filters";
-import type { PublicProject } from "./types";
+} from "@/lib/public-projects/gallery/filters";
+import type { PublicProject } from "@/lib/public-projects/project/types";
 
 const TS: TechStackOption = {
   id: "tax-ts",

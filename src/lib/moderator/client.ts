@@ -10,7 +10,7 @@ import type {
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
 import type { ProjectActivityRecord, ProjectSupervisorOption } from "@/lib/projects/client";
-import type { TechStackOption } from "@/lib/projects/tech-stack";
+import type { TechStackOption } from "@/lib/projects/shared/tech-stack";
 import type { ProjectMetadataInput } from "./validation";
 
 export type ModeratorNomination = {

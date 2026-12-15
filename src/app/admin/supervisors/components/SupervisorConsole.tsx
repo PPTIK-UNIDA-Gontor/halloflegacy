@@ -20,7 +20,7 @@ import {
   updateSupervisor,
   type SupervisorDto,
   type SupervisorPayload,
-} from "@/lib/admin/supervisors-client";
+} from "@/lib/admin/supervisors/client";
 
 type SupervisorForm = SupervisorPayload;
 

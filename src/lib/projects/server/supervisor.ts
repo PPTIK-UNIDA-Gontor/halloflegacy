@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@prisma/client";
-import type { ProjectSupervisorOption } from "./client";
+import type { ProjectSupervisorOption } from "@/lib/projects/client";
 
 type SupervisorResolution =
   | {

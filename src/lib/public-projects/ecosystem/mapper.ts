@@ -5,7 +5,7 @@ import {
   RepoAccess,
   UserRole,
 } from "@prisma/client";
-import { isPublicSourceAccess } from "./mapper";
+import { isPublicSourceAccess } from "@/lib/public-projects/project/mapper";
 
 export type ArchitectureTelemetryData = {
   publishedProjectsCount: number;

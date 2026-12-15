@@ -1,4 +1,4 @@
-import { resolveVideoEmbedTarget } from "@/lib/public-projects/video-embed";
+import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
 
 type DemoVideoPreviewProps = {
   url: string;

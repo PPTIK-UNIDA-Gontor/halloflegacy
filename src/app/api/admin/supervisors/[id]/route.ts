@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdminApi } from "@/lib/auth/server";
 import { prisma } from "@/lib/database/prisma";
-import { validateSupervisor } from "@/lib/admin/supervisor-validation";
+import { validateSupervisor } from "@/lib/admin/supervisors/validation";
 
 const DUPLICATE_MESSAGE =
   "Supervisor dengan nama, NIDN, atau email tersebut sudah ada.";

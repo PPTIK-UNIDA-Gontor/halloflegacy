@@ -5,7 +5,7 @@ import {
   RepoAccess,
   UserRole,
 } from "@prisma/client";
-import { mapPublicEcosystemData } from "./ecosystem";
+import { mapPublicEcosystemData } from "@/lib/public-projects/ecosystem/mapper";
 
 describe("mapPublicEcosystemData", () => {
   it("filters to PUBLISHED projects and separates public-source vs restricted repos and student creators", () => {

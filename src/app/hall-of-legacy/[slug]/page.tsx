@@ -18,23 +18,23 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { ALL_AWARD_META } from "@/lib/projects/awards";
-import { LINEAGE_RELATION_LABELS } from "@/lib/projects/lineage";
+import { ALL_AWARD_META } from "@/lib/projects/shared/awards";
+import { LINEAGE_RELATION_LABELS } from "@/lib/projects/shared/lineage";
 import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
 import { DemoVideoPreview } from "@/components/projects/DemoVideoPreview";
-import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
+import { groupTechStackByCategory } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
-} from "@/lib/public-projects/constants";
+} from "@/lib/public-projects/project/constants";
 import { getPublicProjectBySlug } from "@/lib/public-projects/service";
 import {
   loadOpenGraph,
   type OpenGraphData,
-} from "@/lib/public-projects/open-graph";
-import { resolveVideoEmbedTarget } from "@/lib/public-projects/video-embed";
-import type { PublicProjectLineageItem } from "@/lib/public-projects/types";
+} from "@/lib/public-projects/media/open-graph";
+import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
+import type { PublicProjectLineageItem } from "@/lib/public-projects/project/types";
 
 const loadPublicProject = cache(getPublicProjectBySlug);
 

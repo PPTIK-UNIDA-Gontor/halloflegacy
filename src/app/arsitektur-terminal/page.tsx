@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
-import { getArchitectureTelemetryData } from "@/lib/public-projects/ecosystem.server";
+import { getArchitectureTelemetryData } from "@/lib/public-projects/ecosystem/server";
 
 export const metadata: Metadata = {
   title: "Arsitektur & Terminal",

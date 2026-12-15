@@ -9,7 +9,7 @@ import {
   buildTechStackAtlasData,
   type RawAtlasProject,
   type RawAtlasTaxonomy,
-} from "./tech-stack-atlas-mapper";
+} from "@/lib/public-projects/tech-stack-atlas/mapper";
 
 const sampleTaxonomies: RawAtlasTaxonomy[] = [
   {

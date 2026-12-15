@@ -6,12 +6,12 @@ import {
   TaxonomyCategory,
 } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
-import { TECH_STACK_CATEGORIES } from "@/lib/projects/tech-stack";
-import { getCuratedTechStackOptions } from "@/lib/projects/tech-stack-server";
+import { TECH_STACK_CATEGORIES } from "@/lib/projects/shared/tech-stack";
+import { getCuratedTechStackOptions } from "@/lib/projects/server/tech-stack";
 import {
   buildTechStackAtlasData,
   type TechStackAtlasData,
-} from "./tech-stack-atlas-mapper";
+} from "@/lib/public-projects/tech-stack-atlas/mapper";
 
 export async function getTechStackAtlasData(): Promise<TechStackAtlasData> {
   const [taxonomies, publishedProjects] = await Promise.all([

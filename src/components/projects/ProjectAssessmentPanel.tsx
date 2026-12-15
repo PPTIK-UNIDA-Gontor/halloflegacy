@@ -8,8 +8,8 @@ import {
   LoaderCircle,
   Star,
 } from "lucide-react";
-import { ALL_AWARD_META, ASSESSMENT_DIMENSIONS } from "@/lib/projects/awards";
-import type { AssessmentDimension } from "@/lib/projects/awards";
+import { ALL_AWARD_META, ASSESSMENT_DIMENSIONS } from "@/lib/projects/shared/awards";
+import type { AssessmentDimension } from "@/lib/projects/shared/awards";
 import type { AwardType } from "@prisma/client";
 
 type AssessmentSummary = {

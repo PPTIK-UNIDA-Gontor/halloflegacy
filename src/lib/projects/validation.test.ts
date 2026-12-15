@@ -3,8 +3,8 @@ import {
   validateProjectSubmission,
   validateTechStackTaxonomySelection,
 } from "./validation";
-import { MAX_PROJECT_COLLABORATORS } from "./options";
-import { MAX_PROJECT_TECH_STACK } from "./tech-stack";
+import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/shared/options";
+import { MAX_PROJECT_TECH_STACK } from "@/lib/projects/shared/tech-stack";
 
 const validSubmission = {
   academicTermId: "term-1",

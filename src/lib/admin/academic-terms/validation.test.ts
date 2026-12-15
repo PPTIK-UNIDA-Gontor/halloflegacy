@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { validateAcademicTerm } from "./academic-term-validation";
+import { validateAcademicTerm } from "@/lib/admin/academic-terms/validation";
 
 const validTerm = {
   academicYear: "2025/2026",

@@ -1,6 +1,6 @@
-import type { TechStackOption } from "@/lib/projects/tech-stack";
-import type { PublicProject } from "./types";
-import type { TechStackAtlasData } from "./tech-stack-atlas-mapper";
+import type { TechStackOption } from "@/lib/projects/shared/tech-stack";
+import type { PublicProject } from "@/lib/public-projects/project/types";
+import type { TechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas/mapper";
 
 export type ItPillarId = "cloud-security" | "ai-hpc";
 

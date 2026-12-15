@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getPilarItOverview } from "@/lib/public-projects/pilar-it.server";
+import { getPilarItOverview } from "@/lib/public-projects/pilar-it/server";
 import PilarItShowcase from "./components/PilarItShowcase";
 
 export const metadata: Metadata = {

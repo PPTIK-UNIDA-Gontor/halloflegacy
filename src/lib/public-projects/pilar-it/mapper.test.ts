@@ -6,9 +6,9 @@ import {
   StudyLevel,
   TaxonomyCategory,
 } from "@prisma/client";
-import { buildTechStackAtlasData } from "./tech-stack-atlas-mapper";
-import { mapPilarItOverview } from "./pilar-it";
-import type { PublicProject } from "./types";
+import { buildTechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas/mapper";
+import { mapPilarItOverview } from "@/lib/public-projects/pilar-it/mapper";
+import type { PublicProject } from "@/lib/public-projects/project/types";
 
 describe("mapPilarItOverview", () => {
   it("maps published projects and featured technology counts into the two IT pillars", () => {

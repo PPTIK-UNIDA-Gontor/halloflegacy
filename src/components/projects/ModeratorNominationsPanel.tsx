@@ -8,7 +8,7 @@ import {
   recomputeModeratorNominations,
   type ModeratorNomination,
 } from "@/lib/moderator/client";
-import { ALL_AWARD_META, getAwardLabel } from "@/lib/projects/awards";
+import { ALL_AWARD_META, getAwardLabel } from "@/lib/projects/shared/awards";
 
 type ModeratorNominationsPanelProps = {
   nominations: ModeratorNomination[];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { validateSupervisor } from "./supervisor-validation";
+import { validateSupervisor } from "@/lib/admin/supervisors/validation";
 
 const validSupervisor = {
   name: "Dr. Hendra Wijaya, M.Kom.",

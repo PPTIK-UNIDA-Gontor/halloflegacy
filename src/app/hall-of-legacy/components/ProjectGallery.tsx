@@ -24,21 +24,21 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
-import { ALL_AWARD_META } from "@/lib/projects/awards";
-import { groupTechStackByCategory } from "@/lib/projects/tech-stack";
+import { ALL_AWARD_META } from "@/lib/projects/shared/awards";
+import { groupTechStackByCategory } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
-} from "@/lib/public-projects/constants";
+} from "@/lib/public-projects/project/constants";
 import {
   buildCatalogUrlWithTech,
   extractUsedTechStackOptions,
   filterAndSortGalleryProjects,
   resolveSelectedTechSlug,
   type GallerySortOrder,
-} from "@/lib/public-projects/gallery-filters";
-import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/types";
+} from "@/lib/public-projects/gallery/filters";
+import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/project/types";
 
 const PROJECT_TYPES: Record<
   ProjectType,

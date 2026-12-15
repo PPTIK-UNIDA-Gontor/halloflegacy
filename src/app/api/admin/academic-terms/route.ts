@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdminApi } from "@/lib/auth/server";
 import { prisma } from "@/lib/database/prisma";
-import { validateAcademicTerm } from "@/lib/admin/academic-term-validation";
+import { validateAcademicTerm } from "@/lib/admin/academic-terms/validation";
 
 export async function GET(request: Request) {
   const authResult = await requireAdminApi(request);

@@ -3,8 +3,8 @@ import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
   type TechStackOption,
-} from "@/lib/projects/tech-stack";
-import type { PublicProject } from "./types";
+} from "@/lib/projects/shared/tech-stack";
+import type { PublicProject } from "@/lib/public-projects/project/types";
 
 export type GallerySortOrder = "newest" | "oldest" | "title";
 

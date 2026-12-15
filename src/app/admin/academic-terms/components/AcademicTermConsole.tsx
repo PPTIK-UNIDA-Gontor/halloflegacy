@@ -20,7 +20,7 @@ import {
   updateAcademicTerm,
   type AcademicTermDto,
   type AcademicTermPayload,
-} from "@/lib/admin/academic-terms-client";
+} from "@/lib/admin/academic-terms/client";
 
 const EMPTY_FORM: AcademicTermPayload = {
   academicYear: "",

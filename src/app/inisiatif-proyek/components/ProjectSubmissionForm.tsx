@@ -21,12 +21,12 @@ import {
   type ProjectSubmissionPayload,
   type ProjectSubmissionResult,
 } from "@/lib/projects/client";
-import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
+import type { CustomTechStackInput } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPES,
   REPO_ACCESS_OPTIONS,
   STUDY_LEVELS,
-} from "@/lib/projects/options";
+} from "@/lib/projects/shared/options";
 
 type ProjectSubmissionFormProps = {
   creatorAngkatan: number | null;

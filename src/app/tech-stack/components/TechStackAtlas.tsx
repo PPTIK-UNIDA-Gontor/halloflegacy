@@ -16,15 +16,15 @@ import {
   TECH_STACK_CATEGORIES,
   TECH_STACK_CATEGORY_META,
   type TechStackCategory,
-} from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
   STUDY_LEVEL_LABELS,
-} from "@/lib/public-projects/constants";
+} from "@/lib/public-projects/project/constants";
 import type {
   AtlasTechnologyItem,
   TechStackAtlasData,
-} from "@/lib/public-projects/tech-stack-atlas-mapper";
+} from "@/lib/public-projects/tech-stack-atlas/mapper";
 
 type CategoryFilter = "ALL" | TechStackCategory;
 

@@ -14,8 +14,8 @@ import {
   createAngkatan,
   deleteAngkatan,
   getAdminAngkatas,
-} from "@/lib/admin/angkas-client";
-import { ANGKATAN_MAX_YEAR, ANGKATAN_MIN_YEAR } from "@/lib/admin/angkatan-validation";
+} from "@/lib/admin/angkatas/client";
+import { ANGKATAN_MAX_YEAR, ANGKATAN_MIN_YEAR } from "@/lib/admin/angkatas/validation";
 
 const inputClassName =
   "mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]";

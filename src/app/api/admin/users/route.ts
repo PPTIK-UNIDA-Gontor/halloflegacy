@@ -6,7 +6,7 @@ import { parseUserRole, requireAdminApi } from "@/lib/auth/server";
 import {
   adminUserSelect,
   validateAdminUserPayload,
-} from "@/lib/admin/user-validation";
+} from "@/lib/admin/users/validation";
 
 export async function GET(request: NextRequest) {
   const authResult = await requireAdminApi(request);

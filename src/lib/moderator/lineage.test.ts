@@ -11,7 +11,7 @@ import { requireRoleApi } from "@/lib/auth/server";
 import {
   hasLineageCycle,
   validateLineageGraphUpdate,
-} from "@/lib/projects/lineage";
+} from "@/lib/projects/shared/lineage";
 import {
   MODERATOR_ALLOWED_ROLES,
   validateProjectMetadata,

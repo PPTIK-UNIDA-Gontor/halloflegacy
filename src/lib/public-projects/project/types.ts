@@ -8,7 +8,7 @@ import type {
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
-import type { TechStackOption } from "@/lib/projects/tech-stack";
+import type { TechStackOption } from "@/lib/projects/shared/tech-stack";
 
 export type PublicProjectAwardItem = {
   id: string;

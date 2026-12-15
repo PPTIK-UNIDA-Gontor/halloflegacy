@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { authClient, signOut, useSession } from "@/lib/auth/client";
 import { acceptProjectInvitation } from "@/lib/projects/client";
-import { getAvailableAngkatas } from "@/lib/angkas";
+import { getAvailableAngkatas } from "@/lib/angkatas/client";
 
 type AuthMode = "login" | "register";
 

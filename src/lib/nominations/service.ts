@@ -9,7 +9,7 @@ import { prisma } from "@/lib/database/prisma";
 import {
   deriveSystemNominations,
   type AssessmentScoreSet,
-} from "@/lib/projects/awards";
+} from "@/lib/projects/shared/awards";
 
 type PrismaExecutor = Prisma.TransactionClient | typeof prisma;
 

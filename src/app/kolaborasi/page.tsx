@@ -9,8 +9,8 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { getCollaborationShowcaseData } from "@/lib/public-projects/ecosystem.server";
-import { REPO_ACCESS_LABELS } from "@/lib/public-projects/constants";
+import { getCollaborationShowcaseData } from "@/lib/public-projects/ecosystem/server";
+import { REPO_ACCESS_LABELS } from "@/lib/public-projects/project/constants";
 
 export const metadata: Metadata = {
   title: "Kolaborasi",

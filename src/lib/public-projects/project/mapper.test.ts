@@ -16,7 +16,7 @@ import {
   mapPublicProjectSummary,
   mapPublicSystemNominations,
   type RawPublicProjectDetail,
-} from "./mapper";
+} from "@/lib/public-projects/project/mapper";
 
 function buildRawDetail(
   overrides: Partial<RawPublicProjectDetail> = {},

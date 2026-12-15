@@ -10,7 +10,7 @@ import type {
 import type {
   CustomTechStackInput,
   TechStackOption,
-} from "./tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 
 export type ProjectSubmissionTerm = {
   id: string;

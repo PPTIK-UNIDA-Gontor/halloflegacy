@@ -9,7 +9,7 @@ import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
   type TechStackCategory,
-} from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 
 export type AtlasProjectSummary = {
   id: string;

@@ -13,7 +13,7 @@ import {
   safeLinkedInProfileUrl,
   type RawPublicCreatorProfile,
   type RawPublicProjectSummary,
-} from "./mapper";
+} from "@/lib/public-projects/project/mapper";
 
 function makeProjectSummary(
   overrides: Partial<RawPublicProjectSummary> = {},

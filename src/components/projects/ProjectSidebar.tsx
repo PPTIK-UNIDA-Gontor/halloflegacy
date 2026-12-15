@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Star, Users, GraduationCap, Calendar, BookOpen } from "lucide-react";
 import { ProjectVoteButton } from "@/components/projects/ProjectVoteButton";
 import { AssessmentModal } from "@/components/projects/AssessmentModal";
-import { STUDY_LEVEL_LABELS } from "@/lib/public-projects/constants";
+import { STUDY_LEVEL_LABELS } from "@/lib/public-projects/project/constants";
 
 type ProjectSidebarProps = {
   projectId: string;

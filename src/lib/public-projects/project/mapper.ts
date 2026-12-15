@@ -15,7 +15,7 @@ import {
   TECH_STACK_CATEGORY_META,
   isAllowedTechStackCategory,
   type TechStackOption,
-} from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 import type {
   PublicCreatorProfile,
   PublicCreatorProject,
@@ -24,7 +24,7 @@ import type {
   PublicProjectAwardItem,
   PublicProjectDetail,
   PublicProjectLineageItem,
-} from "./types";
+} from "@/lib/public-projects/project/types";
 
 export function safeHttpUrl(value: string | null): string | null {
   if (!value) return null;

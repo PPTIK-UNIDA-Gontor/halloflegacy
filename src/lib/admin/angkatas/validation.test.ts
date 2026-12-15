@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   parseAngkatanId,
   validateAngkatanPayload,
-} from "./angkatan-validation";
+} from "@/lib/admin/angkatas/validation";
 
 describe("validateAngkatanPayload", () => {
   it("accepts a valid angkatan year", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { resolveVideoEmbedTarget } from "./video-embed";
+import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
 
 describe("resolveVideoEmbedTarget", () => {
   it("resolves watch URLs to a youtube embed", () => {

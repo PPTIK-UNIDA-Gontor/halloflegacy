@@ -25,12 +25,12 @@ import {
   type StudentProjectsResponse,
 } from "@/lib/projects/client";
 import type { ProjectSubmissionPayload } from "@/lib/projects/client";
-import type { CustomTechStackInput } from "@/lib/projects/tech-stack";
+import type { CustomTechStackInput } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPES,
   REPO_ACCESS_OPTIONS,
   STUDY_LEVELS,
-} from "@/lib/projects/options";
+} from "@/lib/projects/shared/options";
 
 const fieldClassName =
   "mt-2 w-full rounded-md border border-[#f2eeda]/15 bg-[#111111] px-4 py-3 text-sm normal-case text-[#f2eeda] outline-none transition-colors placeholder:text-[#77756d] focus:border-[#ee6436]";

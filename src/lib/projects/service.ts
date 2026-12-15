@@ -19,7 +19,7 @@ import {
   projectActivityListSelection,
   recordProjectActivity,
   type ProjectActivityActor,
-} from "./activity";
+} from "@/lib/projects/server/activity";
 import {
   getCuratedTechStackOptions,
   haveSameIdSet,
@@ -27,12 +27,12 @@ import {
   projectTechStackSelect,
   resolveTechStackTaxonomies,
   syncProjectTechStack,
-} from "./tech-stack-server";
+} from "@/lib/projects/server/tech-stack";
 import type { ProjectSubmissionInput } from "./validation";
 import {
   resolveSupervisorFields,
   supervisorOptionSelect,
-} from "./supervisor-server";
+} from "@/lib/projects/server/supervisor";
 
 export async function getProjectSubmissionOptions() {
   const [academicTerms, techStackOptions, supervisors] = await Promise.all([

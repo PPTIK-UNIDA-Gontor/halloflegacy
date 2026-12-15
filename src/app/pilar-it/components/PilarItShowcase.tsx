@@ -17,11 +17,11 @@ import {
   PROJECT_TYPE_LABELS,
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
-} from "@/lib/public-projects/constants";
+} from "@/lib/public-projects/project/constants";
 import type {
   ItPillarId,
   PilarItOverviewData,
-} from "@/lib/public-projects/pilar-it";
+} from "@/lib/public-projects/pilar-it/mapper";
 
 const PLATFORM_PILLARS = [
   {

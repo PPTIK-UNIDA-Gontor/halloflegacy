@@ -3,7 +3,7 @@ import { PrismaClient, UserRole } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
-import { CURATED_TECH_STACK_TAXONOMIES } from "../src/lib/projects/tech-stack";
+import { CURATED_TECH_STACK_TAXONOMIES } from "../src/lib/projects/shared/tech-stack";
 
 type SeedUserInput = {
   name: string;

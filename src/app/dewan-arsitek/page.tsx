@@ -8,7 +8,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { getDewanArsitekData } from "@/lib/public-projects/ecosystem.server";
+import { getDewanArsitekData } from "@/lib/public-projects/ecosystem/server";
 
 export const metadata: Metadata = {
   title: "Dewan Arsitek",

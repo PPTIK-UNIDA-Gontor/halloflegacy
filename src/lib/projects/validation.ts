@@ -3,13 +3,13 @@ import {
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
-import { MAX_PROJECT_COLLABORATORS } from "./options";
+import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/shared/options";
 import {
   isAllowedTechStackCategory,
   MAX_CUSTOM_TECH_STACK_NAME_LENGTH,
   MAX_PROJECT_TECH_STACK,
   type CustomTechStackInput,
-} from "./tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 
 export type ProjectSubmissionInput = {
   academicTermId: string;

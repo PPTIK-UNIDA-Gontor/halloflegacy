@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdminApi } from "@/lib/auth/server";
 import { prisma } from "@/lib/database/prisma";
-import { validateAngkatanPayload } from "@/lib/admin/angkatan-validation";
+import { validateAngkatanPayload } from "@/lib/admin/angkatas/validation";
 
 const DUPLICATE_MESSAGE = "Angkatan tersebut sudah tersedia.";
 

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getTechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas";
+import { getTechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas/server";
 import TechStackAtlas from "./components/TechStackAtlas";
 
 export const metadata: Metadata = {

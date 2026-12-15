@@ -10,11 +10,11 @@ import {
   projectActivityListSelection,
   recordProjectActivity,
   type ProjectActivityActor,
-} from "@/lib/projects/activity";
+} from "@/lib/projects/server/activity";
 import {
   validateLineageGraphUpdate,
   type NormalizedLineageDraft,
-} from "@/lib/projects/lineage";
+} from "@/lib/projects/shared/lineage";
 import {
   getCuratedTechStackOptions,
   haveSameIdSet,
@@ -22,7 +22,7 @@ import {
   projectTechStackSelect,
   resolveTechStackTaxonomies,
   syncProjectTechStack,
-} from "@/lib/projects/tech-stack-server";
+} from "@/lib/projects/server/tech-stack";
 import {
   validateProjectMetadata,
   type ValidatedProjectMetadata,
@@ -30,7 +30,7 @@ import {
 import {
   resolveSupervisorFields,
   supervisorOptionSelect,
-} from "@/lib/projects/supervisor-server";
+} from "@/lib/projects/server/supervisor";
 
 function normalizeLineageSignature(
   items: ReadonlyArray<{

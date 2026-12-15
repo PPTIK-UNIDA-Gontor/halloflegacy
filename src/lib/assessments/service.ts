@@ -9,7 +9,7 @@ import {
   MIN_AVERAGE_ASSESSMENT_SCORE,
   MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE,
   type AssessmentScoreSet,
-} from "@/lib/projects/awards";
+} from "@/lib/projects/shared/awards";
 import { parseAssessmentInput } from "./validation";
 
 export type ProjectAssessmentSummary = {

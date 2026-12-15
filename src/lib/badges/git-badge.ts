@@ -11,7 +11,7 @@ import {
 import {
   ALL_AWARD_META,
   MIN_VALIDATED_VOTES_FOR_PEOPLES_CHOICE,
-} from "@/lib/projects/awards";
+} from "@/lib/projects/shared/awards";
 import { resolveVoteTier } from "@/lib/votes/validation";
 
 export const BADGE_TYPES = [

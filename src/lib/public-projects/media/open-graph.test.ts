@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { fetchOpenGraph } from "./open-graph";
+import { fetchOpenGraph } from "@/lib/public-projects/media/open-graph";
 
 const originalFetch = globalThis.fetch;
 

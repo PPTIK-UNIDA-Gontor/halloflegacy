@@ -11,7 +11,7 @@ import {
   projectActivityListSelection,
   recordProjectActivity,
   type ProjectActivityActor,
-} from "@/lib/projects/activity";
+} from "@/lib/projects/server/activity";
 import { recomputeRankingSnapshots } from "@/lib/ranking/service";
 import {
   canLecturerTransition,

@@ -13,8 +13,8 @@ import {
   type CustomTechStackInput,
   type TechStackCategory,
   type TechStackOption,
-} from "./tech-stack";
-import { validateTechStackTaxonomySelection } from "./validation";
+} from "@/lib/projects/shared/tech-stack";
+import { validateTechStackTaxonomySelection } from "@/lib/projects/validation";
 
 const CATEGORY_SLUG_SUFFIX: Record<TechStackCategory, string> = {
   TECH_LANGUAGE: "lang",

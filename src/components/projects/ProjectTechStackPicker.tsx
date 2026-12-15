@@ -10,7 +10,7 @@ import {
   type CustomTechStackInput,
   type TechStackCategory,
   type TechStackOption,
-} from "@/lib/projects/tech-stack";
+} from "@/lib/projects/shared/tech-stack";
 
 type ProjectTechStackPickerProps = {
   options: TechStackOption[];
