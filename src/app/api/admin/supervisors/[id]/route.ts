@@ -46,15 +46,8 @@ export async function PATCH(
       const updated = await tx.supervisor.update({
         where: { id },
         data: validation.data,
-        include: { _count: { select: { projects: true } } },
+        include: { _count: { select: { projectSupervisors: true } } },
       });
-
-      if (updated.name !== undefined) {
-        await tx.project.updateMany({
-          where: { supervisorId: id },
-          data: { supervisorName: updated.name },
-        });
-      }
 
       return updated;
     });

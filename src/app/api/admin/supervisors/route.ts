@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   try {
     const supervisors = await prisma.supervisor.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
-      include: { _count: { select: { projects: true } } },
+      include: { _count: { select: { projectSupervisors: true } } },
     });
     return NextResponse.json({ supervisors });
   } catch (error) {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   try {
     const supervisor = await prisma.supervisor.create({
       data: validation.data,
-      include: { _count: { select: { projects: true } } },
+      include: { _count: { select: { projectSupervisors: true } } },
     });
     return NextResponse.json({ supervisor }, { status: 201 });
   } catch (error) {
