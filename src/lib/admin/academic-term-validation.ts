@@ -30,7 +30,7 @@ export function validateAcademicTerm(
   ) {
     return {
       ok: false,
-      message: "Tahun harus berformat berurutan, misalnya 2025/2026.",
+      message: "Tahun akademik harus berformat berurutan, misalnya 2025/2026.",
     };
   }
 
