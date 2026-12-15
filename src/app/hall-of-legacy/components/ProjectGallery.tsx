@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowUpRight,
-  Award,
   Blocks,
   BookOpen,
   BriefcaseBusiness,
@@ -39,6 +38,7 @@ import {
   type GallerySortOrder,
 } from "@/lib/public-projects/gallery/filters";
 import type { PublicProject, PublicProjectGalleryData } from "@/lib/public-projects/project/types";
+import { NominationRosetteBadge } from "@/app/hall-of-legacy/components/NominationRosetteBadge";
 
 const PROJECT_TYPES: Record<
   ProjectType,
@@ -100,9 +100,17 @@ function ProjectCard({
   const { Icon, label, art } = PROJECT_TYPES[project.projectType];
   const ogImage =
     !ogError && project.ogImageUrl?.trim() ? project.ogImageUrl.trim() : null;
+  const awards = project.awards ?? [];
+  const primaryAward = awards[0];
+  const extraAwardsCount = awards.length > 1 ? awards.length - 1 : 0;
+  const awardTitles = awards
+    .map((item) => ALL_AWARD_META[item.awardType].label)
+    .join(" · ");
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
+    <article className="group relative flex h-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
+      <NominationRosetteBadge awards={project.awards ?? []} />
+
       {ogImage ? (
         <div className="relative h-52 w-full overflow-hidden bg-[#141414]">
           <Image
@@ -123,20 +131,28 @@ function ProjectCard({
               <p className="text-[9px] tracking-[0.16em] text-white/75">
                 HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
               </p>
-              {project.totalVotesCached > 0 && (
+              {project.totalVotesCached > 0 && !primaryAward && (
                 <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
                   <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
                   {project.totalVotesCached}
                 </span>
               )}
             </div>
-            <div className="relative z-10">
-              <span className="inline-flex border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
-                {label.toUpperCase()}
-              </span>
-              <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
-                {project.angkatan}
-              </p>
+            <div className="relative z-10 flex items-end justify-between gap-3">
+              <div>
+                <span className="inline-flex border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
+                  {label.toUpperCase()}
+                </span>
+                <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+                  {project.angkatan}
+                </p>
+              </div>
+              {project.totalVotesCached > 0 && primaryAward && (
+                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
+                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                  {project.totalVotesCached}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -157,23 +173,32 @@ function ProjectCard({
             <p className="text-[9px] tracking-[0.16em] text-white/75">
               HALL OF LEGACY // {String(index + 1).padStart(2, "0")}
             </p>
-            {project.totalVotesCached > 0 && (
+            {project.totalVotesCached > 0 && !primaryAward && (
               <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
                 <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
                 {project.totalVotesCached}
               </span>
             )}
           </div>
-          <div className="relative z-10">
-            <span className="inline-flex border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
-              {label.toUpperCase()}
-            </span>
-            <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
-              {project.angkatan}
-            </p>
+          <div className="relative z-10 flex items-end justify-between gap-3">
+            <div>
+              <span className="inline-flex border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
+                {label.toUpperCase()}
+              </span>
+              <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+                {project.angkatan}
+              </p>
+            </div>
+            {project.totalVotesCached > 0 && primaryAward && (
+              <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
+                <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                {project.totalVotesCached}
+              </span>
+            )}
           </div>
         </div>
       )}
+
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] tracking-[0.11em] text-[#aaa79b]">
           <span>{project.academicTermLabel}</span>
@@ -257,25 +282,6 @@ function ProjectCard({
             {project.techStack.length > 4 && (
               <span className="border border-white/10 px-2 py-0.5 text-[9px] text-[#8c8a7f]">
                 +{project.techStack.length - 4}
-              </span>
-            )}
-          </div>
-        )}
-
-        {(project.awards?.length ?? 0) > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {(project.awards ?? []).slice(0, 2).map((award) => (
-              <span
-                className="inline-flex items-center gap-1 border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-amber-200"
-                key={award.id}
-              >
-                <Award aria-hidden="true" className="h-2.5 w-2.5" />
-                {ALL_AWARD_META[award.awardType].label}
-              </span>
-            ))}
-            {(project.awards?.length ?? 0) > 2 && (
-              <span className="border border-amber-300/20 px-2 py-0.5 text-[9px] text-amber-200/80">
-                +{(project.awards?.length ?? 0) - 2}
               </span>
             )}
           </div>
