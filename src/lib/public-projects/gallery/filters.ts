@@ -14,6 +14,7 @@ export type GalleryFilters = {
   cohort: string;
   techSlug: string | "ALL";
   sortOrder: GallerySortOrder;
+  onlyWithVerifiedAchievements?: boolean;
 };
 
 export function extractUsedTechStackOptions(
@@ -91,6 +92,12 @@ export function filterAndSortGalleryProjects(
     ) {
       return false;
     }
+    if (
+      filters.onlyWithVerifiedAchievements &&
+      !(project.achievements?.length ?? 0)
+    ) {
+      return false;
+    }
     if (!query) return true;
 
     const searchableText = [
@@ -103,6 +110,11 @@ export function filterAndSortGalleryProjects(
       project.academicTermLabel,
       ...project.members,
       ...project.techStack.map((item) => item.name),
+      ...(project.achievements ?? []).flatMap((achievement) => [
+        achievement.title,
+        achievement.organizer,
+        achievement.placementLabel,
+      ]),
     ]
       .filter(Boolean)
       .join(" ")

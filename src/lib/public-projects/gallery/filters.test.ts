@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { ProjectType, RepoAccess, StudyLevel } from "@prisma/client";
+import {
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
+  ProjectType,
+  RepoAccess,
+  StudyLevel,
+} from "@prisma/client";
 import {
   groupTechStackByCategory,
   type TechStackOption,
@@ -101,6 +107,21 @@ const sampleProjects: PublicProject[] = [
     projectType: ProjectType.RESEARCH,
     domain: "AI",
     publishedAt: "2026-11-01T00:00:00.000Z",
+    achievements: [
+      {
+        id: "ach-gemastik",
+        title: "Gemastik 2025",
+        organizer: "Kemendiktisaintek",
+        level: ProjectAchievementLevel.NATIONAL,
+        category: ProjectAchievementCategory.COMPETITION,
+        placementLabel: "Juara 1",
+        placementRank: 1,
+        awardedAt: "2025-11-01T00:00:00.000Z",
+        description: null,
+        evidenceUrl: "https://example.com/gemastik-2025",
+        lecturerReviewedAt: "2025-11-03T00:00:00.000Z",
+      },
+    ],
     techStack: [
       PY,
       DOCKER,
@@ -195,6 +216,27 @@ describe("filterAndSortGalleryProjects", () => {
       "zeta-cli",
       "alpha-portal",
     ]);
+  });
+
+  it("filters only projects with verified achievements and searches achievement text", () => {
+    const onlyAchieved = filterAndSortGalleryProjects(sampleProjects, {
+      search: "",
+      projectType: "ALL",
+      cohort: "ALL",
+      techSlug: "ALL",
+      sortOrder: "newest",
+      onlyWithVerifiedAchievements: true,
+    });
+    expect(onlyAchieved.map((p) => p.slug)).toEqual(["gamma-vision"]);
+
+    const byOrganizer = filterAndSortGalleryProjects(sampleProjects, {
+      search: "Kemendiktisaintek",
+      projectType: "ALL",
+      cohort: "ALL",
+      techSlug: "ALL",
+      sortOrder: "newest",
+    });
+    expect(byOrganizer.map((p) => p.slug)).toEqual(["gamma-vision"]);
   });
 });
 

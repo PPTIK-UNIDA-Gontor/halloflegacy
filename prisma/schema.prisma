@@ -15,7 +15,6 @@ enum UserRole {
   MODERATOR
 }
 
-
 enum StudyLevel {
   ROOKIE
   VANGUARD
@@ -50,6 +49,12 @@ enum ProjectActivityType {
   ARCHIVED
   MARKED_UNAVAILABLE
   METADATA_UPDATED
+  ACHIEVEMENT_SUBMITTED
+  ACHIEVEMENT_UPDATED
+  ACHIEVEMENT_VERIFIED
+  ACHIEVEMENT_REVISION_REQUESTED
+  ACHIEVEMENT_REJECTED
+  ACHIEVEMENT_REMOVED
 }
 
 enum RepoAccess {
@@ -167,6 +172,31 @@ enum NominationSource {
   LEGACY_CURATED
 }
 
+enum ProjectAchievementLevel {
+  INTERNATIONAL
+  NATIONAL
+  REGIONAL
+  UNIVERSITY
+  FACULTY
+  STUDY_PROGRAM
+}
+
+enum ProjectAchievementCategory {
+  COMPETITION
+  EXHIBITION_SHOWCASE
+  RESEARCH_PUBLICATION
+  GRANT_FUNDING
+  CERTIFICATION
+  INDUSTRY_RECOGNITION
+}
+
+enum ProjectAchievementVerificationStatus {
+  PENDING
+  VERIFIED
+  REVISION_REQUESTED
+  REJECTED
+}
+
 model User {
   id             String   @id @default(cuid())
   name           String
@@ -184,16 +214,18 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  sessions             Session[]
-  accounts             Account[]
-  projectMemberships   ProjectMember[]
-  projectActivities    ProjectActivity[]     @relation("ProjectActivityActor")
-  projectNotifications ProjectNotification[]
-  voteBatches          VoteBatch[]
-  projectAssessments   ProjectAssessment[]
-  curatedNominations   Nominations[]         @relation("CuratedByUser")
-  ownedBadges          GitBadge[]            @relation("BadgeOwner")
-  badgeAuditLogs       BadgeAuditLog[]       @relation("BadgeAuditActor")
+  sessions                     Session[]
+  accounts                     Account[]
+  projectMemberships           ProjectMember[]
+  projectActivities            ProjectActivity[]     @relation("ProjectActivityActor")
+  projectNotifications         ProjectNotification[]
+  voteBatches                  VoteBatch[]
+  projectAssessments           ProjectAssessment[]
+  curatedNominations           Nominations[]         @relation("CuratedByUser")
+  submittedProjectAchievements ProjectAchievement[]  @relation("ProjectAchievementSubmitter")
+  reviewedProjectAchievements  ProjectAchievement[]  @relation("ProjectAchievementReviewer")
+  ownedBadges                  GitBadge[]            @relation("BadgeOwner")
+  badgeAuditLogs               BadgeAuditLog[]       @relation("BadgeAuditActor")
 
   @@index([angkatan])
   @@index([role])
@@ -275,8 +307,8 @@ model Supervisor {
 model ProjectSupervisor {
   projectId    String
   supervisorId String
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  supervisor   Supervisor   @relation(fields: [supervisorId], references: [id], onDelete: Cascade)
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  supervisor   Supervisor @relation(fields: [supervisorId], references: [id], onDelete: Cascade)
 
   @@id([projectId, supervisorId])
   @@index([supervisorId])
@@ -331,20 +363,21 @@ model Project {
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
-  academicTerm     AcademicTerm      @relation(fields: [academicTermId], references: [id])
+  academicTerm       AcademicTerm         @relation(fields: [academicTermId], references: [id])
   projectSupervisors ProjectSupervisor[]
-  members          ProjectMember[]
-  invitations      ProjectInvitation[]
-  activities       ProjectActivity[]
-  media            ProjectMedia[]
-  taxonomies       ProjectTaxonomy[]
-  outgoingLineages ProjectLineage[]  @relation("SourceProject")
-  incomingLineages ProjectLineage[]  @relation("TargetProject")
-  voteBatches      VoteBatch[]
-  assessments      ProjectAssessment[]
-  rankingSnapshots RankingSnapshot[]
-  nominations      Nominations[]
-  gitBadges        GitBadge[]
+  members            ProjectMember[]
+  invitations        ProjectInvitation[]
+  activities         ProjectActivity[]
+  media              ProjectMedia[]
+  taxonomies         ProjectTaxonomy[]
+  outgoingLineages   ProjectLineage[]     @relation("SourceProject")
+  incomingLineages   ProjectLineage[]     @relation("TargetProject")
+  voteBatches        VoteBatch[]
+  assessments        ProjectAssessment[]
+  rankingSnapshots   RankingSnapshot[]
+  nominations        Nominations[]
+  achievements       ProjectAchievement[]
+  gitBadges          GitBadge[]
 
   @@index([academicTermId])
   @@index([angkatan])
@@ -566,6 +599,35 @@ model Nominations {
   @@index([awardType, awardedAt])
   @@index([projectId])
   @@index([source])
+}
+
+model ProjectAchievement {
+  id                       String                               @id @default(cuid())
+  projectId                String
+  title                    String
+  organizer                String
+  level                    ProjectAchievementLevel
+  category                 ProjectAchievementCategory
+  placementLabel           String
+  placementRank            Int?
+  awardedAt                DateTime
+  description              String?
+  evidenceUrl              String
+  verificationStatus       ProjectAchievementVerificationStatus @default(PENDING)
+  lecturerVerificationNote String?
+  submittedByUserId        String
+  lecturerReviewedByUserId String?
+  lecturerReviewedAt       DateTime?
+  createdAt                DateTime                             @default(now())
+  updatedAt                DateTime                             @updatedAt
+
+  project            Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedBy        User    @relation("ProjectAchievementSubmitter", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  lecturerReviewedBy User?   @relation("ProjectAchievementReviewer", fields: [lecturerReviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, verificationStatus, awardedAt(sort: Desc)])
+  @@index([verificationStatus, createdAt])
+  @@index([submittedByUserId])
 }
 
 // Penilaian pengguna login atas proyek terbit. Satu baris per pengguna per

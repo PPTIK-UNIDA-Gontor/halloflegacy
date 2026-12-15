@@ -3,6 +3,7 @@ import "server-only";
 import {
   NominationSource,
   Prisma,
+  ProjectAchievementVerificationStatus,
   ProjectMemberRole,
   PublicationStatus,
   TaxonomyCategory,
@@ -66,6 +67,27 @@ const publicSystemNominationsSelect = {
   },
 } satisfies Prisma.Project$nominationsArgs;
 
+const publicVerifiedAchievementsSelect = {
+  where: {
+    verificationStatus: ProjectAchievementVerificationStatus.VERIFIED,
+  },
+  orderBy: [{ awardedAt: "desc" as const }],
+  select: {
+    id: true,
+    title: true,
+    organizer: true,
+    level: true,
+    category: true,
+    placementLabel: true,
+    placementRank: true,
+    awardedAt: true,
+    description: true,
+    evidenceUrl: true,
+    verificationStatus: true,
+    lecturerReviewedAt: true,
+  },
+} satisfies Prisma.Project$achievementsArgs;
+
 const publicProjectSummarySelect = {
   id: true,
   slug: true,
@@ -103,6 +125,7 @@ const publicProjectSummarySelect = {
   },
   taxonomies: publicTechStackSelect,
   nominations: publicSystemNominationsSelect,
+  achievements: publicVerifiedAchievementsSelect,
 } satisfies Prisma.ProjectSelect;
 
 export async function getPublicProjects(): Promise<PublicProjectGalleryData> {
@@ -244,6 +267,7 @@ export async function getPublicProjectBySlug(
       },
       taxonomies: publicTechStackSelect,
       nominations: publicSystemNominationsSelect,
+  achievements: publicVerifiedAchievementsSelect,
       media: {
         orderBy: { sortOrder: "asc" },
         select: {

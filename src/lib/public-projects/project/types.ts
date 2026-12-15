@@ -3,6 +3,8 @@ import type {
   LineageRelationType,
   MediaType,
   NominationSource,
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
   ProjectMemberRole,
   ProjectType,
   RepoAccess,
@@ -20,6 +22,20 @@ export type PublicProjectAwardItem = {
   assessorCount: number | null;
   validatedVotes: number | null;
   awardedAt: string;
+};
+
+export type PublicProjectAchievementItem = {
+  id: string;
+  title: string;
+  organizer: string;
+  level: ProjectAchievementLevel;
+  category: ProjectAchievementCategory;
+  placementLabel: string;
+  placementRank: number | null;
+  awardedAt: string;
+  description: string | null;
+  evidenceUrl: string;
+  lecturerReviewedAt: string | null;
 };
 
 export type PublicHomeAwardHighlight = PublicProjectAwardItem & {
@@ -56,6 +72,7 @@ export type PublicProject = {
   members: string[];
   techStack: TechStackOption[];
   awards?: PublicProjectAwardItem[];
+  achievements?: PublicProjectAchievementItem[];
 };
 
 export type PublicProjectMember = {
@@ -116,6 +133,7 @@ export type PublicProjectDetail = PublicProject & {
   originProjects: PublicProjectLineageItem[];
   continuationProjects: PublicProjectLineageItem[];
   awards: PublicProjectAwardItem[];
+  achievements: PublicProjectAchievementItem[];
 };
 
 export type PublicProjectGalleryData = {

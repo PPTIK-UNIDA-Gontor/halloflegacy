@@ -11,6 +11,12 @@ const ACTIVITY_LABELS: Record<
   ARCHIVED: "Dosen mengarsipkan proyek",
   MARKED_UNAVAILABLE: "Dosen menandai proyek tidak tersedia",
   METADATA_UPDATED: "Moderator memperbarui metadata",
+  ACHIEVEMENT_SUBMITTED: "Penghargaan diajukan untuk diverifikasi dosen",
+  ACHIEVEMENT_UPDATED: "Penghargaan diperbarui",
+  ACHIEVEMENT_VERIFIED: "Dosen memverifikasi penghargaan",
+  ACHIEVEMENT_REVISION_REQUESTED: "Dosen meminta revisi penghargaan",
+  ACHIEVEMENT_REJECTED: "Dosen menolak penghargaan",
+  ACHIEVEMENT_REMOVED: "Penghargaan dihapus oleh pengaju",
 };
 
 const ROLE_LABELS: Record<ProjectActivityRecord["actorRole"], string> = {
@@ -52,6 +58,7 @@ const FIELD_LABELS: Record<string, string> = {
   videoDemoUrl: "Video demo",
   techStack: "Tech stack",
   lineage: "Jejak keterkaitan",
+  achievements: "Penghargaan eksternal",
 };
 
 function formatDate(value: string) {

@@ -12,6 +12,7 @@ import {
   GitBranch,
   GraduationCap,
   Heart,
+  Trophy,
   User,
 } from "lucide-react";
 import {
@@ -19,6 +20,10 @@ import {
   REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
 } from "@/lib/public-projects/project/constants";
+import {
+  PROJECT_ACHIEVEMENT_LEVEL_LABELS,
+  getPrimaryProjectAchievement,
+} from "@/lib/projects/shared/achievements";
 import { getPublicCreatorProfile } from "@/lib/public-projects/service";
 
 const loadCreatorProfile = cache(getPublicCreatorProfile);
@@ -34,6 +39,41 @@ function formatDate(value: string) {
     dateStyle: "medium",
     timeZone: "Asia/Jakarta",
   }).format(new Date(value));
+}
+
+function PrimaryAchievementBadge({
+  achievements,
+}: {
+  achievements: NonNullable<
+    Awaited<ReturnType<typeof getPublicCreatorProfile>>
+  >["projects"][number]["achievements"];
+}) {
+  const primaryAchievement = getPrimaryProjectAchievement(achievements ?? []);
+  if (!primaryAchievement) return null;
+  const count = achievements?.length ?? 0;
+
+  return (
+    <div
+      className="mt-4 border border-amber-300/35 bg-amber-300/8 px-3 py-2.5"
+      title={`${primaryAchievement.placementLabel} — ${primaryAchievement.title} (${primaryAchievement.organizer})`}
+    >
+      <p className="flex items-center justify-between gap-3 text-[10px] tracking-[0.11em] text-amber-200">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">
+            {primaryAchievement.placementLabel.toUpperCase()} ·{" "}
+            {
+              PROJECT_ACHIEVEMENT_LEVEL_LABELS[primaryAchievement.level]
+            }
+          </span>
+        </span>
+        {count > 1 && <span className="shrink-0">+{count - 1}</span>}
+      </p>
+      <p className="mt-1 truncate text-[11px] normal-case text-[#d8d4c2]">
+        {primaryAchievement.title} — {primaryAchievement.organizer}
+      </p>
+    </div>
+  );
 }
 
 export async function generateMetadata({
@@ -244,6 +284,10 @@ async function CreatorProfileContent({ userId }: { userId: string }) {
                       {project.tagline}
                     </p>
                   )}
+
+                  <PrimaryAchievementBadge
+                    achievements={project.achievements}
+                  />
 
                   <p className="mt-4 line-clamp-3 text-xs normal-case leading-6 text-[#aaa79b]">
                     {project.description}

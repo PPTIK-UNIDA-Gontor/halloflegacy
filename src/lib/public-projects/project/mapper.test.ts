@@ -4,6 +4,9 @@ import {
   LineageRelationType,
   MediaType,
   NominationSource,
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
+  ProjectAchievementVerificationStatus,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -356,6 +359,73 @@ describe("public project mappers", () => {
       nominations,
     });
     expect(mapPublicProjectDetail(draftWithAwards)).toBeNull();
+  });
+
+  it("maps only verified external achievements with safe evidence URLs", () => {
+    const detail = mapPublicProjectDetail(
+      buildRawDetail({
+        achievements: [
+          {
+            id: "ach-verified",
+            title: "Gemastik 2025",
+            organizer: "Kemendiktisaintek",
+            level: ProjectAchievementLevel.NATIONAL,
+            category: ProjectAchievementCategory.COMPETITION,
+            placementLabel: "Juara 1",
+            placementRank: 1,
+            awardedAt: new Date("2025-11-01T00:00:00.000Z"),
+            description: "Divisi pengembangan perangkat lunak.",
+            evidenceUrl: "https://example.com/gemastik-2025",
+            verificationStatus: ProjectAchievementVerificationStatus.VERIFIED,
+            lecturerReviewedAt: new Date("2025-11-03T00:00:00.000Z"),
+          },
+          {
+            id: "ach-pending",
+            title: "Belum terverifikasi",
+            organizer: "Penyelenggara",
+            level: ProjectAchievementLevel.REGIONAL,
+            category: ProjectAchievementCategory.COMPETITION,
+            placementLabel: "Finalis",
+            placementRank: null,
+            awardedAt: new Date("2025-12-01T00:00:00.000Z"),
+            description: null,
+            evidenceUrl: "https://example.com/pending",
+            verificationStatus: ProjectAchievementVerificationStatus.PENDING,
+            lecturerReviewedAt: null,
+          },
+          {
+            id: "ach-unsafe",
+            title: "Bukti tidak aman",
+            organizer: "Penyelenggara",
+            level: ProjectAchievementLevel.NATIONAL,
+            category: ProjectAchievementCategory.COMPETITION,
+            placementLabel: "Finalis",
+            placementRank: null,
+            awardedAt: new Date("2025-12-02T00:00:00.000Z"),
+            description: null,
+            evidenceUrl: "javascript:alert(1)",
+            verificationStatus: ProjectAchievementVerificationStatus.VERIFIED,
+            lecturerReviewedAt: new Date("2025-12-03T00:00:00.000Z"),
+          },
+        ],
+      }),
+    );
+
+    expect(detail?.achievements).toEqual([
+      {
+        id: "ach-verified",
+        title: "Gemastik 2025",
+        organizer: "Kemendiktisaintek",
+        level: ProjectAchievementLevel.NATIONAL,
+        category: ProjectAchievementCategory.COMPETITION,
+        placementLabel: "Juara 1",
+        placementRank: 1,
+        awardedAt: "2025-11-01T00:00:00.000Z",
+        description: "Divisi pengembangan perangkat lunak.",
+        evidenceUrl: "https://example.com/gemastik-2025",
+        lecturerReviewedAt: "2025-11-03T00:00:00.000Z",
+      },
+    ]);
   });
 
   it("maps system home award highlights only for published projects and excludes legacy nominations", () => {

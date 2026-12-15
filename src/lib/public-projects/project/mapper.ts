@@ -3,6 +3,9 @@ import {
   LineageRelationType,
   MediaType,
   NominationSource,
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
+  ProjectAchievementVerificationStatus,
   ProjectMemberRole,
   ProjectType,
   PublicationStatus,
@@ -21,6 +24,7 @@ import type {
   PublicCreatorProject,
   PublicHomeAwardHighlight,
   PublicProject,
+  PublicProjectAchievementItem,
   PublicProjectAwardItem,
   PublicProjectDetail,
   PublicProjectLineageItem,
@@ -207,6 +211,67 @@ function mapSystemAwards(
   );
 }
 
+export type RawPublicProjectAchievement = {
+  id: string;
+  title: string;
+  organizer: string;
+  level: ProjectAchievementLevel;
+  category: ProjectAchievementCategory;
+  placementLabel: string;
+  placementRank: number | null;
+  awardedAt: Date;
+  description: string | null;
+  evidenceUrl: string;
+  verificationStatus: ProjectAchievementVerificationStatus;
+  lecturerReviewedAt: Date | null;
+};
+
+function mapVerifiedAchievements(
+  achievements: RawPublicProjectAchievement[] | undefined,
+): PublicProjectAchievementItem[] {
+  if (!achievements) return [];
+
+  return achievements
+    .flatMap((achievement) => {
+      if (
+        achievement.verificationStatus !==
+        ProjectAchievementVerificationStatus.VERIFIED
+      ) {
+        return [];
+      }
+      const evidenceUrl = safeHttpUrl(achievement.evidenceUrl);
+      if (!evidenceUrl) return [];
+
+      return [
+        {
+          id: achievement.id,
+          title: achievement.title,
+          organizer: achievement.organizer,
+          level: achievement.level,
+          category: achievement.category,
+          placementLabel: achievement.placementLabel,
+          placementRank: achievement.placementRank,
+          awardedAt: achievement.awardedAt.toISOString(),
+          description: achievement.description,
+          evidenceUrl,
+          lecturerReviewedAt:
+            achievement.lecturerReviewedAt?.toISOString() ?? null,
+        },
+      ];
+    })
+    .sort((left, right) => {
+      const dateDiff =
+        new Date(right.awardedAt).getTime() - new Date(left.awardedAt).getTime();
+      if (dateDiff !== 0) return dateDiff;
+
+      const leftRank = left.placementRank ?? Number.MAX_SAFE_INTEGER;
+      const rightRank = right.placementRank ?? Number.MAX_SAFE_INTEGER;
+      if (leftRank !== rightRank) return leftRank - rightRank;
+
+      return left.title.localeCompare(right.title, "id");
+    });
+}
+
 export type RawPublicProjectSummary = {
   id: string;
   slug: string;
@@ -236,6 +301,7 @@ export type RawPublicProjectSummary = {
   }>;
   taxonomies: RawTaxonomyLink[];
   nominations?: RawPublicNomination[];
+  achievements?: RawPublicProjectAchievement[];
 };
 
 type RawPublicLineageProject = {
@@ -342,6 +408,7 @@ export function mapPublicProjectSummary(
     members: project.members.map((member) => member.user.name),
     techStack: mapTechStack(project.taxonomies),
     awards: mapSystemAwards(project.nominations),
+    achievements: mapVerifiedAchievements(project.achievements),
   };
 }
 
@@ -453,6 +520,7 @@ export function mapPublicProjectDetail(
     originProjects,
     continuationProjects,
     awards: mapSystemAwards(project.nominations),
+    achievements: mapVerifiedAchievements(project.achievements),
   };
 }
 

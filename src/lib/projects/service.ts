@@ -410,6 +410,24 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
             supervisorId: supervisor.id,
           })),
         },
+        ...((input.achievements?.length ?? 0) > 0
+          ? {
+              achievements: {
+                create: (input.achievements ?? []).map((achievement) => ({
+                  title: achievement.title,
+                  organizer: achievement.organizer,
+                  level: achievement.level,
+                  category: achievement.category,
+                  placementLabel: achievement.placementLabel,
+                  placementRank: achievement.placementRank ?? null,
+                  awardedAt: new Date(achievement.awardedAt),
+                  description: achievement.description ?? null,
+                  evidenceUrl: achievement.evidenceUrl,
+                  submittedByUserId: creator.id,
+                })),
+              },
+            }
+          : {}),
         activities: {
           create: {
             actorUserId: creator.id,
@@ -417,6 +435,8 @@ export async function submitProject(request: Request, input: ProjectSubmissionIn
             actorRole: creator.role,
             activityType: "SUBMITTED",
             toStatus: PublicationStatus.PENDING_REVIEW,
+            changedFields:
+              (input.achievements?.length ?? 0) > 0 ? ["achievements"] : [],
           },
         },
       },
@@ -481,6 +501,26 @@ export async function getStudentProjects(studentId: string) {
         updatedAt: true,
         academicTerm: { select: { label: true } },
         taxonomies: projectTechStackSelect,
+        achievements: {
+          orderBy: [{ awardedAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            title: true,
+            organizer: true,
+            level: true,
+            category: true,
+            placementLabel: true,
+            placementRank: true,
+            awardedAt: true,
+            description: true,
+            evidenceUrl: true,
+            verificationStatus: true,
+            lecturerVerificationNote: true,
+            lecturerReviewedAt: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
         activities: projectActivityListSelection,
         invitations: {
           where: {
@@ -512,7 +552,7 @@ export async function getStudentProjects(studentId: string) {
 
   return {
     projects: projects.map(
-      ({ members, invitations, taxonomies, projectSupervisors, ...project }) => {
+      ({ members, invitations, taxonomies, achievements, projectSupervisors, ...project }) => {
         const isCreator = members.some(
           (member) =>
             member.userId === studentId &&
@@ -523,6 +563,15 @@ export async function getStudentProjects(studentId: string) {
           ...project,
           supervisors: projectSupervisors.map(({ supervisor }) => supervisor),
           isCreator,
+          achievements: achievements.map((achievement) => ({
+            ...achievement,
+            evidenceUrl: isCreator ? achievement.evidenceUrl : null,
+            awardedAt: achievement.awardedAt.toISOString(),
+            lecturerReviewedAt:
+              achievement.lecturerReviewedAt?.toISOString() ?? null,
+            createdAt: achievement.createdAt.toISOString(),
+            updatedAt: achievement.updatedAt.toISOString(),
+          })),
         techStack: mapProjectTechStack(taxonomies),
         invitedEmails: isCreator
           ? invitations.map((invitation) => invitation.email)

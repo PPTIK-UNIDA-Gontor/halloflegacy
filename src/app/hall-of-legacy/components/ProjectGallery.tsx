@@ -23,7 +23,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProjectType } from "@prisma/client";
-import { ALL_AWARD_META } from "@/lib/projects/shared/awards";
+import {
+  PROJECT_ACHIEVEMENT_LEVEL_LABELS,
+  getPrimaryProjectAchievement,
+} from "@/lib/projects/shared/achievements";
 import { groupTechStackByCategory } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPE_LABELS,
@@ -93,10 +96,8 @@ function formatDate(value: string) {
 
 function ProjectCard({
   project,
-  index,
 }: {
   project: PublicProject & { ogImageUrl?: string | null };
-  index: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [ogError, setOgError] = useState(false);
@@ -105,6 +106,8 @@ function ProjectCard({
     !ogError && project.ogImageUrl?.trim() ? project.ogImageUrl.trim() : null;
   const awards = project.awards ?? [];
   const primaryAward = awards[0];
+  const achievements = project.achievements ?? [];
+  const primaryAchievement = getPrimaryProjectAchievement(achievements);
 
   return (
     <article className="group relative flex h-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
@@ -208,6 +211,33 @@ function ProjectCard({
           <p className="mt-2 text-xs normal-case leading-5 text-[#c8c4b5]">
             {project.tagline}
           </p>
+        )}
+
+        {primaryAchievement && (
+          <div
+            className="mt-4 border border-amber-300/35 bg-amber-300/8 px-3 py-2.5"
+            title={`${primaryAchievement.placementLabel} — ${primaryAchievement.title} (${primaryAchievement.organizer})`}
+          >
+            <p className="flex items-center justify-between gap-3 text-[10px] tracking-[0.11em] text-amber-200">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {primaryAchievement.placementLabel.toUpperCase()} ·{" "}
+                  {PROJECT_ACHIEVEMENT_LEVEL_LABELS[
+                    primaryAchievement.level
+                  ].toUpperCase()}
+                </span>
+              </span>
+              {achievements.length > 1 && (
+                <span className="shrink-0 text-amber-200/80">
+                  +{achievements.length - 1}
+                </span>
+              )}
+            </p>
+            <p className="mt-1 truncate text-[11px] normal-case text-[#d8d4c2]">
+              {primaryAchievement.title} — {primaryAchievement.organizer}
+            </p>
+          </div>
         )}
 
         <p
@@ -351,6 +381,8 @@ export default function ProjectGallery({
   const [projectType, setProjectType] = useState<ProjectType | "ALL">("ALL");
   const [cohort, setCohort] = useState("ALL");
   const [sortOrder, setSortOrder] = useState<GallerySortOrder>("newest");
+  const [onlyWithVerifiedAchievements, setOnlyWithVerifiedAchievements] =
+    useState(false);
   const [showTechPanel, setShowTechPanel] = useState(
     () => searchParams.get("tech") !== null,
   );
@@ -394,8 +426,17 @@ export default function ProjectGallery({
         cohort,
         techSlug: selectedTechSlug,
         sortOrder,
+        onlyWithVerifiedAchievements,
       }),
-    [cohort, data.projects, projectType, search, selectedTechSlug, sortOrder],
+    [
+      cohort,
+      data.projects,
+      onlyWithVerifiedAchievements,
+      projectType,
+      search,
+      selectedTechSlug,
+      sortOrder,
+    ],
   );
 
   const hasFilters =
@@ -403,7 +444,8 @@ export default function ProjectGallery({
     projectType !== "ALL" ||
     cohort !== "ALL" ||
     selectedTechSlug !== "ALL" ||
-    sortOrder !== "newest";
+    sortOrder !== "newest" ||
+    onlyWithVerifiedAchievements;
 
   function handleTechChange(nextSlug: string) {
     const nextUrl = buildCatalogUrlWithTech(pathname, searchParams, nextSlug);
@@ -415,6 +457,7 @@ export default function ProjectGallery({
     setProjectType("ALL");
     setCohort("ALL");
     setSortOrder("newest");
+    setOnlyWithVerifiedAchievements(false);
     if (rawTechParam !== null) {
       const nextUrl = buildCatalogUrlWithTech(pathname, searchParams, "ALL");
       router.replace(nextUrl, { scroll: false });
@@ -582,6 +625,22 @@ export default function ProjectGallery({
             </label>
           </div>
 
+          <button
+            aria-pressed={onlyWithVerifiedAchievements}
+            className={`mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 border px-3.5 text-[10px] tracking-[0.12em] transition-colors ${
+              onlyWithVerifiedAchievements
+                ? "border-amber-300 bg-amber-300/15 text-amber-100"
+                : "border-white/15 text-[#aaa79b] hover:border-amber-300/50 hover:text-amber-200"
+            }`}
+            onClick={() =>
+              setOnlyWithVerifiedAchievements((current) => !current)
+            }
+            type="button"
+          >
+            <Trophy aria-hidden="true" className="h-3.5 w-3.5" />
+            HANYA BERPRESTASI
+          </button>
+
           {groupedTechOptions.length > 0 && showTechPanel && (
             <div
               aria-label="Filter tech stack per kategori"
@@ -676,8 +735,8 @@ export default function ProjectGallery({
             aria-label="Daftar proyek terbit"
             className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
           >
-            {visibleProjects.map((project, index) => (
-              <ProjectCard index={index} key={project.id} project={project} />
+            {visibleProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
             ))}
           </section>
         ) : (

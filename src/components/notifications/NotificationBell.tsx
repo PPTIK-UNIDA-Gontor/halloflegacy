@@ -21,6 +21,12 @@ const ACTIVITY_LABELS: Record<
   ARCHIVED: "Proyek diarsipkan",
   MARKED_UNAVAILABLE: "Proyek ditandai tidak tersedia",
   METADATA_UPDATED: "Metadata proyek diperbarui",
+  ACHIEVEMENT_SUBMITTED: "Penghargaan diajukan",
+  ACHIEVEMENT_UPDATED: "Penghargaan diperbarui",
+  ACHIEVEMENT_VERIFIED: "Penghargaan terverifikasi dosen",
+  ACHIEVEMENT_REVISION_REQUESTED: "Dosen meminta revisi penghargaan",
+  ACHIEVEMENT_REJECTED: "Penghargaan ditolak dosen",
+  ACHIEVEMENT_REMOVED: "Penghargaan dihapus",
 };
 
 function formatDate(value: string) {

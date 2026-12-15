@@ -11,6 +11,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
+import LecturerAchievementQueue from "./LecturerAchievementQueue";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import {
   getLecturerProjects,
@@ -554,7 +555,8 @@ export default function LecturerReviewConsole() {
 
           <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
             Semua dosen dapat memverifikasi seluruh proyek yang diajukan,
-            memeriksa akses repositori, dan memutuskan status publikasinya.
+            memeriksa bukti penghargaan eksternal, memeriksa akses
+            repositori, dan memutuskan status publikasinya.
           </p>
         </header>
 
@@ -578,7 +580,7 @@ export default function LecturerReviewConsole() {
         {data && (
           <section
             aria-label="Ringkasan status proyek"
-            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"
+            className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-7"
           >
             <StatCard label="SELURUH PROYEK" value={data.stats.total} />
             <StatCard
@@ -592,7 +594,18 @@ export default function LecturerReviewConsole() {
             <StatCard label="SUDAH TERBIT" value={data.stats.published} />
             <StatCard label="DIARSIPKAN" value={data.stats.archived} />
             <StatCard label="TIDAK TERSEDIA" value={data.stats.unavailable} />
+            <StatCard
+              label="PENGHARGAAN MENUNGGU"
+              value={data.stats.pendingAchievements}
+            />
           </section>
+        )}
+
+        {data && (
+          <LecturerAchievementQueue
+            onReviewed={refreshProjects}
+            projects={data.projects}
+          />
         )}
 
         <section>

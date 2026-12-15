@@ -1,4 +1,7 @@
 import type {
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
+  ProjectAchievementVerificationStatus,
   ProjectActivityType,
   ProjectMemberRole,
   PublicationStatus,
@@ -7,6 +10,7 @@ import type {
   StudyLevel,
   UserRole,
 } from "@prisma/client";
+import type { ProjectAchievementInput } from "@/lib/projects/shared/achievements";
 import type {
   CustomTechStackInput,
   TechStackOption,
@@ -56,6 +60,27 @@ export type ProjectSubmissionPayload = {
   collaboratorEmails: string[];
   techStackIds?: string[];
   customTechStacks?: CustomTechStackInput[];
+  achievements?: ProjectAchievementInput[];
+};
+
+export type { ProjectAchievementInput };
+
+export type StudentProjectAchievement = {
+  id: string;
+  title: string;
+  organizer: string;
+  level: ProjectAchievementLevel;
+  category: ProjectAchievementCategory;
+  placementLabel: string;
+  placementRank: number | null;
+  awardedAt: string;
+  description: string | null;
+  evidenceUrl: string | null;
+  verificationStatus: ProjectAchievementVerificationStatus;
+  lecturerVerificationNote: string | null;
+  lecturerReviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type ProjectCollaborator = {
@@ -126,6 +151,7 @@ export type StudentProject = {
   updatedAt: string;
   academicTerm: { label: string };
   techStack: TechStackOption[];
+  achievements: StudentProjectAchievement[];
   activities: ProjectActivityRecord[];
   invitedEmails: string[];
 };
@@ -212,4 +238,52 @@ export async function resubmitStudentProject(
     body: JSON.stringify(payload),
   });
   return parseResponse<ResubmittedProjectResult>(response);
+}
+
+export async function createStudentProjectAchievement(
+  projectId: string,
+  payload: ProjectAchievementInput,
+): Promise<StudentProjectAchievement> {
+  const response = await fetch(
+    `/api/projects/mine/${encodeURIComponent(projectId)}/achievements`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return parseResponse<{ achievement: StudentProjectAchievement }>(response).then(
+    (data) => data.achievement,
+  );
+}
+
+export async function updateStudentProjectAchievement(
+  projectId: string,
+  achievementId: string,
+  payload: ProjectAchievementInput,
+): Promise<StudentProjectAchievement> {
+  const response = await fetch(
+    `/api/projects/mine/${encodeURIComponent(projectId)}/achievements/${encodeURIComponent(achievementId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return parseResponse<{ achievement: StudentProjectAchievement }>(response).then(
+    (data) => data.achievement,
+  );
+}
+
+export async function deleteStudentProjectAchievement(
+  projectId: string,
+  achievementId: string,
+): Promise<void> {
+  const response = await fetch(
+    `/api/projects/mine/${encodeURIComponent(projectId)}/achievements/${encodeURIComponent(achievementId)}`,
+    {
+      method: "DELETE",
+    },
+  );
+  await parseResponse<{ message?: string }>(response);
 }

@@ -4,6 +4,7 @@ import {
   validateTechStackTaxonomySelection,
 } from "./validation";
 import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/shared/options";
+import { MAX_PROJECT_ACHIEVEMENTS } from "@/lib/projects/shared/achievements";
 import { MAX_PROJECT_TECH_STACK } from "@/lib/projects/shared/tech-stack";
 
 const validSubmission = {
@@ -254,6 +255,116 @@ describe("validateProjectSubmission", () => {
           (_, index) => `tax-${index}`,
         ),
         customTechStacks: [{ category: "TECH_INFRA_TOOLS", name: "Coolify" }],
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it("accepts and normalizes verified external achievement claims", () => {
+    const result = validateProjectSubmission({
+      ...validSubmission,
+      achievements: [
+        {
+          title: "  Gemastik   2025 ",
+          organizer: " Kemendiktisaintek ",
+          level: "NATIONAL",
+          category: "COMPETITION",
+          placementLabel: " Juara 1 ",
+          placementRank: "1",
+          awardedAt: "2025-11-01T00:00:00.000Z",
+          description: " Divisi pengembangan perangkat lunak. ",
+          evidenceUrl: "https://example.com/gemastik-2025",
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        achievements: [
+          {
+            title: "Gemastik 2025",
+            organizer: "Kemendiktisaintek",
+            placementLabel: "Juara 1",
+            placementRank: 1,
+            evidenceUrl: "https://example.com/gemastik-2025",
+          },
+        ],
+      },
+    });
+  });
+
+  it("rejects achievement claims without evidence, with future dates, or with invalid rank", () => {
+    const validAchievement = {
+      title: "Gemastik 2025",
+      organizer: "Kemendiktisaintek",
+      level: "NATIONAL",
+      category: "COMPETITION",
+      placementLabel: "Juara 1",
+      placementRank: 1,
+      awardedAt: "2025-11-01T00:00:00.000Z",
+      evidenceUrl: "https://example.com/gemastik-2025",
+    };
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: [{ ...validAchievement, evidenceUrl: "" }],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: [
+          { ...validAchievement, awardedAt: "2999-01-01T00:00:00.000Z" },
+        ],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: [{ ...validAchievement, placementRank: 0 }],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: [{ ...validAchievement, level: "GALAXY" }],
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it("rejects duplicate or excessive achievement claims", () => {
+    const validAchievement = {
+      title: "Gemastik 2025",
+      organizer: "Kemendiktisaintek",
+      level: "NATIONAL",
+      category: "COMPETITION",
+      placementLabel: "Juara 1",
+      placementRank: 1,
+      awardedAt: "2025-11-01T00:00:00.000Z",
+      evidenceUrl: "https://example.com/gemastik-2025",
+    };
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: [validAchievement, { ...validAchievement }],
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateProjectSubmission({
+        ...validSubmission,
+        achievements: Array.from(
+          { length: MAX_PROJECT_ACHIEVEMENTS + 1 },
+          (_, index) => ({
+            ...validAchievement,
+            title: `Penghargaan ${index}`,
+          }),
+        ),
       }),
     ).toMatchObject({ ok: false });
   });

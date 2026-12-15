@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Send,
 } from "lucide-react";
+import ProjectAchievementEditor from "@/components/projects/ProjectAchievementEditor";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
 import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
@@ -21,6 +22,7 @@ import {
   type ProjectSubmissionPayload,
   type ProjectSubmissionResult,
 } from "@/lib/projects/client";
+import type { ProjectAchievementInput } from "@/lib/projects/shared/achievements";
 import type { CustomTechStackInput } from "@/lib/projects/shared/tech-stack";
 import {
   PROJECT_TYPES,
@@ -103,6 +105,9 @@ export default function ProjectSubmissionForm({
   const [customTechStacks, setCustomTechStacks] = useState<
     CustomTechStackInput[]
   >([]);
+  const [achievements, setAchievements] = useState<ProjectAchievementInput[]>(
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +162,7 @@ export default function ProjectSubmissionForm({
       collaboratorEmails: invitedEmails,
       techStackIds,
       customTechStacks,
+      achievements,
     };
 
     setSubmitting(true);
@@ -171,6 +177,7 @@ export default function ProjectSubmissionForm({
       setInvitedEmails([]);
       setTechStackIds([]);
       setCustomTechStacks([]);
+      setAchievements([]);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -519,6 +526,22 @@ export default function ProjectSubmissionForm({
               invitedEmails={invitedEmails}
               onInvitedEmailsChange={setInvitedEmails}
               value={collaborators}
+            />
+          </FormSection>
+
+          <FormSection number="05" title="Penghargaan Eksternal (Opsional)">
+            <p className="mb-5 max-w-2xl text-sm normal-case leading-6 text-[#8c8a7f]">
+              Tambahkan penghargaan yang sudah diterima proyek ini, misalnya
+              juara lomba, finalis kompetisi, publikasi, grant, atau
+              sertifikasi. Setiap penghargaan wajib menyertakan bukti dan
+              akan diverifikasi dosen secara terpisah dari keputusan publikasi
+              proyek.
+            </p>
+            <ProjectAchievementEditor
+              disabled={submitting}
+              idPrefix="submission"
+              onChange={setAchievements}
+              value={achievements}
             />
           </FormSection>
 

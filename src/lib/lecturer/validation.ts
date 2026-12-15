@@ -125,3 +125,60 @@ export function validateLecturerReview(
     },
   };
 }
+
+export type LecturerAchievementDecision =
+  | "VERIFIED"
+  | "REVISION_REQUESTED"
+  | "REJECTED";
+
+export type LecturerAchievementReviewInput = {
+  decision: LecturerAchievementDecision;
+  note: string | null;
+};
+
+export type LecturerAchievementReviewValidation =
+  | { ok: true; data: LecturerAchievementReviewInput }
+  | { ok: false; message: string };
+
+export function validateLecturerAchievementReview(
+  raw: Record<string, unknown>,
+): LecturerAchievementReviewValidation {
+  if (
+    !isValueIn(raw.decision, [
+      "VERIFIED",
+      "REVISION_REQUESTED",
+      "REJECTED",
+    ] as const)
+  ) {
+    return { ok: false, message: "Keputusan penghargaan tidak valid." };
+  }
+
+  const note =
+    raw.note === undefined || raw.note === null
+      ? ""
+      : typeof raw.note === "string"
+        ? raw.note.trim()
+        : null;
+
+  if (
+    note === null ||
+    note.length > 2000 ||
+    (raw.decision !== "VERIFIED" && !note)
+  ) {
+    return {
+      ok: false,
+      message:
+        raw.decision === "VERIFIED"
+          ? "Catatan dosen maksimal 2000 karakter."
+          : "Catatan wajib diisi saat menolak atau meminta revisi penghargaan.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      decision: raw.decision,
+      note: note || null,
+    },
+  };
+}

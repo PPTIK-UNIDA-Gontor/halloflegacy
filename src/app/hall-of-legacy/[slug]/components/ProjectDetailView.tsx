@@ -10,6 +10,7 @@ import {
 } from "@/lib/public-projects/media/open-graph";
 import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
 import { ProjectDetailHeader } from "./ProjectDetailHeader";
+import { ProjectAchievementsSection } from "./ProjectAchievementsSection";
 import { ProjectAwardsSection } from "./ProjectAwardsSection";
 import { ProjectTechStackSection } from "./ProjectTechStackSection";
 import { ProjectLineageSection } from "./ProjectLineageSection";
@@ -106,6 +107,7 @@ export async function ProjectDetailView({ slug }: { slug: string }) {
               </section>
             )}
 
+            <ProjectAchievementsSection achievements={project.achievements} />
             <ProjectAwardsSection awards={project.awards} />
             <ProjectTechStackSection techStack={project.techStack} />
             <ProjectLineageSection

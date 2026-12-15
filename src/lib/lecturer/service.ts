@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  ProjectAchievementVerificationStatus,
   ProjectMemberRole,
   ProjectActivityType,
   PublicationStatus,
@@ -65,6 +66,29 @@ export async function getLecturerProjects() {
           user: { select: { id: true, name: true, email: true } },
         },
       },
+      achievements: {
+        orderBy: [{ awardedAt: "desc" }, { createdAt: "desc" }],
+        select: {
+          id: true,
+          title: true,
+          organizer: true,
+          level: true,
+          category: true,
+          placementLabel: true,
+          placementRank: true,
+          awardedAt: true,
+          description: true,
+          evidenceUrl: true,
+          verificationStatus: true,
+          lecturerVerificationNote: true,
+          lecturerReviewedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          submittedBy: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+      },
       activities: projectActivityListSelection,
     },
   });
@@ -86,6 +110,16 @@ export async function getLecturerProjects() {
     unavailable: projects.filter(
       (project) => project.publicationStatus === "UNAVAILABLE",
     ).length,
+    pendingAchievements: projects.reduce(
+      (count, project) =>
+        count +
+        project.achievements.filter(
+          (achievement) =>
+            achievement.verificationStatus ===
+            ProjectAchievementVerificationStatus.PENDING,
+        ).length,
+      0,
+    ),
   };
 
   const mappedProjects = projects.map(({ projectSupervisors, ...project }) => ({

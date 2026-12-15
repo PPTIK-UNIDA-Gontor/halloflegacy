@@ -1,8 +1,15 @@
 import {
+  ProjectAchievementCategory,
+  ProjectAchievementLevel,
   ProjectType,
   RepoAccess,
   StudyLevel,
 } from "@prisma/client";
+import {
+  MAX_PROJECT_ACHIEVEMENTS,
+  getProjectAchievementDuplicateKey,
+  type ProjectAchievementInput,
+} from "@/lib/projects/shared/achievements";
 import { MAX_PROJECT_COLLABORATORS } from "@/lib/projects/shared/options";
 import {
   isAllowedTechStackCategory,
@@ -30,6 +37,7 @@ export type ProjectSubmissionInput = {
   collaboratorEmails?: string[];
   techStackIds?: string[];
   customTechStacks?: CustomTechStackInput[];
+  achievements?: ProjectAchievementInput[];
 };
 
 export type ProjectSubmissionValidation =
@@ -85,6 +93,200 @@ function parseOptionalUrl(
     return { ok: false, message: `${label} harus berupa URL HTTP atau HTTPS.` };
   }
   return parsedText;
+}
+
+function parseRequiredText(
+  raw: Record<string, unknown>,
+  key: string,
+  label: string,
+  minLength: number,
+  maxLength: number,
+): { ok: true; value: string } | { ok: false; message: string } {
+  const value = raw[key];
+  if (typeof value !== "string") {
+    return { ok: false, message: `${label} wajib diisi.` };
+  }
+
+  const trimmed = value.trim().replace(/\s+/g, " ");
+  if (trimmed.length < minLength || trimmed.length > maxLength) {
+    return {
+      ok: false,
+      message: `${label} harus terdiri dari ${minLength}-${maxLength} karakter.`,
+    };
+  }
+
+  return { ok: true, value: trimmed };
+}
+
+function parseRequiredUrl(
+  raw: Record<string, unknown>,
+  key: string,
+  label: string,
+): { ok: true; value: string } | { ok: false; message: string } {
+  const parsedText = parseRequiredText(raw, key, label, 1, 2048);
+  if (!parsedText.ok) return parsedText;
+
+  try {
+    const url = new URL(parsedText.value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      throw new Error("Unsupported URL protocol");
+    }
+  } catch {
+    return { ok: false, message: `${label} harus berupa URL HTTP atau HTTPS.` };
+  }
+
+  return parsedText;
+}
+
+function parsePlacementRank(
+  value: unknown,
+): { ok: true; value?: number } | { ok: false; message: string } {
+  if (value === undefined || value === null || value === "") {
+    return { ok: true };
+  }
+
+  const rank =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && /^\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+
+  if (!Number.isInteger(rank) || rank < 1 || rank > 1000) {
+    return {
+      ok: false,
+      message: "Peringkat penghargaan harus berupa angka bulat antara 1-1000.",
+    };
+  }
+
+  return { ok: true, value: rank };
+}
+
+function parseAwardedAt(
+  value: unknown,
+): { ok: true; value: string } | { ok: false; message: string } {
+  if (typeof value !== "string" || !value.trim()) {
+    return { ok: false, message: "Tanggal penghargaan wajib diisi." };
+  }
+
+  const date = new Date(value.trim());
+  if (Number.isNaN(date.getTime())) {
+    return { ok: false, message: "Tanggal penghargaan tidak valid." };
+  }
+  if (date < new Date("2000-01-01T00:00:00.000Z")) {
+    return { ok: false, message: "Tanggal penghargaan minimal tahun 2000." };
+  }
+  if (date.getTime() > Date.now()) {
+    return {
+      ok: false,
+      message: "Tanggal penghargaan tidak boleh di masa depan.",
+    };
+  }
+
+  return { ok: true, value: date.toISOString() };
+}
+
+export function validateProjectAchievementInput(
+  candidate: unknown,
+): { ok: true; data: ProjectAchievementInput } | { ok: false; message: string } {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return { ok: false, message: "Data penghargaan tidak valid." };
+  }
+
+  const raw = candidate as Record<string, unknown>;
+  const title = parseRequiredText(raw, "title", "Nama penghargaan", 3, 160);
+  if (!title.ok) return title;
+  const organizer = parseRequiredText(
+    raw,
+    "organizer",
+    "Penyelenggara penghargaan",
+    2,
+    120,
+  );
+  if (!organizer.ok) return organizer;
+  const placementLabel = parseRequiredText(
+    raw,
+    "placementLabel",
+    "Peringkat atau gelar penghargaan",
+    1,
+    120,
+  );
+  if (!placementLabel.ok) return placementLabel;
+
+  if (!isValueIn(raw.level, Object.values(ProjectAchievementLevel))) {
+    return { ok: false, message: "Tingkat penghargaan tidak valid." };
+  }
+  if (!isValueIn(raw.category, Object.values(ProjectAchievementCategory))) {
+    return { ok: false, message: "Kategori penghargaan tidak valid." };
+  }
+
+  const placementRank = parsePlacementRank(raw.placementRank);
+  if (!placementRank.ok) return placementRank;
+  const awardedAt = parseAwardedAt(raw.awardedAt);
+  if (!awardedAt.ok) return awardedAt;
+  const description = parseOptionalText(
+    raw,
+    "description",
+    "Deskripsi penghargaan",
+    500,
+  );
+  if (!description.ok) return description;
+  const evidenceUrl = parseRequiredUrl(
+    raw,
+    "evidenceUrl",
+    "URL bukti penghargaan",
+  );
+  if (!evidenceUrl.ok) return evidenceUrl;
+
+  return {
+    ok: true,
+    data: {
+      title: title.value,
+      organizer: organizer.value,
+      level: raw.level,
+      category: raw.category,
+      placementLabel: placementLabel.value,
+      ...(placementRank.value !== undefined
+        ? { placementRank: placementRank.value }
+        : {}),
+      awardedAt: awardedAt.value,
+      ...(description.value ? { description: description.value } : {}),
+      evidenceUrl: evidenceUrl.value,
+    },
+  };
+}
+
+function parseProjectAchievements(
+  value: unknown,
+): { ok: true; value: ProjectAchievementInput[] } | { ok: false; message: string } {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Daftar penghargaan tidak valid." };
+  }
+  if (value.length > MAX_PROJECT_ACHIEVEMENTS) {
+    return {
+      ok: false,
+      message: `Maksimal ${MAX_PROJECT_ACHIEVEMENTS} penghargaan untuk satu proyek.`,
+    };
+  }
+
+  const achievements: ProjectAchievementInput[] = [];
+  const seenKeys = new Set<string>();
+  for (const candidate of value) {
+    const parsed = validateProjectAchievementInput(candidate);
+    if (!parsed.ok) return parsed;
+    const key = getProjectAchievementDuplicateKey(parsed.data);
+    if (seenKeys.has(key)) {
+      return {
+        ok: false,
+        message: "Penghargaan yang sama tidak boleh diajukan lebih dari sekali.",
+      };
+    }
+    seenKeys.add(key);
+    achievements.push(parsed.data);
+  }
+
+  return { ok: true, value: achievements };
 }
 
 function parseCollaboratorIds(
@@ -414,6 +616,8 @@ export function validateProjectSubmission(
   }
   const supervisorIds = parseSupervisorIds(raw.supervisorIds);
   if (!supervisorIds.ok) return supervisorIds;
+  const achievements = parseProjectAchievements(raw.achievements);
+  if (!achievements.ok) return achievements;
   const tagline = parseOptionalText(raw, "tagline", "Tagline", 160);
   if (!tagline.ok) return tagline;
   const domain = parseOptionalText(raw, "domain", "Bidang proyek", 100);
@@ -488,6 +692,9 @@ export function validateProjectSubmission(
       ...(courseName.value ? { courseName: courseName.value } : {}),
       ...(supervisorIds.value !== undefined
         ? { supervisorIds: supervisorIds.value }
+        : {}),
+      ...(raw.achievements !== undefined
+        ? { achievements: achievements.value }
         : {}),
       ...(licenseName.value ? { licenseName: licenseName.value } : {}),
       ...(repoUrl.value ? { repoUrl: repoUrl.value } : {}),

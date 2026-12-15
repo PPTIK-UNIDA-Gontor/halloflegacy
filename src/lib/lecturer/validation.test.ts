@@ -3,6 +3,7 @@ import { PublicationStatus } from "@prisma/client";
 import {
   canLecturerTransition,
   lecturerActionRequiresNote,
+  validateLecturerAchievementReview,
   validateLecturerReview,
 } from "./validation";
 
@@ -70,6 +71,51 @@ describe("validateLecturerReview", () => {
         reviewNote: "Mohon lengkapi deskripsi dampak proyek.",
       },
     });
+  });
+});
+
+describe("validateLecturerAchievementReview", () => {
+  it("accepts verification with or without a note", () => {
+    expect(
+      validateLecturerAchievementReview({ decision: "VERIFIED", note: "" }),
+    ).toMatchObject({
+      ok: true,
+      data: { decision: "VERIFIED", note: null },
+    });
+    expect(
+      validateLecturerAchievementReview({
+        decision: "VERIFIED",
+        note: " Bukti resmi sesuai. ",
+      }),
+    ).toMatchObject({
+      ok: true,
+      data: { decision: "VERIFIED", note: "Bukti resmi sesuai." },
+    });
+  });
+
+  it("requires a note for revision requests and rejections", () => {
+    for (const decision of ["REVISION_REQUESTED", "REJECTED"] as const) {
+      expect(
+        validateLecturerAchievementReview({ decision, note: "   " }),
+      ).toEqual({
+        ok: false,
+        message:
+          "Catatan wajib diisi saat menolak atau meminta revisi penghargaan.",
+      });
+    }
+  });
+
+  it("rejects invalid decisions and excessively long notes", () => {
+    expect(
+      validateLecturerAchievementReview({ decision: "PENDING", note: "" }),
+    ).toMatchObject({ ok: false });
+
+    expect(
+      validateLecturerAchievementReview({
+        decision: "VERIFIED",
+        note: "x".repeat(2001),
+      }),
+    ).toMatchObject({ ok: false });
   });
 });
 

@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Send,
 } from "lucide-react";
+import ProjectAchievementsManager from "@/components/projects/ProjectAchievementsManager";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaboratorPicker";
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
@@ -637,6 +638,11 @@ export default function StudentProjectsConsole() {
                 )}
 
                 <ProjectActivityTimeline activities={project.activities} />
+
+                <ProjectAchievementsManager
+                  onChanged={refreshProjects}
+                  project={project}
+                />
 
                 {project.isCreator &&
                   editingProjectId !== project.id && (
