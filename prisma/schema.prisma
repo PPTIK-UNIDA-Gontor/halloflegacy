@@ -161,6 +161,12 @@ enum BadgeAuditAction {
   SNAPSHOT_LOCKED
 }
 
+enum NominationSource {
+  USER_ASSESSMENT
+  USER_VOTE
+  LEGACY_CURATED
+}
+
 model User {
   id             String   @id @default(cuid())
   name           String
@@ -184,6 +190,7 @@ model User {
   projectActivities    ProjectActivity[]     @relation("ProjectActivityActor")
   projectNotifications ProjectNotification[]
   voteBatches          VoteBatch[]
+  projectAssessments   ProjectAssessment[]
   curatedNominations   Nominations[]         @relation("CuratedByUser")
   ownedBadges          GitBadge[]            @relation("BadgeOwner")
   badgeAuditLogs       BadgeAuditLog[]       @relation("BadgeAuditActor")
@@ -326,6 +333,7 @@ model Project {
   outgoingLineages ProjectLineage[]  @relation("SourceProject")
   incomingLineages ProjectLineage[]  @relation("TargetProject")
   voteBatches      VoteBatch[]
+  assessments      ProjectAssessment[]
   rankingSnapshots RankingSnapshot[]
   nominations      Nominations[]
   gitBadges        GitBadge[]
@@ -532,18 +540,46 @@ model RankingSnapshot {
 }
 
 model Nominations {
-  id              String    @id @default(cuid())
+  id              String           @id @default(cuid())
   projectId       String
   awardType       AwardType
+  source          NominationSource @default(LEGACY_CURATED)
   periodLabel     String?
-  curatedByUserId String?
   notes           String?
-  awardedAt       DateTime  @default(now())
+  // Snapshot bukti metrik saat nominasi sistem terakhir dihitung ulang.
+  assessmentScore Float?
+  assessorCount   Int?
+  validatedVotes  Int?
+  curatedByUserId String?
+  awardedAt       DateTime         @default(now())
 
   project       Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   curatedByUser User?   @relation("CuratedByUser", fields: [curatedByUserId], references: [id], onDelete: SetNull)
 
   @@index([awardType, awardedAt])
+  @@index([projectId])
+  @@index([source])
+}
+
+// Penilaian pengguna login atas proyek terbit. Satu baris per pengguna per
+// proyek (unique) dan dapat diperbarui pemilik penilaian. Skor 1-5 per dimensi.
+model ProjectAssessment {
+  id                   String   @id @default(cuid())
+  projectId            String
+  userId               String
+  architectureScore    Int
+  uiUxScore            Int
+  impactScore          Int
+  productionReadyScore Int
+  innovationScore      Int
+  comment              String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
   @@index([projectId])
 }
 
