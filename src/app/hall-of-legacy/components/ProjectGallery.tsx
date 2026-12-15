@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowUpRight,
+  Award,
   Blocks,
   BookOpen,
   BriefcaseBusiness,
@@ -44,7 +45,8 @@ import type {
   PublicProject,
   PublicProjectGalleryData,
 } from "@/lib/public-projects/project/types";
-import { NominationRosetteBadge } from "@/app/hall-of-legacy/[slug]/components/NominationRosetteBadge";
+import { ALL_AWARD_META } from "@/lib/projects/shared/awards";
+import { ProjectAchievementRosetteBadge } from "@/app/hall-of-legacy/[slug]/components/ProjectAchievementRosetteBadge";
 
 const PROJECT_TYPES: Record<
   ProjectType,
@@ -94,6 +96,34 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function NominationChip({
+  awards,
+}: {
+  awards: NonNullable<PublicProject["awards"]>;
+}) {
+  if (awards.length === 0) {
+    return null;
+  }
+
+  const primary = awards[0];
+  const primaryLabel = ALL_AWARD_META[primary.awardType].label;
+  const extraCount = awards.length > 1 ? awards.length - 1 : 0;
+  const fullList = awards
+    .map((item) => ALL_AWARD_META[item.awardType].label)
+    .join(" · ");
+
+  return (
+    <span
+      className="inline-flex max-w-[13rem] min-w-0 items-center gap-1.5 border border-amber-300/40 bg-black/55 px-2.5 py-1 text-[9px] uppercase tracking-[0.1em] text-amber-100 backdrop-blur-xs sm:max-w-56"
+      title={`Nominasi: ${fullList}`}
+    >
+      <Award aria-hidden="true" className="h-3 w-3 shrink-0" />
+      <span className="truncate">Nominasi · {primaryLabel}</span>
+      {extraCount > 0 && <span className="shrink-0">+{extraCount}</span>}
+    </span>
+  );
+}
+
 function ProjectCard({
   project,
 }: {
@@ -111,7 +141,7 @@ function ProjectCard({
 
   return (
     <article className="group relative flex h-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
-      <NominationRosetteBadge awards={project.awards ?? []} />
+      <ProjectAchievementRosetteBadge achievements={achievements} />
 
       {ogImage ? (
         <div className="relative h-52 w-full overflow-hidden bg-[#141414]">
@@ -130,12 +160,15 @@ function ProjectCard({
           />
           <div className="relative z-10 flex h-full flex-col justify-between p-5">
             <div className="flex items-start justify-between gap-4">
-              {project.totalVotesCached > 0 && !primaryAward && (
-                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
-                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
-                  {project.totalVotesCached}
-                </span>
-              )}
+              <div className="flex flex-col items-start gap-2">
+                <NominationChip awards={awards} />
+                {project.totalVotesCached > 0 && !primaryAward && (
+                  <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
+                    <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                    {project.totalVotesCached}
+                  </span>
+                )}
+              </div>
             </div>
             <div className="relative z-10 flex items-end justify-between gap-3">
               <div>
@@ -169,12 +202,15 @@ function ProjectCard({
             strokeWidth={0.8}
           />
           <div className="flex items-start justify-between gap-4">
-            {project.totalVotesCached > 0 && !primaryAward && (
-              <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
-                <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
-                {project.totalVotesCached}
-              </span>
-            )}
+            <div className="flex flex-col items-start gap-2">
+              <NominationChip awards={awards} />
+              {project.totalVotesCached > 0 && !primaryAward && (
+                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
+                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                  {project.totalVotesCached}
+                </span>
+              )}
+            </div>
           </div>
           <div className="relative z-10 flex items-end justify-between gap-3">
             <div>

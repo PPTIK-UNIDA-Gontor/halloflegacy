@@ -151,3 +151,63 @@ export function getProjectAchievementDuplicateKey(input: {
     month,
   ].join("|");
 }
+
+export type ProjectAchievementMedalTier =
+  | "GOLD"
+  | "SILVER"
+  | "BRONZE"
+  | "STANDARD";
+
+export type ProjectAchievementMedal = {
+  tier: ProjectAchievementMedalTier;
+  rank: number | null;
+  tierLabel: string;
+};
+
+const MEDAL_TIER_LABELS: Record<ProjectAchievementMedalTier, string> = {
+  GOLD: "Emas",
+  SILVER: "Perak",
+  BRONZE: "Perunggu",
+  STANDARD: "Penghargaan",
+};
+
+function parseRankFromPlacementLabel(placementLabel: string): number | null {
+  const normalized = normalizeAchievementText(placementLabel);
+
+  if (/\b(emas|gold)\b/.test(normalized)) return 1;
+  if (/\b(perak|silver)\b/.test(normalized)) return 2;
+  if (/\b(perunggu|bronze)\b/.test(normalized)) return 3;
+
+  const explicitMatch = normalized.match(
+    /\b(?:juara|peringkat|posisi|tempat|rangking|ranking|rank)\s*(?:ke\s*)?([1-9]\d*)\b/,
+  );
+  if (explicitMatch) return Number(explicitMatch[1]);
+
+  const ordinalMatch = normalized.match(/\b([1-9]\d*)(?:st|nd|rd|th)\b/);
+  if (ordinalMatch) return Number(ordinalMatch[1]);
+
+  if (/^[1-9]\d*$/.test(normalized)) return Number(normalized);
+
+  return null;
+}
+
+export function getProjectAchievementMedal(input: {
+  placementRank: number | null;
+  placementLabel: string;
+}): ProjectAchievementMedal {
+  const rank =
+    input.placementRank !== null &&
+    Number.isInteger(input.placementRank) &&
+    input.placementRank >= 1
+      ? input.placementRank
+      : parseRankFromPlacementLabel(input.placementLabel);
+
+  const tier: ProjectAchievementMedalTier =
+    rank === 1 ? "GOLD" : rank === 2 ? "SILVER" : rank === 3 ? "BRONZE" : "STANDARD";
+
+  return {
+    tier,
+    rank,
+    tierLabel: MEDAL_TIER_LABELS[tier],
+  };
+}
