@@ -14,7 +14,7 @@ type ProjectSidebarProps = {
   studyLevel: string;
   domain?: string | null;
   courseName?: string | null;
-  supervisorName?: string | null;
+  supervisors: string[];
 };
 
 export function ProjectSidebar({
@@ -25,7 +25,7 @@ export function ProjectSidebar({
   studyLevel,
   domain,
   courseName,
-  supervisorName,
+  supervisors,
 }: ProjectSidebarProps) {
   const [isAssessmentOpen, setIsAssessmentOpen] = useState(false);
 
@@ -114,14 +114,16 @@ export function ProjectSidebar({
           )}
           {courseName && <dd className="ml-5 text-[#f2eeda]">{courseName}</dd>}
 
-          {supervisorName && (
+          {supervisors.length > 0 && (
             <div className="flex items-center gap-2">
               <dt className="text-[9px] uppercase tracking-[0.12em] text-[#77756d]">
                 Pembimbing
               </dt>
             </div>
           )}
-          {supervisorName && <dd className="ml-5 text-[#f2eeda]">{supervisorName}</dd>}
+          {supervisors.length > 0 && (
+            <dd className="ml-5 text-[#f2eeda]">{supervisors.join(", ")}</dd>
+          )}
         </dl>
       </section>
 
