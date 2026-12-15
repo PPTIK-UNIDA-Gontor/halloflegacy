@@ -23,6 +23,15 @@ export async function DELETE(
   try {
     const result = await deleteModeratorNomination(id);
     if (!result.ok) {
+      if (result.reason === "system-managed") {
+        return NextResponse.json(
+          {
+            message:
+              "Nominasi sistem tidak dapat dihapus manual; nominasi berubah mengikuti penilaian dan vote pengguna.",
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json(
         { message: "Penghargaan tidak ditemukan." },
         { status: 404 },
@@ -33,7 +42,7 @@ export async function DELETE(
   } catch (error) {
     console.error("[DELETE /api/moderator/nominations/[id]] Failed:", error);
     return NextResponse.json(
-      { message: "Gagal menghapus penghargaan kurasi." },
+      { message: "Gagal menghapus nominasi kurasi lama." },
       { status: 500 },
     );
   }
