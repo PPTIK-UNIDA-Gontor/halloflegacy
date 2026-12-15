@@ -9,8 +9,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   const authResult = await requireRoleApi(request, [UserRole.STUDENT], {
-    unauthenticatedMessage: "Masuk ke akun mahasiswa untuk mengirim revisi.",
-    forbiddenMessage: "Pengiriman revisi hanya tersedia untuk mahasiswa.",
+    unauthenticatedMessage: "Masuk ke akun mahasiswa untuk memperbarui proyek.",
+    forbiddenMessage: "Pembaruan proyek hanya tersedia untuk mahasiswa.",
   });
   if (!authResult.ok) return authResult.response;
 
@@ -62,7 +62,7 @@ export async function PATCH(
     return NextResponse.json({
       project: result.project,
       invitations: result.invitations,
-      message: "Revisi berhasil dikirim dan menunggu verifikasi dosen.",
+      message: result.message,
     });
   } catch (error) {
     console.error("[PATCH /api/projects/mine/[id]] Failed to resubmit project:", error);

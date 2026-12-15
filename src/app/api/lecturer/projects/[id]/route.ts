@@ -54,8 +54,22 @@ export async function PATCH(
           { status: 404 },
         );
       }
+      if (result.reason === "note-required") {
+        return NextResponse.json(
+          {
+            message:
+              "Catatan dosen wajib diisi saat membatalkan penerbitan atau meminta revisi.",
+          },
+          { status: 400 },
+        );
+      }
       return NextResponse.json(
-        { message: "Proyek ini sudah diverifikasi oleh dosen lain." },
+        {
+          message:
+            result.fromStatus === "REVISION_REQUESTED"
+              ? "Proyek sedang menunggu perbaikan pemilik proyek dan belum dapat diputuskan lagi."
+              : "Transisi status ini tidak tersedia untuk status proyek saat ini. Muat ulang panel dosen lalu coba lagi.",
+        },
         { status: 409 },
       );
     }
