@@ -46,7 +46,7 @@ export default function RootLayout({
       <head>
         <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/schabo" />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body id="top" className="min-h-full flex flex-col">
         <Navbar />
         <main className="flex-1 overflow-x-hidden">{children}</main>
         <Footer />
