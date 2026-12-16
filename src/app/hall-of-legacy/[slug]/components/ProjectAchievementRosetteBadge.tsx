@@ -107,8 +107,9 @@ export function ProjectAchievementRosetteBadge({
   const scallops = Array.from({ length: 18 }, (_, i) => {
     const angle = (i * 360) / 18;
     const rad = (angle * Math.PI) / 180;
-    const cx = 60 + Math.cos(rad) * 43;
-    const cy = 54 + Math.sin(rad) * 43;
+    // Bulatkan ke 2 desimal agar serialisasi atribut identik antara server dan klien (hindari mismatch hidrasi).
+    const cx = Math.round((60 + Math.cos(rad) * 43) * 100) / 100;
+    const cy = Math.round((54 + Math.sin(rad) * 43) * 100) / 100;
     return { cx, cy, key: i };
   });
 
