@@ -44,7 +44,7 @@ export default function Footer() {
 
             <p className="max-w-md text-sm normal-case leading-7 text-[#b3aa9c] lg:col-span-5 lg:justify-self-end">
               Ruang apresiasi karya dan perjalanan inovasi Program Studi
-              Teknik Informatika — arsip hidup yang terus tumbuh bersama
+              Teknik Informatika. Arsip hidup yang terus tumbuh bersama
               setiap angkatan.
             </p>
           </div>
@@ -103,7 +103,7 @@ export default function Footer() {
         {/* Bar bawah */}
         <div className="relative mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-[10px] uppercase tracking-[0.14em] text-[#8c8578] sm:px-8 md:flex-row md:items-center md:justify-between">
           <p>© 2026 Hall of Legacy · Program Studi Teknik Informatika</p>
-          <p className="hidden lg:block">Arsip hidup — bukan sekadar galeri</p>
+          <p className="hidden lg:block">Arsip hidup - bukan sekadar galeri</p>
           <a
             href="#top"
             className="group inline-flex w-fit items-center gap-2.5 font-bold text-[#f2eeda] transition-colors hover:text-[#ff936d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ee6436]"
