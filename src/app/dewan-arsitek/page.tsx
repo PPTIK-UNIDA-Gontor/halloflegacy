@@ -18,19 +18,19 @@ export const metadata: Metadata = {
 
 const GOVERNANCE_ROLES = [
   {
-    code: "DOSEN // VERIFIKATOR",
+    code: "DOSEN - VERIFIKATOR",
     title: "Verifikasi Akademik & Privasi Kode",
     detail:
       "Menilai kelayakan publikasi, menetapkan batas akses repositori (Open Source hingga Internal Restricted), dan memberi catatan revisi akademik.",
   },
   {
-    code: "MODERATOR & ADMIN // KURATOR",
+    code: "MODERATOR & ADMIN - KURATOR",
     title: "Kurasi Metadata, Jejak Proyek & Penghargaan",
     detail:
       "Menjaga konsistensi taksonomi teknologi, memvalidasi keterkaitan karya lintas angkatan, serta menetapkan penghargaan kurasi resmi.",
   },
   {
-    code: "MAHASISWA // KREATOR",
+    code: "MAHASISWA - KREATOR",
     title: "Inisiator & Pewaris Ekosistem",
     detail:
       "Merancang solusi nyata dari mata kuliah, riset, hingga tugas akhir yang terdokumentasi rapi agar dapat dipelajari dan dilanjutkan generasi berikutnya.",

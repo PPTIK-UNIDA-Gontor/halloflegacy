@@ -193,7 +193,7 @@ export default function PilarItShowcase({
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[10px] tracking-[0.14em] text-[#ee6436]">
-                01 // DUA PILAR REKAYASA UTAMA
+                01. DUA PILAR REKAYASA UTAMA
               </p>
               <h2 className="mt-2 font-[SCHABO,sans-serif] text-4xl uppercase leading-none sm:text-5xl">
                 Fokus Teknologi Inti
@@ -372,7 +372,7 @@ export default function PilarItShowcase({
           className="border-t border-[#f2eeda]/15 py-12"
         >
           <p className="text-[10px] tracking-[0.14em] text-[#ee6436]">
-            02 // EMPAT RUANG EKOSISTEM
+            02. EMPAT RUANG EKOSISTEM
           </p>
           <h2 className="mt-2 font-[SCHABO,sans-serif] text-4xl uppercase leading-none sm:text-5xl">
             Vault · Radar · Vote · Legacy
@@ -419,7 +419,7 @@ export default function PilarItShowcase({
             <div>
               <p className="flex items-center gap-2 text-[10px] tracking-[0.14em] text-[#ee6436]">
                 <Lock aria-hidden="true" className="h-3.5 w-3.5" />
-                03 // TATA KELOLA AKSES & PRIVASI KODE
+                03. TATA KELOLA AKSES & PRIVASI KODE
               </p>
               <h2 className="mt-2 font-[SCHABO,sans-serif] text-4xl uppercase leading-none sm:text-5xl">
                 Standar Keamanan Publikasi

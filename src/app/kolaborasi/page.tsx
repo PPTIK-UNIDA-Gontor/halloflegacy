@@ -20,7 +20,6 @@ export const metadata: Metadata = {
 
 const COLLABORATION_PATHS = [
   {
-    code: "JALUR 01 // TIM MAHASISWA",
     title: "Inisiasi & Undangan Kolaborator",
     description:
       "Ajukan proyek baru bersama rekan tim dari program studi dengan memilih kolaborator terdaftar atau mengirim tautan undangan kolaborasi.",
@@ -28,7 +27,6 @@ const COLLABORATION_PATHS = [
     cta: "MULAI INISIASI PROYEK",
   },
   {
-    code: "JALUR 02 // EXTEND LEGACY",
     title: "Lanjutkan Karya Lintas Angkatan",
     description:
       "Pelajari repositori Open Source atau Source Available, bangun ekstensi generasi berikutnya, lalu catat relasinya di Jejak Keterkaitan Proyek.",
@@ -36,7 +34,6 @@ const COLLABORATION_PATHS = [
     cta: "TELUSURI KARYA TERBUKA",
   },
   {
-    code: "JALUR 03 // APRESIASI & EMBED",
     title: "Apresiasi Komunitas & GitBadge",
     description:
       "Dukung karya favorit lewat vote tervalidasi untuk Leaderboard resmi serta sematkan lencana GitBadge terverifikasi ke README repositori Anda.",
@@ -52,7 +49,7 @@ async function CollaborationContent() {
     <main className="relative isolate min-h-screen overflow-hidden bg-[#141414] px-4 pb-24 pt-28 text-[#f2eeda] sm:px-8 sm:pt-36">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(242,238,218,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.045)_1px,transparent_1px)] [background-position:center] [background-size:60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+        className="pointer-events-none fixed inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(242,238,218,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.045)_1px,transparent_1px)] bg-center bg-size-[60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
 
       <div className="mx-auto max-w-6xl">
@@ -66,7 +63,7 @@ async function CollaborationContent() {
           </Link>
           <span className="inline-flex items-center gap-2 border border-[#ee6436]/35 bg-[#ee6436]/10 px-3 py-1 text-[9px] tracking-[0.14em] text-[#ff9a77]">
             <Handshake aria-hidden="true" className="h-3.5 w-3.5" />
-            OPEN COLLABORATION // LINEAGE
+            OPEN COLLABORATION 
           </span>
         </div>
 
@@ -100,12 +97,10 @@ async function CollaborationContent() {
           {COLLABORATION_PATHS.map((path) => (
             <article
               className="flex flex-col justify-between border border-[#f2eeda]/12 bg-[#191919] p-6"
-              key={path.code}
+              key={path.title}
             >
               <div>
-                <p className="text-[10px] tracking-[0.14em] text-[#e2a66f]">
-                  {path.code}
-                </p>
+ 
                 <h2 className="mt-2 font-[SCHABO,sans-serif] text-2xl uppercase text-[#f2eeda]">
                   {path.title}
                 </h2>
