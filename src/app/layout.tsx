@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Hall of Legacy — Teknik Informatika",
+    default: "Hall of Legacy - Teknik Informatika",
     template: "%s | Hall of Legacy",
   },
   description:
