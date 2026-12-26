@@ -68,13 +68,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (angkatan === undefined) {
-    return NextResponse.json(
-      { message: "Angkatan wajib dipilih." },
-      { status: 400 },
-    );
-  }
-
   if (angkatan === null) {
     return NextResponse.json(
       { message: "Angkatan harus berupa tahun yang valid (1990-2100)." },
@@ -82,15 +75,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const angkatanRecord = await prisma.angkatan.findUnique({
-    where: { id: angkatan },
-    select: { id: true },
-  });
-  if (!angkatanRecord) {
-    return NextResponse.json(
-      { message: "Angkatan yang dipilih tidak tersedia." },
-      { status: 400 },
-    );
+  if (angkatan !== undefined) {
+    const angkatanRecord = await prisma.angkatan.findUnique({
+      where: { id: angkatan },
+      select: { id: true },
+    });
+    if (!angkatanRecord) {
+      return NextResponse.json(
+        { message: "Angkatan yang dipilih tidak tersedia." },
+        { status: 400 },
+      );
+    }
   }
 
   try {
@@ -100,7 +95,7 @@ export async function POST(request: Request) {
         email,
         password,
         ...(nimOrNidn ? { nimOrNidn } : {}),
-        angkatan,
+        ...(angkatan !== undefined ? { angkatan } : {}),
         ...(githubUsername ? { githubUsername } : {}),
       },
       headers: request.headers,

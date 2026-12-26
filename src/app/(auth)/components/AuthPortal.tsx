@@ -14,8 +14,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { authClient, signOut, useSession } from "@/lib/auth/client";
+import {
+  buildOnboardingUrl,
+  resolveSafeRedirectTarget,
+} from "@/lib/auth/onboarding";
 import { acceptProjectInvitation } from "@/lib/projects/client";
-import { getAvailableAngkatas } from "@/lib/angkatas/client";
 
 type AuthMode = "login" | "register";
 
@@ -52,10 +55,7 @@ function mapAuthError(message?: string, code?: string): string {
 }
 
 function resolveRedirectTarget(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/";
-  }
-  return raw;
+  return resolveSafeRedirectTarget(raw);
 }
 
 export default function AuthPortal({ mode }: AuthPortalProps) {
@@ -75,7 +75,6 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
 
   const [zoneTime, setZoneTime] = useState("WIB __ --:--");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -88,11 +87,6 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
 
   // Register fields
   const [name, setName] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [nimOrNidn, setNimOrNidn] = useState("");
-  const [angkatan, setAngkatan] = useState("");
-  const [angkatanOptions, setAngkatanOptions] = useState<number[]>([]);
-  const [githubUsername, setGithubUsername] = useState("");
 
   useEffect(() => {
     const updateTime = () => {
@@ -114,27 +108,26 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    getAvailableAngkatas()
-      .then((availableAngkatas) => {
-        if (!cancelled) {
-          setAngkatanOptions(availableAngkatas);
-        }
-      })
-      .catch(() => {
-        // Daftar angkatan hanya dipakai pada form registrasi.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
     if (
       !inviteToken ||
       !session?.user ||
       processedInviteToken.current === inviteToken
     ) {
+      return;
+    }
+
+    if (
+      (session.user.role ?? "STUDENT") === "STUDENT" &&
+      !session.user.angkatan
+    ) {
+      processedInviteToken.current = inviteToken;
+      router.replace(
+        buildOnboardingUrl({
+          redirect: "/proyek-saya",
+          invite: inviteToken,
+          email: inviteEmail,
+        }),
+      );
       return;
     }
 
@@ -153,7 +146,7 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
             : "Gagal menerima undangan proyek.",
         );
       });
-  }, [inviteToken, router, session?.user]);
+  }, [inviteEmail, inviteToken, router, session?.user]);
 
   const isLogin = mode === "login";
 
@@ -185,6 +178,28 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         return;
       }
 
+      const signedInUser = data?.user as
+        | { role?: string; angkatan?: number | null }
+        | undefined;
+      const role = signedInUser?.role ?? "STUDENT";
+      const needsOnboarding = role === "STUDENT" && !signedInUser?.angkatan;
+
+      if (needsOnboarding) {
+        if (inviteToken) {
+          processedInviteToken.current = inviteToken;
+        }
+        setSuccessMessage("Berhasil masuk. Lengkapi profil singkat...");
+        router.push(
+          buildOnboardingUrl({
+            redirect: inviteToken ? "/proyek-saya" : redirectTo,
+            invite: inviteToken,
+            email: inviteEmail,
+          }),
+        );
+        router.refresh();
+        return;
+      }
+
       if (inviteToken) {
         processedInviteToken.current = inviteToken;
         try {
@@ -203,14 +218,13 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         }
       }
 
-      const signedInUser = data?.user as { role?: string } | undefined;
       const destination = searchParams.get("redirect")
         ? redirectTo
-        : signedInUser?.role === "ADMIN"
+        : role === "ADMIN"
           ? "/admin"
-          : signedInUser?.role === "MODERATOR"
+          : role === "MODERATOR"
             ? "/moderator"
-            : signedInUser?.role === "LECTURER"
+            : role === "LECTURER"
               ? "/dosen"
               : "/";
 
@@ -231,9 +245,6 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
-    const trimmedNim = nimOrNidn.trim();
-    const trimmedGithub = githubUsername.trim().replace(/^@+/, "");
-    const trimmedAngkatan = angkatan.trim();
 
     if (trimmedName.length < 2) {
       setErrorMessage("Nama lengkap minimal 2 karakter.");
@@ -247,24 +258,9 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
       setErrorMessage("Kata sandi minimal 8 karakter.");
       return;
     }
-    if (password !== confirmPassword) {
-      setErrorMessage("Konfirmasi kata sandi tidak cocok.");
-      return;
-    }
 
-    if (!trimmedAngkatan) {
-      setErrorMessage("Angkatan wajib dipilih.");
-      return;
-    }
-
-    const parsedAngkatan = Number(trimmedAngkatan);
-    if (
-      !Number.isInteger(parsedAngkatan) ||
-      parsedAngkatan < 1990 ||
-      parsedAngkatan > 2100
-    ) {
-      setErrorMessage("Angkatan harus berupa tahun yang valid (1990-2100).");
-      return;
+    if (inviteToken) {
+      processedInviteToken.current = inviteToken;
     }
 
     setSubmitting(true);
@@ -273,38 +269,25 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
         name: trimmedName,
         email: trimmedEmail,
         password,
-        ...(trimmedNim ? { nimOrNidn: trimmedNim } : {}),
-        angkatan: parsedAngkatan,
-        ...(trimmedGithub ? { githubUsername: trimmedGithub } : {}),
       });
 
       if (error) {
+        processedInviteToken.current = null;
         setErrorMessage(mapAuthError(error.message, error.code));
         return;
       }
 
-      if (inviteToken) {
-        processedInviteToken.current = inviteToken;
-        try {
-          await acceptProjectInvitation(inviteToken);
-          setSuccessMessage("Akun dibuat dan undangan collaborator diterima.");
-          router.push("/proyek-saya");
-          router.refresh();
-          return;
-        } catch (error) {
-          setErrorMessage(
-            error instanceof Error
-              ? `Akun berhasil dibuat, tetapi undangan belum diterima: ${error.message}`
-              : "Akun berhasil dibuat, tetapi undangan belum diterima.",
-          );
-          return;
-        }
-      }
-
-      setSuccessMessage("Akun kreator terdaftar. Mengarahkan ke beranda...");
-      router.push(redirectTo);
+      setSuccessMessage("Akun dibuat. Melengkapi profil...");
+      router.push(
+        buildOnboardingUrl({
+          redirect: inviteToken ? "/proyek-saya" : redirectTo,
+          invite: inviteToken,
+          email: inviteEmail,
+        }),
+      );
       router.refresh();
     } catch {
+      processedInviteToken.current = null;
       setErrorMessage("Gagal terhubung ke layanan pendaftaran.");
     } finally {
       setSubmitting(false);
@@ -492,7 +475,16 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {session.user.role === "ADMIN" ? (
+                      {(session.user.role ?? "STUDENT") === "STUDENT" &&
+                      !session.user.angkatan ? (
+                        <Link
+                          href={buildOnboardingUrl({ redirect: redirectTo })}
+                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-4 text-[11px] font-semibold tracking-[0.12em] text-[#ff8b64]! transition-colors hover:bg-[#ee6436] hover:text-black!"
+                        >
+                          LENGKAPI PROFIL
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      ) : session.user.role === "ADMIN" ? (
                         <Link
                           href="/admin"
                           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#ee6436]/50 bg-[#ee6436]/15 px-4 text-[11px] font-semibold tracking-[0.12em] text-[#ff8b64]! transition-colors hover:bg-[#ee6436] hover:text-black!"
@@ -655,126 +647,12 @@ export default function AuthPortal({ mode }: AuthPortalProps) {
                           />
                           Ingat sesi ini
                         </label>
-                   
                       </div>
                     ) : (
-                      <>
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="auth-confirm-password"
-                            className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
-                          >
-                            Konfirmasi Kata Sandi{" "}
-                            <span className="text-[#ee6436]">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              id="auth-confirm-password"
-                              name="confirmPassword"
-                              type={showConfirmPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              required
-                              value={confirmPassword}
-                              onChange={(e) =>
-                                setConfirmPassword(e.target.value)
-                              }
-                              placeholder="Ulangi kata sandi"
-                              className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] py-3 pl-4 pr-11 text-sm normal-case text-[#f2eeda] placeholder:text-[#8c8a7f]/60 font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setShowConfirmPassword((prev) => !prev)
-                              }
-                              aria-label={
-                                showConfirmPassword
-                                  ? "Sembunyikan konfirmasi kata sandi"
-                                  : "Tampilkan konfirmasi kata sandi"
-                              }
-                              className="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3.5 text-[#8c8a7f] transition-colors hover:text-[#f2eeda]"
-                            >
-                              {showConfirmPassword ? (
-                                <EyeOff className="h-4 w-4" />
-                              ) : (
-                                <Eye className="h-4 w-4" />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="auth-nim"
-                              className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
-                            >
-                              NIM / NIDN{" "}
-                              <span className="text-[#8c8a7f]/60">
-                                (Opsional)
-                              </span>
-                            </label>
-                            <input
-                              id="auth-nim"
-                              name="nimOrNidn"
-                              type="text"
-                              value={nimOrNidn}
-                              onChange={(e) => setNimOrNidn(e.target.value)}
-                              placeholder="2110511001"
-                              className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] placeholder:text-[#8c8a7f]/60 font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="auth-angkatan"
-                              className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
-                            >
-                              Angkatan{" "}
-                              <span className="text-[#ee6436]">*</span>
-                            </label>
-                            <select
-                              id="auth-angkatan"
-                              name="angkatan"
-                              required
-                              value={angkatan}
-                              onChange={(e) => setAngkatan(e.target.value)}
-                              className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
-                            >
-                              <option value="" disabled>
-                                {angkatanOptions.length > 0
-                                  ? "Pilih angkatan"
-                                  : "Memuat angkatan..."}
-                              </option>
-                              {angkatanOptions.map((option) => (
-                                <option key={option} value={String(option)}>
-                                  {option}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="auth-github"
-                            className="block text-[11px] tracking-[0.12em] text-[#8c8a7f]"
-                          >
-                            Username GitHub{" "}
-                            <span className="text-[#8c8a7f]/60">
-                              (Opsional)
-                            </span>
-                          </label>
-                          <input
-                            id="auth-github"
-                            name="githubUsername"
-                            type="text"
-                            value={githubUsername}
-                            onChange={(e) => setGithubUsername(e.target.value)}
-                            placeholder="username-github"
-                            className="w-full rounded-lg border border-[#f2eeda]/15 bg-[#1d1d1d] px-4 py-2.5 text-sm normal-case text-[#f2eeda] placeholder:text-[#8c8a7f]/60 font-[Host_Grotesk,sans-serif] transition-colors focus:border-[#ee6436] focus:outline-none"
-                          />
-                        </div>
-                      </>
+                      <p className="pt-1 text-xs normal-case leading-5 text-[#8c8a7f] font-[Host_Grotesk,sans-serif]">
+                        Setelah akun dibuat, Anda akan diarahkan untuk
+                        melengkapi angkatan serta profil opsional satu per satu.
+                      </p>
                     )}
 
                     {/* Architectural CTA Button matching Home ContactSection */}

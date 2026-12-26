@@ -52,6 +52,10 @@ async function ProjectInitiationContent() {
     );
   }
 
+  if (creator.angkatan === null) {
+    redirect("/lengkapi-profil?redirect=/inisiatif-proyek");
+  }
+
   return <ProjectSubmissionForm creatorAngkatan={creator.angkatan} />;
 }
 
