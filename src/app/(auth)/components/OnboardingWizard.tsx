@@ -33,7 +33,7 @@ const STEPS: Array<{
     number: "01",
     label: "ANGKATAN",
     required: true,
-    title: "Tahun Angkatan Anda",
+    title: "Tahun Masuk Anda",
     description:
       "Data ini wajib diisi agar karya dan profil Anda tercatat pada angkatan yang tepat.",
   },
@@ -246,15 +246,11 @@ export default function OnboardingWizard({
             <div className="mb-6 text-center">
               <p className="inline-flex items-center gap-2 rounded border border-[#f2eeda]/15 bg-[#141414]/80 px-3.5 py-1.5 text-[10px] tracking-[0.14em] text-[#ee6436]">
                 <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
-                AKUN TERDAFTAR // {userName}
+                AKUN TERDAFTAR - {userName}
               </p>
               <h1 className="mt-4 font-[SCHABO,sans-serif] text-[clamp(2.8rem,6vw,4.5rem)] font-medium uppercase leading-[0.9] tracking-[-0.01em]">
                 Lengkapi Profil
               </h1>
-              <p className="mx-auto mt-3 max-w-md text-xs normal-case leading-6 text-[#aaa79b] font-[Host_Grotesk,sans-serif]">
-                Satu langkah kecil setiap kali — data opsional dapat dilewati
-                dan Anda langsung kembali ke Hall of Legacy.
-              </p>
             </div>
 
             <div className="rounded-xl border border-[#f2eeda]/18 bg-[#141414]/95 p-6 shadow-2xl backdrop-blur-md sm:p-8">
@@ -292,7 +288,7 @@ export default function OnboardingWizard({
                       }`}
                       key={step.id}
                     >
-                      {step.number} / {step.label}
+                      {step.number} - {step.label}
                     </span>
                   ))}
                 </div>

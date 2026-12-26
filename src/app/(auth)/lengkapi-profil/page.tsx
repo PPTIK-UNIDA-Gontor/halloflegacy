@@ -10,7 +10,7 @@ import OnboardingWizard from "../components/OnboardingWizard";
 export const metadata: Metadata = {
   title: "Lengkapi Profil",
   description:
-    "Lengkapi informasi angkatan dan profil opsional akun Hall of Legacy Anda.",
+    "Lengkapi informasi tahun masuk dan profil opsional akun Hall of Legacy Anda.",
 };
 
 async function OnboardingContent({
