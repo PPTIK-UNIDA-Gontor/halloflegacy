@@ -15,6 +15,7 @@ import {
   validateLineageGraphUpdate,
   type NormalizedLineageDraft,
 } from "@/lib/projects/shared/lineage";
+import { achievementSelect } from "@/lib/projects/server/achievements";
 import {
   getCuratedTechStackOptions,
   haveSameIdSet,
@@ -123,6 +124,10 @@ export async function getModeratorProjects() {
           },
         },
         activities: projectActivityListSelection,
+        achievements: {
+          orderBy: [{ awardedAt: "desc" }, { createdAt: "desc" }],
+          select: achievementSelect,
+        },
       },
     }),
     prisma.academicTerm.findMany({

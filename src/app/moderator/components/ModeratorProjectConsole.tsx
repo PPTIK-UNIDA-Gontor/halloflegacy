@@ -18,6 +18,7 @@ import {
 } from "@/components/projects/ProjectLineageEditor";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
+import ModeratorAchievementsSection from "./ModeratorAchievementsSection";
 import {
   getModeratorNominations,
   getModeratorProjects,
@@ -502,6 +503,11 @@ function ProjectMetadataEditor({
           </div>
         </form>
       )}
+      <ModeratorAchievementsSection
+        achievements={project.achievements ?? []}
+        onSaved={onSaved}
+        projectId={project.id}
+      />
       <ProjectActivityTimeline activities={project.activities} />
     </article>
   );

@@ -18,7 +18,7 @@ import {
   type ProjectAchievementInput,
 } from "@/lib/projects/shared/achievements";
 
-const achievementSelect = {
+export const achievementSelect = {
   id: true,
   title: true,
   organizer: true,
@@ -334,6 +334,53 @@ export async function deleteStudentProjectAchievement(
     });
 
     return { ok: true as const };
+  });
+}
+
+export async function updateModeratorProjectAchievement(
+  actor: ProjectActivityActor,
+  projectId: string,
+  achievementId: string,
+  input: ProjectAchievementInput,
+) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.projectAchievement.findFirst({
+      where: { id: achievementId, projectId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return {
+        ok: false as const,
+        status: 404,
+        message: "Penghargaan tidak ditemukan.",
+      } satisfies AchievementFailure;
+    }
+
+    if (await hasDuplicateAchievement(tx, projectId, input, achievementId)) {
+      return {
+        ok: false as const,
+        status: 409,
+        message: "Penghargaan yang sama sudah ada pada proyek ini.",
+      } satisfies AchievementFailure;
+    }
+
+    // Sengaja tidak menyentuh verificationStatus/lecturerReviewed* agar
+    // koreksi moderator langsung berlaku tanpa verifikasi ulang dosen.
+    const achievement = await tx.projectAchievement.update({
+      where: { id: achievementId },
+      data: achievementData(input),
+      select: achievementSelect,
+    });
+
+    await recordProjectActivity(tx, {
+      projectId,
+      actor,
+      activityType: "ACHIEVEMENT_UPDATED",
+      note: achievement.title,
+      changedFields: ["achievements"],
+    });
+
+    return { ok: true as const, achievement: toStudentAchievement(achievement) };
   });
 }
 

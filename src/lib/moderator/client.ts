@@ -9,7 +9,12 @@ import type {
   StudyLevel,
 } from "@prisma/client";
 import { parseApiResponse } from "@/lib/api-response";
-import type { ProjectActivityRecord, ProjectSupervisorOption } from "@/lib/projects/client";
+import type {
+  ProjectActivityRecord,
+  ProjectSupervisorOption,
+  StudentProjectAchievement,
+} from "@/lib/projects/client";
+import type { ProjectAchievementInput } from "@/lib/projects/shared/achievements";
 import type { TechStackOption } from "@/lib/projects/shared/tech-stack";
 import type { ProjectMetadataInput } from "./validation";
 
@@ -81,6 +86,7 @@ export type ModeratorProject = {
     user: { id: string; name: string; email: string };
   }>;
   activities: ProjectActivityRecord[];
+  achievements: StudentProjectAchievement[];
 };
 
 export type ModeratorProjectsResponse = {
@@ -146,4 +152,21 @@ export async function deleteModeratorNomination(
     `/api/moderator/nominations/${encodeURIComponent(nominationId)}`,
     { method: "DELETE" },
   );
+}
+
+export async function updateModeratorProjectAchievement(
+  projectId: string,
+  achievementId: string,
+  payload: ProjectAchievementInput,
+): Promise<StudentProjectAchievement> {
+  const response = await requestJson<{
+    achievement: StudentProjectAchievement;
+  }>(
+    `/api/moderator/projects/${encodeURIComponent(projectId)}/achievements/${encodeURIComponent(achievementId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+  return response.achievement;
 }
