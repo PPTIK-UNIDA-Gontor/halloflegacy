@@ -128,8 +128,8 @@ export default function ProjectGallery({
       />
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-[#f2eeda]/15 pb-10 sm:pb-14">
-          <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
-            <h1 className="font-[SCHABO,sans-serif] text-[clamp(4rem,11vw,9rem)] uppercase leading-[0.78] tracking-tight">
+          <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
+            <h1 className="min-w-0 break-words font-[SCHABO,sans-serif] text-[clamp(3.75rem,12vw,9rem)] uppercase leading-[0.78] tracking-tight">
               Hall of
               <br />
               <span className="text-[#ee6436]">Legacy</span>
@@ -153,7 +153,7 @@ export default function ProjectGallery({
 
         <section
           aria-label="Statistik proyek terbit"
-          className="grid border-b border-[#f2eeda]/15 sm:grid-cols-3"
+          className="grid grid-cols-1 border-b border-[#f2eeda]/15 sm:grid-cols-3"
         >
           <div className="border-b border-[#f2eeda]/12 py-5 sm:border-r sm:border-b-0 sm:pr-6">
             <p className="text-[9px] tracking-[0.14em] text-[#8c8a7f]">
@@ -183,7 +183,7 @@ export default function ProjectGallery({
 
         <section aria-label="Filter proyek" className="py-8 sm:py-10">
           <div
-            className={`grid gap-3 ${
+            className={`grid grid-cols-1 gap-3 ${
               groupedTechOptions.length > 0
                 ? "lg:grid-cols-[minmax(14rem,1.4fr)_repeat(4,minmax(8.5rem,0.65fr))]"
                 : "lg:grid-cols-[minmax(16rem,1.5fr)_repeat(3,minmax(9rem,0.65fr))]"
@@ -242,7 +242,7 @@ export default function ProjectGallery({
               <button
                 aria-controls="tech-stack-filter-panel"
                 aria-expanded={showTechPanel}
-                className={`flex h-12 w-full cursor-pointer items-center justify-between gap-2 border px-3 text-[10px] tracking-[0.08em] transition-colors outline-none ${
+                className={`flex h-12 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border px-3 text-[10px] tracking-[0.08em] transition-colors outline-none ${
                   selectedTechSlug !== "ALL" || showTechPanel
                     ? "border-[#ee6436] bg-[#ee6436]/12 text-[#ff9a77]"
                     : "border-white/15 bg-[#1a1a1a] text-[#f2eeda] hover:border-white/35"
@@ -250,7 +250,7 @@ export default function ProjectGallery({
                 onClick={() => setShowTechPanel((prev) => !prev)}
                 type="button"
               >
-                <span className="inline-flex items-center gap-2 truncate">
+                <span className="inline-flex min-w-0 items-center gap-2 truncate">
                   <Layers aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
                     {selectedTechName
@@ -333,7 +333,7 @@ export default function ProjectGallery({
                   </button>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {groupedTechOptions.map((group) => (
                   <div
                     className="border border-white/8 bg-[#141414] p-3"
@@ -391,7 +391,7 @@ export default function ProjectGallery({
         {visibleProjects.length ? (
           <section
             aria-label="Daftar proyek terbit"
-            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
           >
             {visibleProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />

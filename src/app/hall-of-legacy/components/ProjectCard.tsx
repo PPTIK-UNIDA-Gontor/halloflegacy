@@ -94,7 +94,7 @@ export function ProjectCard({
   const primaryAchievement = getPrimaryProjectAchievement(achievements);
 
   return (
-    <article className="group relative flex h-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
+    <article className="group relative flex h-full w-full min-w-0 max-w-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
       <ProjectAchievementRosetteBadge achievements={achievements} />
 
       {ogImage ? (
@@ -112,9 +112,9 @@ export function ProjectCard({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#191919]/90 via-black/25 to-black/35"
           />
-          <div className="relative z-10 flex h-full flex-col justify-between p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col items-start gap-2">
+          <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
+            <div className="flex min-w-0 items-start justify-between gap-4">
+              <div className="flex max-w-full min-w-0 flex-col items-start gap-2">
                 <NominationChip awards={awards} />
                 {project.totalVotesCached > 0 && !primaryAward && (
                   <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
@@ -127,9 +127,9 @@ export function ProjectCard({
                 )}
               </div>
             </div>
-            <div className="relative z-10 flex items-end justify-between gap-3">
-              <div>
-                <span className="inline-flex border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
+            <div className="relative z-10 flex min-w-0 items-end justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-flex max-w-full truncate border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
                   {label.toUpperCase()}
                 </span>
                 <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
@@ -137,7 +137,7 @@ export function ProjectCard({
                 </p>
               </div>
               {project.totalVotesCached > 0 && primaryAward && (
-                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
+                <span className="inline-flex shrink-0 items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
                   <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
                   {project.totalVotesCached}
                 </span>
@@ -147,7 +147,7 @@ export function ProjectCard({
         </div>
       ) : (
         <div
-          className={`relative isolate flex h-52 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-5`}
+          className={`relative isolate flex h-52 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-4 sm:p-5`}
         >
           <div
             aria-hidden="true"
@@ -158,8 +158,8 @@ export function ProjectCard({
             className="absolute -bottom-5 -right-4 h-40 w-40 rotate-12 text-white/15 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110"
             strokeWidth={0.8}
           />
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col items-start gap-2">
+          <div className="flex min-w-0 items-start justify-between gap-4">
+            <div className="flex max-w-full min-w-0 flex-col items-start gap-2">
               <NominationChip awards={awards} />
               {project.totalVotesCached > 0 && !primaryAward && (
                 <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
@@ -169,9 +169,9 @@ export function ProjectCard({
               )}
             </div>
           </div>
-          <div className="relative z-10 flex items-end justify-between gap-3">
-            <div>
-              <span className="inline-flex border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
+          <div className="relative z-10 flex min-w-0 items-end justify-between gap-3">
+            <div className="min-w-0">
+              <span className="inline-flex max-w-full truncate border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
                 {label.toUpperCase()}
               </span>
               <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
@@ -179,7 +179,7 @@ export function ProjectCard({
               </p>
             </div>
             {project.totalVotesCached > 0 && primaryAward && (
-              <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
+              <span className="inline-flex shrink-0 items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
                 <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
                 {project.totalVotesCached}
               </span>
@@ -188,7 +188,7 @@ export function ProjectCard({
         </div>
       )}
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] tracking-[0.11em] text-[#aaa79b]">
           <span>{project.academicTermLabel}</span>
           <span aria-hidden="true" className="text-[#ee6436]">
@@ -197,21 +197,21 @@ export function ProjectCard({
           <span>{STUDY_LEVEL_LABELS[project.studyLevel].toUpperCase()}</span>
         </div>
 
-        <h2 className="mt-4 font-[SCHABO,sans-serif] text-3xl uppercase leading-[0.96] text-[#f2eeda] transition-colors group-hover:text-[#ff936d]">
+        <h2 className="mt-4 break-words font-[SCHABO,sans-serif] text-3xl uppercase leading-[0.96] text-[#f2eeda] transition-colors group-hover:text-[#ff936d]">
           {project.title}
         </h2>
         {project.tagline && (
-          <p className="mt-2 text-xs normal-case leading-5 text-[#c8c4b5]">
+          <p className="mt-2 break-words text-xs normal-case leading-5 text-[#c8c4b5]">
             {project.tagline}
           </p>
         )}
 
         {primaryAchievement && (
           <div
-            className="mt-4 border border-amber-300/35 bg-amber-300/8 px-3 py-2.5"
+            className="mt-4 w-full min-w-0 overflow-hidden border border-amber-300/35 bg-amber-300/8 px-3 py-2.5"
             title={`${primaryAchievement.placementLabel} — ${primaryAchievement.title} (${primaryAchievement.organizer})`}
           >
-            <p className="flex items-center justify-between gap-3 text-[10px] tracking-[0.11em] text-amber-200">
+            <p className="flex min-w-0 items-center justify-between gap-3 text-[10px] tracking-[0.11em] text-amber-200">
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -227,14 +227,14 @@ export function ProjectCard({
                 </span>
               )}
             </p>
-            <p className="mt-1 truncate text-[11px] normal-case text-[#d8d4c2]">
+            <p className="mt-1 line-clamp-2 break-words text-[11px] normal-case leading-4 text-[#d8d4c2]">
               {primaryAchievement.title} — {primaryAchievement.organizer}
             </p>
           </div>
         )}
 
         <p
-          className={`mt-4 text-xs normal-case leading-6 text-[#aaa79b] ${
+          className={`mt-4 break-words text-xs normal-case leading-6 text-[#aaa79b] ${
             expanded ? "" : "line-clamp-3"
           }`}
         >
@@ -251,34 +251,36 @@ export function ProjectCard({
         )}
 
         <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-white/10 pt-4 text-[10px] normal-case">
-          <div>
+          <div className="min-w-0">
             <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
               Domain
             </dt>
-            <dd className="mt-1 text-[#d8d4c2]">{project.domain ?? "—"}</dd>
+            <dd className="mt-1 break-words text-[#d8d4c2]">
+              {project.domain ?? "—"}
+            </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
               Angkatan
             </dt>
             <dd className="mt-1 text-[#d8d4c2]">{project.angkatan}</dd>
           </div>
-          <div className="col-span-2">
+          <div className="col-span-2 min-w-0">
             <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
               Kreator
             </dt>
-            <dd className="mt-1 text-[#d8d4c2]">
+            <dd className="mt-1 break-words text-[#d8d4c2]">
               {project.members.length
                 ? project.members.join(", ")
                 : "Komunitas Hall of Legacy"}
             </dd>
           </div>
           {project.supervisors.length > 0 && (
-            <div className="col-span-2">
+            <div className="col-span-2 min-w-0">
               <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
                 Dosen pembimbing
               </dt>
-              <dd className="mt-1 text-[#d8d4c2]">
+              <dd className="mt-1 break-words text-[#d8d4c2]">
                 {project.supervisors.join(", ")}
               </dd>
             </div>
@@ -289,7 +291,7 @@ export function ProjectCard({
           <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/10 pt-4">
             {project.techStack.slice(0, 4).map((tech) => (
               <span
-                className="border border-white/12 bg-[#141414] px-2 py-0.5 text-[9px] normal-case text-[#c8c4b5]"
+                className="max-w-full break-words border border-white/12 bg-[#141414] px-2 py-0.5 text-[9px] normal-case text-[#c8c4b5]"
                 key={tech.id}
               >
                 {tech.name}
@@ -343,8 +345,8 @@ export function ProjectCard({
             )}
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/8 pt-3.5">
-          <p className="text-[8px] tracking-[0.11em] text-[#77756d]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-3.5">
+          <p className="min-w-0 break-words text-[8px] tracking-[0.11em] text-[#77756d]">
             {REPO_ACCESS_LABELS[project.repoAccess]}
             {project.licenseName ? ` · ${project.licenseName}` : ""}
           </p>

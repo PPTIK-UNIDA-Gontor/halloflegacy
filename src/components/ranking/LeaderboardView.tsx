@@ -58,10 +58,9 @@ export function LeaderboardView({ data }: { data: PublicLeaderboardData }) {
             Leaderboard Karya
           </h1>
           <p className="mt-4 max-w-2xl text-sm normal-case leading-6 text-[#aaa79b]">
-            Peringkat dihitung khusus dari batch vote tervalidasi (
-            <code className="text-[#ddd8c2]">clicksValid</code> non-bot) hanya
-            untuk karya berstatus <code className="text-[#ddd8c2]">PUBLISHED</code>.
-            Nilai vote sama menempati peringkat bersama (joint rank).
+            Peringkat dihitung khusus dari batch vote tervalidasi hanya
+            untuk karya yang telah <code className="text-[#ddd8c2]">DI PUBLISH</code>.
+            Nilai vote sama menempati peringkat bersama.
           </p>
 
           {/* Scope switcher: GLOBAL vs PERIOD */}

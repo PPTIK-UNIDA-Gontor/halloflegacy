@@ -129,7 +129,7 @@ export default function Navbar() {
       <div className="mx-auto max-w-360 px-5 sm:px-8 xl:px-10">
         <div
           className={`flex items-center justify-between gap-5 transition-[padding,height] duration-300 ${
-            isFloatingBlur ? "h-16 py-2 lg:h-18" : "h-19 pt-10 lg:h-23.5"
+            isFloatingBlur ? "h-16 py-2 lg:h-18" : "h-19 lg:pt-10 lg:h-23.5"
           }`}
         >
           <Link

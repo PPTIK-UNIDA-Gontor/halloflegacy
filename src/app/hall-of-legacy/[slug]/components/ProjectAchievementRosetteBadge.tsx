@@ -116,10 +116,10 @@ export function ProjectAchievementRosetteBadge({
   return (
     <div
       aria-label={accessibleLabel}
-      className="pointer-events-none absolute -top-5 -right-4 z-30 flex rotate-12 flex-col items-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:-top-6 sm:-right-5"
+      className="pointer-events-none absolute -top-3 -right-1 z-30 flex rotate-12 flex-col items-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:-top-6 sm:-right-5"
       title={accessibleLabel}
     >
-      <div className="relative h-24 w-24 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28">
+      <div className="relative h-20 w-20 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28">
         <svg
           aria-hidden="true"
           className="h-full w-full overflow-visible"

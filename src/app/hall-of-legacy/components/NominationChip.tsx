@@ -22,7 +22,7 @@ export function NominationChip({
 
   return (
     <span
-      className="inline-flex max-w-52 min-w-0 items-center gap-1.5 border border-amber-300/40 bg-black/55 px-2.5 py-1 text-[9px] uppercase tracking-widest text-amber-100 backdrop-blur-xs sm:max-w-56"
+      className="inline-flex max-w-full min-w-0 items-center gap-1.5 border border-amber-300/40 bg-black/55 px-2.5 py-1 text-[9px] uppercase tracking-widest text-amber-100 backdrop-blur-xs sm:max-w-56"
       title={`Nominasi: ${fullList}`}
     >
       <Award aria-hidden="true" className="h-3 w-3 shrink-0" />
