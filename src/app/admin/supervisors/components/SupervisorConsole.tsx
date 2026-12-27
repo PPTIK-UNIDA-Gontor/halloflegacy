@@ -21,6 +21,7 @@ import {
   type SupervisorDto,
   type SupervisorPayload,
 } from "@/lib/admin/supervisors/client";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 type SupervisorForm = SupervisorPayload;
 
@@ -44,6 +45,7 @@ const inputClassName =
   "mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]";
 
 export default function SupervisorConsole() {
+  const { toast, confirm } = useFeedback();
   const [supervisors, setSupervisors] = useState<SupervisorDto[]>([]);
   const [form, setForm] = useState<SupervisorForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -51,7 +53,6 @@ export default function SupervisorConsole() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const loadSupervisors = useCallback(async () => {
     setLoading(true);
@@ -96,7 +97,6 @@ export default function SupervisorConsole() {
     setForm(EMPTY_FORM);
     setEditingId(null);
     setErrorMessage(null);
-    setSuccessMessage(null);
   }
 
   function updateField<K extends keyof SupervisorForm>(
@@ -110,21 +110,20 @@ export default function SupervisorConsole() {
     event.preventDefault();
     setSaving(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
       if (editingId) {
         await updateSupervisor(editingId, form);
-        setSuccessMessage("Supervisor berhasil diperbarui.");
+        toast.success("Supervisor berhasil diperbarui.");
       } else {
         await createSupervisor(form);
-        setSuccessMessage("Supervisor berhasil ditambahkan.");
+        toast.success("Supervisor berhasil ditambahkan.");
       }
       setForm(EMPTY_FORM);
       setEditingId(null);
       await loadSupervisors();
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menyimpan supervisor.",
       );
     } finally {
@@ -138,22 +137,28 @@ export default function SupervisorConsole() {
       projectCount > 0
         ? `Hapus supervisor "${supervisor.name}"? Supervisor ini dipakai ${projectCount} proyek. Nama tetap tampil pada proyek lama, tetapi tidak lagi dapat dipilih untuk pengajuan baru.`
         : `Hapus supervisor "${supervisor.name}"?`;
-    if (!window.confirm(warning)) {
+    const accepted = await confirm({
+      tone: "warning",
+      title: "Hapus Supervisor",
+      description: warning,
+      confirmLabel: "YA, HAPUS",
+      cancelLabel: "BATAL",
+    });
+    if (!accepted) {
       return;
     }
 
     setDeletingId(supervisor.id);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await deleteSupervisor(supervisor.id);
       setSupervisors((current) =>
         current.filter((item) => item.id !== supervisor.id),
       );
       if (editingId === supervisor.id) resetForm();
-      setSuccessMessage("Supervisor berhasil dihapus.");
+      toast.success("Supervisor berhasil dihapus.");
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menghapus supervisor.",
       );
     } finally {
@@ -203,16 +208,12 @@ export default function SupervisorConsole() {
           </p>
         </header>
 
-        {(errorMessage || successMessage) && (
+        {errorMessage && (
           <div
-            className={`mb-7 border p-4 text-sm normal-case ${
-              errorMessage
-                ? "border-red-400/30 bg-red-400/8 text-red-200"
-                : "border-emerald-400/30 bg-emerald-400/8 text-emerald-200"
-            }`}
-            role={errorMessage ? "alert" : "status"}
+            className="mb-7 border border-red-400/30 bg-red-400/8 p-4 text-sm normal-case text-red-200"
+            role="alert"
           >
-            {errorMessage ?? successMessage}
+            {errorMessage}
           </div>
         )}
 
@@ -414,7 +415,6 @@ export default function SupervisorConsole() {
                           setForm(toFormValue(supervisor));
                           setEditingId(supervisor.id);
                           setErrorMessage(null);
-                          setSuccessMessage(null);
                         }}
                         type="button"
                       >

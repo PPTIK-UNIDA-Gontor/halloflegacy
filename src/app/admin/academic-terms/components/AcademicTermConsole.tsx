@@ -21,6 +21,7 @@ import {
   type AcademicTermDto,
   type AcademicTermPayload,
 } from "@/lib/admin/academic-terms/client";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 const EMPTY_FORM: AcademicTermPayload = {
   academicYear: "",
@@ -46,6 +47,7 @@ function toFormValue(term: AcademicTermDto): AcademicTermPayload {
 }
 
 export default function AcademicTermConsole() {
+  const { toast, confirm } = useFeedback();
   const [terms, setTerms] = useState<AcademicTermDto[]>([]);
   const [form, setForm] = useState<AcademicTermPayload>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -53,7 +55,6 @@ export default function AcademicTermConsole() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
@@ -98,7 +99,6 @@ export default function AcademicTermConsole() {
     setForm(EMPTY_FORM);
     setEditingId(null);
     setErrorMessage(null);
-    setSuccessMessage(null);
   }
 
   function updateField<K extends keyof AcademicTermPayload>(
@@ -112,21 +112,20 @@ export default function AcademicTermConsole() {
     event.preventDefault();
     setSaving(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
       if (editingId) {
         await updateAcademicTerm(editingId, form);
-        setSuccessMessage("Periode berhasil diperbarui.");
+        toast.success("Periode berhasil diperbarui.");
       } else {
         await createAcademicTerm(form);
-        setSuccessMessage("Periode berhasil ditambahkan.");
+        toast.success("Periode berhasil ditambahkan.");
       }
       setForm(EMPTY_FORM);
       setEditingId(null);
       await loadTerms();
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menyimpan periode.",
       );
     } finally {
@@ -135,24 +134,26 @@ export default function AcademicTermConsole() {
   }
 
   async function handleDelete(term: AcademicTermDto) {
-    if (
-      !window.confirm(
-        `Hapus periode "${term.label}"? Periode yang sudah dipakai proyek tidak bisa dihapus.`,
-      )
-    ) {
+    const accepted = await confirm({
+      tone: "warning",
+      title: "Hapus Periode",
+      description: `Hapus periode "${term.label}"? Periode yang sudah dipakai proyek tidak bisa dihapus.`,
+      confirmLabel: "YA, HAPUS",
+      cancelLabel: "BATAL",
+    });
+    if (!accepted) {
       return;
     }
 
     setDeletingId(term.id);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await deleteAcademicTerm(term.id);
       setTerms((current) => current.filter((item) => item.id !== term.id));
       if (editingId === term.id) resetForm();
-      setSuccessMessage("Periode berhasil dihapus.");
+      toast.success("Periode berhasil dihapus.");
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menghapus periode.",
       );
     } finally {
@@ -200,16 +201,12 @@ export default function AcademicTermConsole() {
           </p>
         </header>
 
-        {(errorMessage || successMessage) && (
+        {errorMessage && (
           <div
-            className={`mb-7 border p-4 text-sm normal-case ${
-              errorMessage
-                ? "border-red-400/30 bg-red-400/8 text-red-200"
-                : "border-emerald-400/30 bg-emerald-400/8 text-emerald-200"
-            }`}
-            role={errorMessage ? "alert" : "status"}
+            className="mb-7 border border-red-400/30 bg-red-400/8 p-4 text-sm normal-case text-red-200"
+            role="alert"
           >
-            {errorMessage ?? successMessage}
+            {errorMessage}
           </div>
         )}
 
@@ -392,7 +389,6 @@ export default function AcademicTermConsole() {
                           setForm(toFormValue(term));
                           setEditingId(term.id);
                           setErrorMessage(null);
-                          setSuccessMessage(null);
                         }}
                         type="button"
                       >

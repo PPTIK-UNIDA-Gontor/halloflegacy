@@ -5,6 +5,7 @@ import { UserRole } from "@prisma/client";
 import { ArrowRight, Eye, EyeOff, X } from "lucide-react";
 import type { AdminUserDto } from "@/lib/admin/users/validation";
 import { getAvailableAngkatas } from "@/lib/angkatas/client";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 type UserFormModalProps = {
   mode: "create" | "edit";
@@ -28,6 +29,7 @@ export default function UserFormModal({
   onClose,
   onSaved,
 }: UserFormModalProps) {
+  const { toast } = useFeedback();
   const isEdit = mode === "edit" && user !== null;
   const [name, setName] = useState(isEdit ? user.name : "");
   const [email, setEmail] = useState(isEdit ? user.email : "");
@@ -142,7 +144,9 @@ export default function UserFormModal({
       };
 
       if (!response.ok) {
-        setErrorMessage(data.message ?? "Gagal menyimpan data pengguna.");
+        const message = data.message ?? "Gagal menyimpan data pengguna.";
+        setErrorMessage(message);
+        toast.error(message);
         return;
       }
 
@@ -153,7 +157,9 @@ export default function UserFormModal({
       );
       onClose();
     } catch {
-      setErrorMessage("Terjadi kesalahan jaringan saat menyimpan data.");
+      const message = "Terjadi kesalahan jaringan saat menyimpan data.";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

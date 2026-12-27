@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { FeedbackProvider } from "@/components/feedback/FeedbackProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -47,9 +48,11 @@ export default function RootLayout({
         <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/schabo" />
       </head>
       <body id="top" className="min-h-full flex flex-col">
-        <Navbar />
-        <main className="flex-1 overflow-x-hidden">{children}</main>
-        <Footer />
+        <FeedbackProvider>
+          <Navbar />
+          <main className="flex-1 overflow-x-hidden">{children}</main>
+          <Footer />
+        </FeedbackProvider>
       </body>
     </html>
   );

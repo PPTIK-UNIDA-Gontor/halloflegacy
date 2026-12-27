@@ -14,6 +14,7 @@ import ProjectCollaboratorPicker from "@/components/projects/ProjectCollaborator
 import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDrafts";
 import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import {
   getProjectSubmissionOptions,
   postProjectSubmission,
@@ -86,6 +87,7 @@ function FormSection({
 export default function ProjectSubmissionForm({
   creatorAngkatan,
 }: ProjectSubmissionFormProps) {
+  const { toast, showDialog } = useFeedback();
   const [options, setOptions] = useState<ProjectSubmissionOptions | null>(null);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [loadingError, setLoadingError] = useState<string | null>(null);
@@ -169,6 +171,25 @@ export default function ProjectSubmissionForm({
     try {
       const result = await postProjectSubmission(payload);
       setSubmittedProject(result);
+      showDialog({
+        tone: "success",
+        title: "Pengajuan Tercatat",
+        description: `Proyek "${result.project.title}" telah dikirim dan menunggu verifikasi dosen. Statusnya belum dipublikasikan.`,
+        content:
+          result.invitations.length > 0 ? (
+            <ProjectInvitationDrafts
+              invitations={result.invitations}
+              projectTitle={result.project.title}
+            />
+          ) : undefined,
+        secondaryAction: {
+          label: "AJUKAN KARYA LAIN",
+        },
+        primaryAction: {
+          label: "LIHAT PROYEK SAYA",
+          href: "/proyek-saya",
+        },
+      });
       form.reset();
       setProjectType("COURSEWORK");
       setStudyLevel("ROOKIE");
@@ -179,11 +200,12 @@ export default function ProjectSubmissionForm({
       setCustomTechStacks([]);
       setAchievements([]);
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal mengirim pengajuan proyek.",
-      );
+          : "Gagal mengirim pengajuan proyek.";
+      setErrorMessage(message);
+      toast.error(message, "Pengajuan Gagal");
     } finally {
       setSubmitting(false);
     }

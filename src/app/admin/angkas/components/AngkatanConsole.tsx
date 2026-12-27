@@ -16,18 +16,19 @@ import {
   getAdminAngkatas,
 } from "@/lib/admin/angkatas/client";
 import { ANGKATAN_MAX_YEAR, ANGKATAN_MIN_YEAR } from "@/lib/admin/angkatas/validation";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 const inputClassName =
   "mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]";
 
 export default function AngkatanConsole() {
+  const { toast, confirm } = useFeedback();
   const [angkatas, setAngkatas] = useState<number[]>([]);
   const [yearInput, setYearInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const loadAngkatas = useCallback(async () => {
     setLoading(true);
@@ -72,11 +73,10 @@ export default function AngkatanConsole() {
     event.preventDefault();
     setSaving(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     const year = Number(yearInput);
     if (!Number.isInteger(year)) {
-      setErrorMessage("Angkatan harus berupa tahun yang valid.");
+      toast.error("Angkatan harus berupa tahun yang valid.");
       setSaving(false);
       return;
     }
@@ -89,9 +89,9 @@ export default function AngkatanConsole() {
           : [...current, created].sort((a, b) => a - b),
       );
       setYearInput("");
-      setSuccessMessage(`Angkatan ${created} berhasil ditambahkan.`);
+      toast.success(`Angkatan ${created} berhasil ditambahkan.`);
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menambah angkatan.",
       );
     } finally {
@@ -100,19 +100,25 @@ export default function AngkatanConsole() {
   }
 
   async function handleDelete(angkatan: number) {
-    if (!window.confirm(`Hapus angkatan "${angkatan}"?`)) {
+    const accepted = await confirm({
+      tone: "warning",
+      title: "Hapus Angkatan",
+      description: `Hapus angkatan "${angkatan}"?`,
+      confirmLabel: "YA, HAPUS",
+      cancelLabel: "BATAL",
+    });
+    if (!accepted) {
       return;
     }
 
     setDeletingId(angkatan);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await deleteAngkatan(angkatan);
       setAngkatas((current) => current.filter((item) => item !== angkatan));
-      setSuccessMessage(`Angkatan ${angkatan} berhasil dihapus.`);
+      toast.success(`Angkatan ${angkatan} berhasil dihapus.`);
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menghapus angkatan.",
       );
     } finally {
@@ -162,16 +168,12 @@ export default function AngkatanConsole() {
           </p>
         </header>
 
-        {(errorMessage || successMessage) && (
+        {errorMessage && (
           <div
-            className={`mb-7 border p-4 text-sm normal-case ${
-              errorMessage
-                ? "border-red-400/30 bg-red-400/8 text-red-200"
-                : "border-emerald-400/30 bg-emerald-400/8 text-emerald-200"
-            }`}
-            role={errorMessage ? "alert" : "status"}
+            className="mb-7 border border-red-400/30 bg-red-400/8 p-4 text-sm normal-case text-red-200"
+            role="alert"
           >
-            {errorMessage ?? successMessage}
+            {errorMessage}
           </div>
         )}
 

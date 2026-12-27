@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ExternalLink, LoaderCircle, Pencil, Save, Trophy, X } from "lucide-react";
 import ProjectAchievementEditor from "@/components/projects/ProjectAchievementEditor";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { updateModeratorProjectAchievement } from "@/lib/moderator/client";
 import type { StudentProjectAchievement } from "@/lib/projects/client";
 import {
@@ -55,11 +56,11 @@ export default function ModeratorAchievementsSection({
   achievements: StudentProjectAchievement[];
   onSaved: () => Promise<void>;
 }) {
+  const { toast } = useFeedback();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectAchievementInput[]>([]);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   if (achievements.length === 0) {
     return null;
@@ -67,7 +68,6 @@ export default function ModeratorAchievementsSection({
 
   function startEdit(achievement: StudentProjectAchievement) {
     setErrorMessage(null);
-    setSuccessMessage(null);
     setEditingId(achievement.id);
     setDraft([toAchievementInput(achievement)]);
   }
@@ -85,19 +85,19 @@ export default function ModeratorAchievementsSection({
 
     setSaving(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await updateModeratorProjectAchievement(projectId, editingId, payload);
       setEditingId(null);
       setDraft([]);
-      setSuccessMessage("Metadata penghargaan berhasil diperbarui.");
+      toast.success("Metadata penghargaan berhasil diperbarui.");
       await onSaved();
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal menyimpan perubahan metadata penghargaan.",
-      );
+          : "Gagal menyimpan perubahan metadata penghargaan.";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -124,11 +124,6 @@ export default function ModeratorAchievementsSection({
           role="alert"
         >
           {errorMessage}
-        </p>
-      )}
-      {successMessage && (
-        <p className="mt-3 border border-emerald-400/30 bg-emerald-400/8 px-3 py-2 text-xs normal-case text-emerald-200">
-          {successMessage}
         </p>
       )}
 

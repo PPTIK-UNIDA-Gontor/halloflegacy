@@ -6,7 +6,6 @@ import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import {
   CalendarDays,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -19,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import type { AdminUserDto } from "@/lib/admin/users/validation";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import UserFormModal from "./UserFormModal";
 
 type AdminUserConsoleProps = {
@@ -62,6 +62,7 @@ export default function AdminUserConsole({
   currentUserId,
   currentUserName,
 }: AdminUserConsoleProps) {
+  const { toast } = useFeedback();
   const [zoneTime, setZoneTime] = useState("WIB __ --:--");
   const [users, setUsers] = useState<AdminUserDto[]>([]);
   const [stats, setStats] = useState<{
@@ -93,7 +94,6 @@ export default function AdminUserConsole({
   const [editingUser, setEditingUser] = useState<AdminUserDto | null>(null);
 
   const [bannerError, setBannerError] = useState<string | null>(null);
-  const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     const updateTime = () => {
@@ -196,7 +196,6 @@ export default function AdminUserConsole({
   async function handleQuickRoleChange(user: AdminUserDto, newRole: UserRole) {
     if (user.role === newRole) return;
     setBannerError(null);
-    setBannerSuccess(null);
     setUpdatingRoleId(user.id);
 
     try {
@@ -211,16 +210,16 @@ export default function AdminUserConsole({
       };
 
       if (!response.ok) {
-        setBannerError(data.message ?? "Gagal mengubah role pengguna.");
+        toast.error(data.message ?? "Gagal mengubah role pengguna.");
         return;
       }
 
-      setBannerSuccess(
+      toast.success(
         `Role ${user.name} berhasil diubah menjadi ${newRole}.`,
       );
       await fetchUsers();
     } catch {
-      setBannerError("Terjadi kendala saat memperbarui role.");
+      toast.error("Terjadi kendala saat memperbarui role.");
     } finally {
       setUpdatingRoleId(null);
     }
@@ -230,7 +229,6 @@ export default function AdminUserConsole({
     if (!deletingUser) return;
     setDeletingBusy(true);
     setBannerError(null);
-    setBannerSuccess(null);
 
     try {
       const response = await fetch(`/api/admin/users/${deletingUser.id}`, {
@@ -239,15 +237,15 @@ export default function AdminUserConsole({
       const data = (await response.json()) as { message?: string };
 
       if (!response.ok) {
-        setBannerError(data.message ?? "Gagal menghapus akun pengguna.");
+        toast.error(data.message ?? "Gagal menghapus akun pengguna.");
         return;
       }
 
-      setBannerSuccess(`Akun ${deletingUser.email} berhasil dihapus.`);
+      toast.success(`Akun ${deletingUser.email} berhasil dihapus.`);
       setDeletingUser(null);
       await fetchUsers();
     } catch {
-      setBannerError("Terjadi kendala saat menghapus pengguna.");
+      toast.error("Terjadi kendala saat menghapus pengguna.");
     } finally {
       setDeletingBusy(false);
     }
@@ -388,22 +386,13 @@ export default function AdminUserConsole({
           ))}
         </div>
 
-        {/* Feedback Banners */}
+        {/* Feedback Banner */}
         {bannerError && (
           <div
             role="alert"
             className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs normal-case text-red-300 font-[Host_Grotesk,sans-serif]"
           >
             {bannerError}
-          </div>
-        )}
-        {bannerSuccess && (
-          <div
-            role="status"
-            className="mb-6 flex items-center gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs normal-case text-emerald-300 font-[Host_Grotesk,sans-serif]"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{bannerSuccess}</span>
           </div>
         )}
 
@@ -653,7 +642,7 @@ export default function AdminUserConsole({
           currentUserId={currentUserId}
           onClose={() => setModalOpen(false)}
           onSaved={(message) => {
-            setBannerSuccess(message);
+            toast.success(message);
             void fetchUsers();
           }}
         />

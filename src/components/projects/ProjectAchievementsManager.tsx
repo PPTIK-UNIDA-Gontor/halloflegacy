@@ -13,6 +13,7 @@ import {
 import ProjectAchievementEditor, {
   createEmptyProjectAchievementInput,
 } from "@/components/projects/ProjectAchievementEditor";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import {
   createStudentProjectAchievement,
   deleteStudentProjectAchievement,
@@ -75,6 +76,7 @@ export default function ProjectAchievementsManager({
   project: StudentProject;
   onChanged: () => Promise<void>;
 }) {
+  const { toast, confirm } = useFeedback();
   const [editingAchievementId, setEditingAchievementId] = useState<string | null>(
     null,
   );
@@ -82,20 +84,17 @@ export default function ProjectAchievementsManager({
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isEditingNew = editingAchievementId === "new";
 
   function startCreate() {
     setErrorMessage(null);
-    setSuccessMessage(null);
     setEditingAchievementId("new");
     setDraft([createEmptyProjectAchievementInput()]);
   }
 
   function startEdit(achievement: StudentProjectAchievement) {
     setErrorMessage(null);
-    setSuccessMessage(null);
     setEditingAchievementId(achievement.id);
     setDraft([toAchievementInput(achievement)]);
   }
@@ -113,7 +112,6 @@ export default function ProjectAchievementsManager({
 
     setSaving(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       if (isEditingNew) {
         await createStudentProjectAchievement(project.id, payload);
@@ -126,41 +124,44 @@ export default function ProjectAchievementsManager({
       }
       setEditingAchievementId(null);
       setDraft([]);
-      setSuccessMessage("Penghargaan tersimpan dan menunggu verifikasi dosen.");
+      toast.success("Penghargaan tersimpan dan menunggu verifikasi dosen.");
       await onChanged();
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal menyimpan penghargaan.",
-      );
+          : "Gagal menyimpan penghargaan.";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(achievement: StudentProjectAchievement) {
-    if (
-      !window.confirm(
-        `Hapus penghargaan “${achievement.title}”? Tindakan ini tidak dapat dibatalkan.`,
-      )
-    ) {
+    const accepted = await confirm({
+      tone: "warning",
+      title: "Hapus Penghargaan",
+      description: `Hapus penghargaan "${achievement.title}"? Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: "YA, HAPUS",
+      cancelLabel: "BATAL",
+    });
+    if (!accepted) {
       return;
     }
 
     setDeletingId(achievement.id);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await deleteStudentProjectAchievement(project.id, achievement.id);
       if (editingAchievementId === achievement.id) {
         setEditingAchievementId(null);
         setDraft([]);
       }
-      setSuccessMessage("Penghargaan berhasil dihapus.");
+      toast.success("Penghargaan berhasil dihapus.");
       await onChanged();
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Gagal menghapus penghargaan.",
@@ -201,11 +202,6 @@ export default function ProjectAchievementsManager({
       {errorMessage && (
         <p className="mt-4 border border-red-400/35 bg-red-400/8 px-4 py-3 text-xs normal-case leading-5 text-red-200">
           {errorMessage}
-        </p>
-      )}
-      {successMessage && (
-        <p className="mt-4 border border-emerald-400/30 bg-emerald-400/8 px-4 py-3 text-xs normal-case leading-5 text-emerald-200">
-          {successMessage}
         </p>
       )}
 
