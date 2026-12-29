@@ -110,6 +110,7 @@ export default function ProjectSubmissionForm({
   const [achievements, setAchievements] = useState<ProjectAchievementInput[]>(
     [],
   );
+  const [descriptionLength, setDescriptionLength] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,6 +200,7 @@ export default function ProjectSubmissionForm({
       setTechStackIds([]);
       setCustomTechStacks([]);
       setAchievements([]);
+      setDescriptionLength(0);
     } catch (error) {
       const message =
         error instanceof Error
@@ -328,14 +330,17 @@ export default function ProjectSubmissionForm({
               <div className="grid gap-6 md:grid-cols-12 md:items-start">
                 <div className="md:col-span-7">
                   <FormField
-                    label="Deskripsi *"
-                    hint="Masalah, solusi, dan dampak karya (min. 30 karakter)."
+                    label={`Deskripsi * (${descriptionLength}/190)`}
+                    hint="Masalah, solusi, dan dampak karya (30–190 karakter)."
                   >
                     <textarea
                       className={`${fieldClassName} min-h-[212px] resize-y`}
-                      maxLength={5000}
+                      maxLength={191}
                       minLength={30}
                       name="description"
+                      onChange={(event) =>
+                        setDescriptionLength(event.target.value.length)
+                      }
                       placeholder="Jelaskan konteks dan hal yang membuat proyek ini berarti..."
                       required
                     />
