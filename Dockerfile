@@ -11,7 +11,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
 # Placeholder URL for prisma.config.ts during client generation; real DATABASE_URL is injected at runtime
-RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" bun x prisma generate
+RUN DATABASE_URL="mysql://root:root@localhost:3306/placeholder" bun x prisma generate
 RUN bun run build
 
 FROM oven/bun:1.5-alpine AS runner

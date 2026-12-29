@@ -111,14 +111,15 @@ export default function ProjectActivityTimeline({
                     : "—"}
                 </p>
               )}
-              {activity.changedFields.length > 0 && (
-                <p className="mt-2 text-[10px] normal-case text-[#aaa79b]">
-                  Diubah:{" "}
-                  {activity.changedFields
-                    .map((field) => FIELD_LABELS[field] ?? field)
-                    .join(", ")}
-                </p>
-              )}
+              {Array.isArray(activity.changedFields) &&
+                activity.changedFields.length > 0 && (
+                  <p className="mt-2 text-[10px] normal-case text-[#aaa79b]">
+                    Diubah:{" "}
+                      {activity.changedFields
+                        .map((field) => FIELD_LABELS[field as string] ?? field)
+                        .join(", ")}
+                  </p>
+                )}
               {activity.note && (
                 <p className="mt-2 whitespace-pre-wrap border-l border-amber-300/40 pl-3 text-xs normal-case leading-5 text-amber-100/85">
                   {activity.note}

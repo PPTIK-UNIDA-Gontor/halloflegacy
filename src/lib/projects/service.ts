@@ -72,8 +72,8 @@ export async function searchStudentCollaborators(
       role: UserRole.STUDENT,
       id: { not: requesterId },
       OR: [
-        { name: { contains: query, mode: "insensitive" } },
-        { email: { contains: query, mode: "insensitive" } },
+        { name: { contains: query } },
+        { email: { contains: query } },
       ],
     },
     orderBy: { name: "asc" },
@@ -143,7 +143,7 @@ export async function resolveCollaborators(
 
   const usersByEmail = emails.length
     ? await tx.user.findMany({
-        where: { email: { in: emails, mode: "insensitive" } },
+        where: { email: { in: emails } },
         select: { id: true, email: true, role: true },
       })
     : [];
@@ -925,7 +925,10 @@ export async function resubmitStudentProject(
         };
       }
 
-      if (changedFields.length === 0) {
+      if (
+        Array.isArray(changedFields) &&
+        changedFields.length === 0
+      ) {
         if (!activeRevision) {
           return {
             ok: false as const,
@@ -1002,7 +1005,7 @@ export async function resubmitStudentProject(
             status: PublishedProjectRevisionStatus.PENDING_REVIEW,
             snapshotJson,
             diffJson,
-            changedFields,
+            changedFields: changedFields as Prisma.InputJsonValue,
             baseUpdatedAt: project.updatedAt,
             lecturerNote: null,
             lecturerReviewedByUserId: null,
@@ -1027,7 +1030,7 @@ export async function resubmitStudentProject(
             status: PublishedProjectRevisionStatus.PENDING_REVIEW,
             snapshotJson,
             diffJson,
-            changedFields,
+            changedFields: changedFields as Prisma.InputJsonValue,
             baseUpdatedAt: project.updatedAt,
           },
         });

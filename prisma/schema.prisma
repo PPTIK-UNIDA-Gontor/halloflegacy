@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 enum UserRole {
@@ -411,7 +411,7 @@ model ProjectActivity {
   fromStatus    PublicationStatus?
   toStatus      PublicationStatus?
   note          String?
-  changedFields String[]            @default([])
+  changedFields Json                @default("[]")
   createdAt     DateTime            @default(now())
 
   project       Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -652,7 +652,7 @@ model PublishedProjectRevision {
   status                   PublishedProjectRevisionStatus @default(PENDING_REVIEW)
   snapshotJson             Json
   diffJson                 Json
-  changedFields            String[]                       @default([])
+  changedFields Json                @default("[]")
   baseUpdatedAt            DateTime
   lecturerNote             String?
   lecturerReviewedByUserId String?

@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { PrismaClient, UserRole } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import mariadb from "mariadb";
+import { parse as parseUrl } from "node:url";
 import { hashPassword } from "better-auth/crypto";
 import { CURATED_TECH_STACK_TAXONOMIES } from "../src/lib/projects/shared/tech-stack";
 
@@ -104,10 +105,18 @@ async function main() {
     throw new Error("DATABASE_URL belum diatur di environment (.env).");
   }
 
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
+  const dbUrl = parseUrl(process.env.DATABASE_URL!);
+  const authParts = dbUrl.auth ? dbUrl.auth.split(":") : [];
+  const dbUser = authParts[0];
+  const dbPassword = authParts[1];
+  const pool = mariadb.createPool({
+    host: dbUrl.hostname ?? undefined,
+    port: dbUrl.port ? Number(dbUrl.port) : 3306,
+    user: dbUser,
+    password: dbPassword,
+    database: dbUrl.pathname?.replace(/^\//, ""),
   });
-  const adapter = new PrismaPg(pool);
+  const adapter = new PrismaMariaDb(pool);
   const prisma = new PrismaClient({ adapter });
 
   try {
@@ -233,7 +242,6 @@ async function main() {
     console.log(
       `Seed angkatan berhasil dijalankan (${SEED_ANGKATAN.length} item).`,
     );
-
 
     for (const taxonomy of CURATED_TECH_STACK_TAXONOMIES) {
       await prisma.taxonomy.upsert({

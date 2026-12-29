@@ -174,7 +174,7 @@ export async function resolveTechStackTaxonomies(
     const existing = await tx.taxonomy.findFirst({
       where: {
         category: item.category,
-        name: { equals: item.name, mode: "insensitive" },
+        name: { equals: item.name },
       },
       select: { id: true },
     });

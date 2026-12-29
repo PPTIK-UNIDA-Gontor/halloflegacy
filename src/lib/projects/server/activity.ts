@@ -33,7 +33,7 @@ export async function recordProjectActivity(
     fromStatus?: PublicationStatus;
     toStatus?: PublicationStatus;
     note?: string | null;
-    changedFields?: string[];
+    changedFields?: Prisma.JsonValue;
   },
 ) {
   return tx.projectActivity.create({

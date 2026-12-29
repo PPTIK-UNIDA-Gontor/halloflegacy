@@ -751,13 +751,16 @@ export default function StudentProjectsConsole() {
                     <p className="mt-2 text-xs normal-case leading-5 text-[#d8d4c2]">
                       Versi terbit saat ini tetap tampil di Hall of Legacy.
                       Perubahan berikut belum diterapkan:{" "}
-                      {project.pendingRevision.changedFields
-                        .map(
-                          (field) =>
-                            PUBLISHED_PROJECT_REVISION_FIELD_LABELS[field] ??
-                            field,
-                        )
-                        .join(", ")}
+                      {Array.isArray(project.pendingRevision.changedFields)
+                        ? project.pendingRevision.changedFields
+                            .map(
+                              (field) =>
+                                PUBLISHED_PROJECT_REVISION_FIELD_LABELS[
+                                  field as string
+                                ] ?? field,
+                            )
+                            .join(", ")
+                        : ""}
                     </p>
                     {project.pendingRevision.status ===
                       "REVISION_REQUESTED" &&

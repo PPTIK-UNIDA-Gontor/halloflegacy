@@ -37,10 +37,10 @@ export async function GET(request: NextRequest) {
     ...(query
       ? {
           OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { email: { contains: query, mode: "insensitive" } },
-            { nimOrNidn: { contains: query, mode: "insensitive" } },
-            { githubUsername: { contains: query, mode: "insensitive" } },
+            { name: { contains: query } },
+            { email: { contains: query } },
+            { nimOrNidn: { contains: query } },
+            { githubUsername: { contains: query } },
           ],
         }
       : {}),
