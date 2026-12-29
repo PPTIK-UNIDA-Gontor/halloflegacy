@@ -6,12 +6,6 @@ on:
     branches:
       - develop
 
-  pull_request:
-    paths:
-      - prisma/migrations/**
-    branches:
-      - develop
-
   workflow_dispatch:
 
 jobs:
