@@ -15,7 +15,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.BETTER_AUTH_URL?.trim() ||
+    "https://halloflegacy.unida.gontor.ac.id";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("https://halloflegacy.unida.gontor.ac.id");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "Hall of Legacy - Teknik Informatika",
     template: "%s | Hall of Legacy",
@@ -33,14 +45,29 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Hall of Legacy Architectural Board" }],
   openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: "/",
+    siteName: "Hall of Legacy",
+    title: "Hall of Legacy - Teknik Informatika",
+    description:
+      "Ruang apresiasi karya, teknologi, dan perjalanan inovasi Program Studi Teknik Informatika.",
     images: [
       {
-        url: "/og.webp",
+        url: "/og.jpg",
         width: 1200,
         height: 630,
+        type: "image/jpeg",
         alt: "Hall of Legacy - Teknik Informatika",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hall of Legacy - Teknik Informatika",
+    description:
+      "Ruang apresiasi karya, teknologi, dan perjalanan inovasi Program Studi Teknik Informatika.",
+    images: ["/og.jpg"],
   },
 };
 
