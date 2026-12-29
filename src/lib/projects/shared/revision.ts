@@ -1,4 +1,5 @@
 import type {
+  Prisma,
   ProjectType,
   RepoAccess,
   StudyLevel,
@@ -105,7 +106,7 @@ export function buildPublishedProjectRevisionDiff(
   current: PublishedProjectRevisionSnapshot,
   next: PublishedProjectRevisionSnapshot,
 ): {
-  changedFields: string[];
+  changedFields: Prisma.JsonValue;
   diff: PublishedProjectRevisionDiffEntry[];
 } {
   const scalarFields = [

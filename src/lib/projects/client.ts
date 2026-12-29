@@ -1,4 +1,5 @@
 import type {
+  Prisma,
   ProjectAchievementCategory,
   ProjectAchievementLevel,
   ProjectAchievementVerificationStatus,
@@ -125,7 +126,7 @@ export type ProjectActivityRecord = {
   fromStatus: PublicationStatus | null;
   toStatus: PublicationStatus | null;
   note: string | null;
-  changedFields: string[];
+  changedFields: Prisma.JsonValue;
   createdAt: string;
 };
 
@@ -134,7 +135,7 @@ export type StudentPublishedProjectRevision = {
   status: PublishedProjectRevisionStatus;
   snapshot: PublishedProjectRevisionSnapshot;
   diff: PublishedProjectRevisionDiffEntry[];
-  changedFields: string[];
+  changedFields: Prisma.JsonValue;
   lecturerNote: string | null;
   lecturerReviewedAt: string | null;
   submittedAt: string;
