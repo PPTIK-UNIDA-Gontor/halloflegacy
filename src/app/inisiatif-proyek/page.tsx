@@ -7,6 +7,7 @@ import { getServerSessionFromHeaders } from "@/lib/auth/server";
 import { prisma } from "@/lib/database/prisma";
 import ProjectSubmissionForm from "./components/ProjectSubmissionForm";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Inisiasi Proyek",
   description:

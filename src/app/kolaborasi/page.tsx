@@ -12,6 +12,7 @@ import {
 import { getCollaborationShowcaseData } from "@/lib/public-projects/ecosystem/server";
 import { REPO_ACCESS_LABELS } from "@/lib/public-projects/project/constants";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Kolaborasi",
   description:

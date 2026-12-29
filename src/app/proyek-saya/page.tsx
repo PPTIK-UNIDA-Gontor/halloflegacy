@@ -7,6 +7,7 @@ import { getServerSessionFromHeaders } from "@/lib/auth/server";
 import { prisma } from "@/lib/database/prisma";
 import StudentProjectsConsole from "./StudentProjectsConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Proyek Saya",
   description: "Pantau status pengajuan dan revisi proyek Anda.",

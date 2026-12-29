@@ -8,6 +8,8 @@ import RevealObserver from "./components/RevealObserver";
 import Preloader from "@/components/Preloader";
 import { getPublicSystemNominations } from "@/lib/public-projects/service";
 
+export const dynamic = "force-dynamic";
+
 async function AwardNominationsShowcase() {
   const nominations = await getPublicSystemNominations();
   return <ProjectShowcase nominations={nominations} />;

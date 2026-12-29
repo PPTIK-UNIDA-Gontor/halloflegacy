@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "../auth.css";
 import AuthPortal from "../components/AuthPortal";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Daftar Akun",
   description:

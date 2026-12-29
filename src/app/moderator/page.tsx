@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/server";
 import ModeratorProjectConsole from "./components/ModeratorProjectConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Panel Moderator",
   description: "Tinjau dan koreksi metadata proyek Hall of Legacy.",

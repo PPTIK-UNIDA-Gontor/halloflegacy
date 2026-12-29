@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/server";
 import SupervisorConsole from "./components/SupervisorConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Supervisor",
   description: "Kelola dosen pembimbing untuk pengajuan proyek Hall of Legacy.",

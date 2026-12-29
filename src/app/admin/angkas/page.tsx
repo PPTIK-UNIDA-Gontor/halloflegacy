@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/server";
 import AngkatanConsole from "./components/AngkatanConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Angkatan",
   description: "Kelola daftar angkatan yang dapat dipilih saat registrasi Hall of Legacy.",

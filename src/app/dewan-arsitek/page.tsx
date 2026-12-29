@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { getDewanArsitekData } from "@/lib/public-projects/ecosystem/server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Dewan Arsitek",
   description:

@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/server";
 import LecturerReviewConsole from "./components/LecturerReviewConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Panel Dosen",
   description: "Verifikasi dan putuskan publikasi seluruh proyek mahasiswa.",

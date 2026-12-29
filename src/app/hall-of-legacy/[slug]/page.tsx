@@ -68,6 +68,7 @@ async function ResolvedProjectDetail({
   return <ProjectDetailView slug={slug} />;
 }
 
+export const dynamic = "force-dynamic";
 export default function ProjectDetailPage({
   params,
 }: PageProps<"/hall-of-legacy/[slug]">) {

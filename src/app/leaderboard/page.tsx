@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LeaderboardView } from "@/components/ranking/LeaderboardView";
 import { getPublicLeaderboard } from "@/lib/ranking/service";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Leaderboard Karya",
   description:

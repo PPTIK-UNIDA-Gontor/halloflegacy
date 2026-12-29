@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/server";
 import AdminUserConsole from "./components/AdminUserConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Admin & Manajemen User",
   description:

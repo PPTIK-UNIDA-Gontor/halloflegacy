@@ -345,6 +345,7 @@ async function CreatorProfileContent({ userId }: { userId: string }) {
   );
 }
 
+export const dynamic = "force-dynamic";
 export default function CreatorProfilePage({
   params,
 }: PageProps<"/kreator/[userId]">) {

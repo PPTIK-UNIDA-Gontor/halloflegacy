@@ -7,6 +7,7 @@ import { resolveSafeRedirectTarget } from "@/lib/auth/onboarding";
 import { prisma } from "@/lib/database/prisma";
 import OnboardingWizard from "../components/OnboardingWizard";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lengkapi Profil",
   description:

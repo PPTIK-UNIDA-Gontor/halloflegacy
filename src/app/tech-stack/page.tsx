@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getTechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas/server";
 import TechStackAtlas from "./components/TechStackAtlas";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Tech Stack",
   description:

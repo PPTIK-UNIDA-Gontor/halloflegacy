@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getPilarItOverview } from "@/lib/public-projects/pilar-it/server";
 import PilarItShowcase from "./components/PilarItShowcase";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Pilar IT",
   description:

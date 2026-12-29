@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/server";
 import AcademicTermConsole from "./components/AcademicTermConsole";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Term Akademik",
   description: "Kelola term akademik untuk pengajuan proyek Hall of Legacy.",
