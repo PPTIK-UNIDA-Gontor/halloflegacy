@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX "AcademicTerm_academicYear_key" ON "AcademicTerm"("academicYear");
