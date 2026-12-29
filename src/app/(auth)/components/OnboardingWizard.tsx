@@ -235,7 +235,7 @@ export default function OnboardingWizard({
             fill
             priority
             sizes="100vw"
-            src="/hero.jpg"
+            src="/hero.webp"
           />
           <div
             aria-hidden="true"

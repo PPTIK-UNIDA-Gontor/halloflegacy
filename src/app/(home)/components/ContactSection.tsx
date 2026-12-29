@@ -140,9 +140,9 @@ export default function CtaSection() {
   }, []);
 
   const rowsData = [
-    { left: "/01.JPG", right: "/06.jpg" },
-    { left: "/04.JPG", right: "/05.jpg" },
-    { left: "/03.jpg", right: "/02.JPG" },
+    { left: "/01.webp", right: "/06.webp" },
+    { left: "/04.webp", right: "/05.webp" },
+    { left: "/03.webp", right: "/02.webp" },
   ];
 
   return (
