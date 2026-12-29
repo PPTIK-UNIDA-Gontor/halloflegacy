@@ -52,8 +52,11 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
+      - name: Prepare for Type Check (Generate Types and Prisma Client)
+        run: bunx next typegen && DATABASE_URL='postgresql://dummy:dummy@localhost:5432/dummy' bunx prisma generate
+
       - name: Type check
-        run: bunx next typegen && bunx prisma generate && bun check .
+        run: bun check .
 
       - name: Lint (ESLint)
         run: bun run lint
