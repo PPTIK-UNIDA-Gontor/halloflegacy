@@ -67,7 +67,7 @@ jobs:
       - static
 
     # PRs run checks only; publishing happens on develop pushes.
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/develop'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: unida-arc-runner
     permissions:
       contents: read
@@ -105,8 +105,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ steps.vault.outputs.REGISTRY_URL }}/${{ steps.vault.outputs.REGISTRY_PROJECT }}/${{ env.IMAGE_NAME }}
-          flavor: latest=auto
+          flavor: latest=false
           tags: |
+            type=sha,prefix=sha-,format=short,enable={{is_default_branch}}
+            type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern=v{{version}}
             type=semver,pattern=v{{major}}.{{minor}}
             type=semver,pattern=v{{major}}
