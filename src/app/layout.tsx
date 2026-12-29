@@ -32,6 +32,16 @@ export const metadata: Metadata = {
     "Enterprise Software Engineering",
   ],
   authors: [{ name: "Hall of Legacy Architectural Board" }],
+  openGraph: {
+    images: [
+      {
+        url: "/og.webp",
+        width: 1200,
+        height: 630,
+        alt: "Hall of Legacy - Teknik Informatika",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
