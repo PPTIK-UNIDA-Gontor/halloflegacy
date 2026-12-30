@@ -42,6 +42,48 @@ export function mapPrismaMutationError(
       };
     }
 
+    if (error.code === "EPIPE" || error.code === "ECONNRESET") {
+      return {
+        status: 503,
+        message:
+          "Koneksi ke database terputus sementara. Silakan coba lagi.",
+      };
+    }
+
+    if (error.code === "P2039") {
+      const driverError = error.meta?.driverAdapterError as
+        | { cause?: { originalCode?: unknown; originalMessage?: unknown } }
+        | undefined;
+      const originalCode =
+        typeof driverError?.cause?.originalCode === "string" ||
+        typeof driverError?.cause?.originalCode === "number"
+          ? String(driverError.cause.originalCode)
+          : null;
+      const originalMessage =
+        typeof driverError?.cause?.originalMessage === "string"
+          ? driverError.cause.originalMessage.slice(0, 240)
+          : null;
+      if (originalCode === "45009") {
+        return {
+          status: 503,
+          message:
+            "Koneksi ke database sempat tertutup (45009). Silakan coba lagi.",
+        };
+      }
+      const detail = [
+        originalCode ? `errno ${originalCode}` : null,
+        originalMessage,
+      ]
+        .filter(Boolean)
+        .join(": ");
+      return {
+        status: 500,
+        message: detail
+          ? `${fallbackMessage} (P2039 — ${detail})`
+          : `${fallbackMessage} (kode database: P2039).`,
+      };
+    }
+
     return {
       status: 500,
       message: `${fallbackMessage} (kode database: ${error.code}).`,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireRoleApi } from "@/lib/auth/server";
+import { mapPrismaMutationError } from "@/lib/database/prisma-errors";
 import { updateModeratorProject } from "@/lib/moderator/service";
 import { MODERATOR_ALLOWED_ROLES } from "@/lib/moderator/validation";
 
@@ -56,9 +57,13 @@ export async function PATCH(
     return NextResponse.json({ projectId: id });
   } catch (error) {
     console.error("[PATCH /api/moderator/projects/[id]] Failed:", error);
+    const mapped = mapPrismaMutationError(
+      error,
+      "Gagal menyimpan perubahan metadata proyek.",
+    );
     return NextResponse.json(
-      { message: "Gagal menyimpan perubahan metadata proyek." },
-      { status: 500 },
+      { message: mapped.message },
+      { status: mapped.status },
     );
   }
 }
