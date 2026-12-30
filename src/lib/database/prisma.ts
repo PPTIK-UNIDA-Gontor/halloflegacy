@@ -14,9 +14,9 @@ const adapter = new PrismaMariaDb({
   user: dbUrl?.username ? decodeURIComponent(dbUrl.username) : undefined,
   password: dbUrl?.password ? decodeURIComponent(dbUrl.password) : undefined,
   database: dbUrl?.pathname ? dbUrl.pathname.replace(/^\//, "") : undefined,
-  // Hindari prepared statement cache & koneksi idle basi yang memicu
-  // error 45009 ("socket has unexpectedly been closed") dan EPIPE di production.
+
   prepareCacheLength: 0,
+  pipelining: false,
   minDelayValidation: 0,
   idleTimeout: 60,
   minimumIdle: 0,
