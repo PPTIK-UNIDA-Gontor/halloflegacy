@@ -219,9 +219,9 @@ model User {
   angkatan       Int?
   graduationYear Int?
   githubUsername String?
-  linkedinUrl    String?
-  avatarUrl      String?
-  bio            String?
+  linkedinUrl    String?  @db.Text
+  avatarUrl      String?  @db.Text
+  bio            String?  @db.Text
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -347,7 +347,7 @@ model Project {
   slug                   String            @unique
   title                  String
   tagline                String?
-  description            String
+  description            String            @db.Text
   academicTermId         String
   angkatan               Int
   studyLevel             StudyLevel
@@ -357,21 +357,21 @@ model Project {
   startedAt              DateTime?
   finishedAt             DateTime?
   publicationStatus      PublicationStatus @default(DRAFT)
-  reviewNote             String?
+  reviewNote             String?           @db.Text
   reviewedAt             DateTime?
   repoAccess             RepoAccess        @default(PRIVATE)
-  repoUrl                String?
+  repoUrl                String?           @db.Text
   repoPlatform           String?
   repoOrg                String?
   repoBranch             String?
   licenseName            String?
   repoLastCheckedAt      DateTime?
   isRepoArchived         Boolean           @default(false)
-  accessReason           String?
-  liveDemoUrl            String?
-  videoDemoUrl           String?
-  architectureDiagramUrl String?
-  erdDiagramUrl          String?
+  accessReason           String?           @db.Text
+  liveDemoUrl            String?           @db.Text
+  videoDemoUrl           String?           @db.Text
+  architectureDiagramUrl String?           @db.Text
+  erdDiagramUrl          String?           @db.Text
   totalVotesCached       Int               @default(0)
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
@@ -410,7 +410,7 @@ model ProjectActivity {
   activityType  ProjectActivityType
   fromStatus    PublicationStatus?
   toStatus      PublicationStatus?
-  note          String?
+  note          String?             @db.Text
   changedFields Json                @default("[]")
   createdAt     DateTime            @default(now())
 
@@ -469,8 +469,8 @@ model ProjectMedia {
   id        String    @id @default(cuid())
   projectId String
   mediaType MediaType
-  url       String
-  caption   String?
+  url       String    @db.Text
+  caption   String?   @db.Text
   sortOrder Int       @default(0)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -483,7 +483,7 @@ model ProjectLineage {
   sourceProjectId String
   targetProjectId String
   relationType    LineageRelationType @default(BUILT_UPON)
-  notes           String?
+  notes           String?             @db.Text
   createdAt       DateTime            @default(now())
 
   sourceProject Project @relation("SourceProject", fields: [sourceProjectId], references: [id], onDelete: Cascade)
@@ -555,7 +555,7 @@ model VoteBatch {
   clicksValid          Int
   intensityTier        VoteIntensityTier @default(LIKE)
   isFlaggedBot         Boolean           @default(false)
-  flagReason           String?
+  flagReason           String?           @db.Text
   createdAt            DateTime          @default(now())
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -599,7 +599,7 @@ model Nominations {
   awardType       AwardType
   source          NominationSource @default(LEGACY_CURATED)
   periodLabel     String?
-  notes           String?
+  notes           String?          @db.Text
   // Snapshot bukti metrik saat nominasi sistem terakhir dihitung ulang.
   assessmentScore Float?
   assessorCount   Int?
@@ -625,10 +625,10 @@ model ProjectAchievement {
   placementLabel           String
   placementRank            Int?
   awardedAt                DateTime
-  description              String?
-  evidenceUrl              String
+  description              String?                              @db.Text
+  evidenceUrl              String                               @db.Text
   verificationStatus       ProjectAchievementVerificationStatus @default(PENDING)
-  lecturerVerificationNote String?
+  lecturerVerificationNote String?                              @db.Text
   submittedByUserId        String
   lecturerReviewedByUserId String?
   lecturerReviewedAt       DateTime?
@@ -654,7 +654,7 @@ model PublishedProjectRevision {
   diffJson                 Json
   changedFields Json                @default("[]")
   baseUpdatedAt            DateTime
-  lecturerNote             String?
+  lecturerNote             String?                        @db.Text
   lecturerReviewedByUserId String?
   lecturerReviewedAt       DateTime?
   createdAt                DateTime                       @default(now())
@@ -680,7 +680,7 @@ model ProjectAssessment {
   impactScore          Int
   productionReadyScore Int
   innovationScore      Int
-  comment              String?
+  comment              String?  @db.Text
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
