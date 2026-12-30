@@ -1,60 +1,7 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
+import { mapPrismaMutationError } from "@/lib/database/prisma-errors";
 import { submitProject } from "@/lib/projects/service";
 import { validateProjectSubmission } from "@/lib/projects/validation";
-
-function mapSubmitProjectError(error: unknown): {
-  status: number;
-  message: string;
-} {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === "P2000") {
-      const column =
-        typeof error.meta?.column_name === "string"
-          ? error.meta.column_name
-          : null;
-      return {
-        status: 400,
-        message: column
-          ? `Teks pada kolom "${column}" terlalu panjang untuk batas database saat ini (maksimal 191 karakter). Persingkat teks lalu coba lagi.`
-          : "Salah satu kolom teks terlalu panjang untuk batas database saat ini (maksimal 191 karakter). Persingkat deskripsi atau URL lalu coba lagi.",
-      };
-    }
-
-    if (error.code === "P2002") {
-      return {
-        status: 409,
-        message:
-          "Data proyek yang serupa sudah tercatat di database (duplikat). Coba ubah judul proyek atau muat ulang halaman.",
-      };
-    }
-
-    if (error.code === "P2003") {
-      return {
-        status: 400,
-        message:
-          "Referensi data (term akademik, supervisor, kolaborator, atau tech stack) tidak ditemukan. Muat ulang halaman lalu coba lagi.",
-      };
-    }
-
-    return {
-      status: 500,
-      message: `Gagal menyimpan pengajuan proyek (kode database: ${error.code}).`,
-    };
-  }
-
-  if (error instanceof Prisma.PrismaClientValidationError) {
-    return {
-      status: 400,
-      message: "Format data pengajuan proyek tidak sesuai dengan skema database.",
-    };
-  }
-
-  return {
-    status: 500,
-    message: "Gagal menyimpan pengajuan proyek.",
-  };
-}
 
 export async function POST(request: Request) {
   let rawPayload: unknown;
@@ -103,7 +50,10 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[POST /api/projects] Failed to submit project:", error);
-    const mapped = mapSubmitProjectError(error);
+    const mapped = mapPrismaMutationError(
+      error,
+      "Gagal menyimpan pengajuan proyek.",
+    );
     return NextResponse.json(
       { message: mapped.message },
       { status: mapped.status },

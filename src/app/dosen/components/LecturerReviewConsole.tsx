@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import LecturerAchievementQueue from "./LecturerAchievementQueue";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import {
   getLecturerProjects,
   submitLecturerPublishedRevisionReview,
@@ -82,8 +83,9 @@ function ProjectReviewCard({
   onReviewed,
 }: {
   project: LecturerProject;
-  onReviewed: () => Promise<void>;
+  onReviewed: (message: string) => Promise<void>;
 }) {
+  const { toast, confirm } = useFeedback();
   const [repoAccess, setRepoAccess] =
     useState<LecturerReviewPayload["repoAccess"]>(project.repoAccess);
   const [accessReason, setAccessReason] = useState(project.accessReason ?? "");
@@ -106,21 +108,29 @@ function ProjectReviewCard({
       (project.publicationStatus === "PUBLISHED" &&
         publicationStatus !== "PUBLISHED");
     if (requiresNote && !reviewNote.trim()) {
-      setErrorMessage(
-        "Isi catatan dosen sebelum membatalkan penerbitan atau meminta revisi.",
-      );
+      const message =
+        "Isi catatan dosen sebelum membatalkan penerbitan atau meminta revisi.";
+      setErrorMessage(message);
+      toast.warning(message, "Catatan Wajib");
       return;
     }
 
     if (
       project.publicationStatus === "PUBLISHED" &&
       (publicationStatus === "ARCHIVED" ||
-        publicationStatus === "UNAVAILABLE") &&
-      !window.confirm(
-        "Batalkan penerbitan proyek ini? Proyek akan berhenti tampil publik dan pemilik proyek menerima catatan Anda.",
-      )
+        publicationStatus === "UNAVAILABLE")
     ) {
-      return;
+      const accepted = await confirm({
+        tone: "warning",
+        title: "Batalkan Penerbitan",
+        description:
+          "Batalkan penerbitan proyek ini? Proyek akan berhenti tampil publik dan pemilik proyek menerima catatan Anda.",
+        confirmLabel: "YA, BATALKAN",
+        cancelLabel: "KEMBALI",
+      });
+      if (!accepted) {
+        return;
+      }
     }
 
     setSavingStatus(publicationStatus);
@@ -133,13 +143,23 @@ function ProjectReviewCard({
         isRepoArchived,
         reviewNote: reviewNote.trim() || null,
       });
-      await onReviewed();
+      const successByStatus: Record<
+        LecturerReviewPayload["publicationStatus"],
+        string
+      > = {
+        PUBLISHED: `Proyek "${project.title}" berhasil diterbitkan.`,
+        REVISION_REQUESTED: `Permintaan revisi untuk "${project.title}" terkirim.`,
+        ARCHIVED: `Proyek "${project.title}" telah diarsipkan.`,
+        UNAVAILABLE: `Proyek "${project.title}" ditandai tidak tersedia.`,
+      };
+      await onReviewed(successByStatus[publicationStatus]);
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal menyimpan keputusan verifikasi.",
-      );
+          : "Gagal menyimpan keputusan verifikasi.";
+      setErrorMessage(message);
+      toast.error(message, "Verifikasi Gagal");
     } finally {
       setSavingStatus(null);
     }
@@ -150,19 +170,25 @@ function ProjectReviewCard({
   ) {
     const note = revisionNote.trim();
     if (decision !== "APPLIED" && !note) {
-      setErrorMessage(
-        "Isi catatan perubahan sebelum meminta revisi atau menolak pengajuan.",
-      );
+      const message =
+        "Isi catatan perubahan sebelum meminta revisi atau menolak pengajuan.";
+      setErrorMessage(message);
+      toast.warning(message, "Catatan Wajib");
       return;
     }
 
-    if (
-      decision === "APPLIED" &&
-      !window.confirm(
-        "Terapkan perubahan ini ke versi publik proyek? Data Hall of Legacy akan langsung diganti dengan pengajuan mahasiswa.",
-      )
-    ) {
-      return;
+    if (decision === "APPLIED") {
+      const accepted = await confirm({
+        tone: "warning",
+        title: "Terapkan Perubahan",
+        description:
+          "Terapkan perubahan ini ke versi publik proyek? Data Hall of Legacy akan langsung diganti dengan pengajuan mahasiswa.",
+        confirmLabel: "YA, TERAPKAN",
+        cancelLabel: "BATAL",
+      });
+      if (!accepted) {
+        return;
+      }
     }
 
     setSavingRevisionDecision(decision);
@@ -172,13 +198,20 @@ function ProjectReviewCard({
         decision,
         note: note || null,
       });
-      await onReviewed();
+      const message =
+        decision === "APPLIED"
+          ? `Perubahan "${project.title}" berhasil diterapkan.`
+          : decision === "REVISION_REQUESTED"
+            ? `Permintaan revisi perubahan "${project.title}" terkirim.`
+            : `Perubahan "${project.title}" ditolak.`;
+      await onReviewed(message);
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal menyimpan keputusan perubahan proyek.",
-      );
+          : "Gagal menyimpan keputusan perubahan proyek.";
+      setErrorMessage(message);
+      toast.error(message, "Keputusan Gagal");
     } finally {
       setSavingRevisionDecision(null);
     }
@@ -523,7 +556,7 @@ function ProjectReviewCard({
               Repositori sudah diarsipkan
             </label>
             <label className="mt-4 block text-[10px] tracking-widest text-[#c8c4b5]">
-              ALASAN PEMBATASAN AKSES (OPSIONAL)
+              ALASAN PEMBATASAN AKSES (OPSIONAL · {accessReason.length}/500)
               <textarea
                 className="mt-2 min-h-20 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
                 maxLength={500}
@@ -534,7 +567,7 @@ function ProjectReviewCard({
               />
             </label>
             <label className="mt-4 block text-[10px] tracking-widest text-[#c8c4b5]">
-              CATATAN DOSEN / REVISI
+              CATATAN DOSEN / REVISI ({reviewNote.length}/2000)
               <textarea
                 className="mt-2 min-h-24 w-full resize-y rounded border border-white/15 bg-[#111] px-3 py-2.5 text-xs normal-case outline-none focus:border-[#ee6436]"
                 maxLength={2000}
@@ -650,11 +683,11 @@ function ProjectReviewCard({
 }
 
 export default function LecturerReviewConsole() {
+  const { toast } = useFeedback();
   const [data, setData] = useState<LecturerProjectsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   useEffect(() => {
@@ -697,8 +730,8 @@ export default function LecturerReviewConsole() {
     }
   }
 
-  async function handleReviewed() {
-    setSuccessMessage("Keputusan verifikasi tersimpan.");
+  async function handleReviewed(message: string) {
+    toast.success(message, "Verifikasi Tersimpan");
     await refreshProjects();
   }
 
@@ -761,14 +794,6 @@ export default function LecturerReviewConsole() {
             role="alert"
           >
             {errorMessage}
-          </div>
-        )}
-        {successMessage && (
-          <div
-            className="mb-6 border border-emerald-400/30 bg-emerald-400/8 p-4 text-sm normal-case text-emerald-200"
-            role="status"
-          >
-            {successMessage}
           </div>
         )}
 

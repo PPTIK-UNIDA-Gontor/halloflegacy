@@ -92,37 +92,37 @@ export async function recomputeRankingSnapshots(
   options: { academicTermId?: string } = {},
 ) {
   const now = new Date();
-  const [projects, batches, tierConfigs] = await Promise.all([
-    db.project.findMany({
-      where: { publicationStatus: PublicationStatus.PUBLISHED },
-      select: {
-        id: true,
-        title: true,
-        academicTermId: true,
-        publicationStatus: true,
-        createdAt: true,
-        reviewedAt: true,
-      },
-    }),
-    db.voteBatch.findMany({
-      where: {
-        isFlaggedBot: false,
-        clicksValid: { gt: 0 },
-      },
-      select: {
-        projectId: true,
-        clicksValid: true,
-        isFlaggedBot: true,
-      },
-    }),
-    db.voteTierConfig.findMany({
-      select: {
-        tier: true,
-        minVotes: true,
-        maxVotes: true,
-      },
-    }),
-  ]);
+  // Jalankan berurutan karena fungsi ini sering dipanggil di dalam interactive
+  // transaction (tx) dengan satu koneksi MariaDB/MySQL.
+  const projects = await db.project.findMany({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+    select: {
+      id: true,
+      title: true,
+      academicTermId: true,
+      publicationStatus: true,
+      createdAt: true,
+      reviewedAt: true,
+    },
+  });
+  const batches = await db.voteBatch.findMany({
+    where: {
+      isFlaggedBot: false,
+      clicksValid: { gt: 0 },
+    },
+    select: {
+      projectId: true,
+      clicksValid: true,
+      isFlaggedBot: true,
+    },
+  });
+  const tierConfigs = await db.voteTierConfig.findMany({
+    select: {
+      tier: true,
+      minVotes: true,
+      maxVotes: true,
+    },
+  });
 
   await replaceScopeSnapshots(
     db,

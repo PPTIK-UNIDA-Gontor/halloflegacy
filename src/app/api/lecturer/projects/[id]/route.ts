@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
 import { requireRoleApi } from "@/lib/auth/server";
+import { mapPrismaMutationError } from "@/lib/database/prisma-errors";
 import { reviewProject } from "@/lib/lecturer/service";
 import { validateLecturerReview } from "@/lib/lecturer/validation";
 
@@ -86,9 +87,13 @@ export async function PATCH(
     return NextResponse.json({ projectId: id });
   } catch (error) {
     console.error("[PATCH /api/lecturer/projects/[id]] Failed:", error);
+    const mapped = mapPrismaMutationError(
+      error,
+      "Gagal menyimpan keputusan verifikasi.",
+    );
     return NextResponse.json(
-      { message: "Gagal menyimpan keputusan verifikasi." },
-      { status: 500 },
+      { message: mapped.message },
+      { status: mapped.status },
     );
   }
 }

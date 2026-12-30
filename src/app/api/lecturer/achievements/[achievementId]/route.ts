@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
 import { requireRoleApi } from "@/lib/auth/server";
+import { mapPrismaMutationError } from "@/lib/database/prisma-errors";
 import { validateLecturerAchievementReview } from "@/lib/lecturer/validation";
 import { reviewProjectAchievement } from "@/lib/projects/server/achievements";
 
@@ -64,9 +65,13 @@ export async function PATCH(
       "[PATCH /api/lecturer/achievements/[achievementId]] Failed:",
       error,
     );
+    const mapped = mapPrismaMutationError(
+      error,
+      "Gagal menyimpan keputusan penghargaan.",
+    );
     return NextResponse.json(
-      { message: "Gagal menyimpan keputusan penghargaan." },
-      { status: 500 },
+      { message: mapped.message },
+      { status: mapped.status },
     );
   }
 }

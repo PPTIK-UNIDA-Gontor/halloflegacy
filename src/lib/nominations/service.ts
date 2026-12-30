@@ -28,40 +28,39 @@ const SYSTEM_SOURCES: NominationSource[] = [
 export async function recomputeSystemNominations(
   db: PrismaExecutor = prisma,
 ) {
-  const [projects, assessments, voteBatches, existingSystem] =
-    await Promise.all([
-      db.project.findMany({
-        where: { publicationStatus: PublicationStatus.PUBLISHED },
-        select: {
-          id: true,
-          createdAt: true,
-          reviewedAt: true,
-        },
-      }),
-      db.projectAssessment.findMany({
-        select: {
-          projectId: true,
-          architectureScore: true,
-          uiUxScore: true,
-          impactScore: true,
-          productionReadyScore: true,
-          innovationScore: true,
-        },
-      }),
-      db.voteBatch.findMany({
-        where: { isFlaggedBot: false, clicksValid: { gt: 0 } },
-        select: { projectId: true, clicksValid: true },
-      }),
-      db.nominations.findMany({
-        where: { source: { in: SYSTEM_SOURCES } },
-        select: {
-          id: true,
-          projectId: true,
-          awardType: true,
-          source: true,
-        },
-      }),
-    ]);
+  // Jalankan berurutan agar aman saat dipanggil di dalam interactive
+  // transaction (tx) pada adapter MariaDB/MySQL.
+  const projects = await db.project.findMany({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+    select: {
+      id: true,
+      createdAt: true,
+      reviewedAt: true,
+    },
+  });
+  const assessments = await db.projectAssessment.findMany({
+    select: {
+      projectId: true,
+      architectureScore: true,
+      uiUxScore: true,
+      impactScore: true,
+      productionReadyScore: true,
+      innovationScore: true,
+    },
+  });
+  const voteBatches = await db.voteBatch.findMany({
+    where: { isFlaggedBot: false, clicksValid: { gt: 0 } },
+    select: { projectId: true, clicksValid: true },
+  });
+  const existingSystem = await db.nominations.findMany({
+    where: { source: { in: SYSTEM_SOURCES } },
+    select: {
+      id: true,
+      projectId: true,
+      awardType: true,
+      source: true,
+    },
+  });
 
   const publishedIds = new Set(projects.map((project) => project.id));
 

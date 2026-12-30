@@ -15,6 +15,7 @@ import {
   type LecturerProject,
   type LecturerProjectAchievement,
 } from "@/lib/lecturer/client";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import {
   PROJECT_ACHIEVEMENT_CATEGORY_LABELS,
   PROJECT_ACHIEVEMENT_LEVEL_LABELS,
@@ -60,10 +61,10 @@ export default function LecturerAchievementQueue({
   projects: LecturerProject[];
   onReviewed: () => Promise<void>;
 }) {
+  const { toast } = useFeedback();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const pendingItems = useMemo<PendingAchievementItem[]>(
     () =>
@@ -87,16 +88,16 @@ export default function LecturerAchievementQueue({
   ) {
     const note = notes[achievement.id]?.trim() ?? "";
     if (decision !== "VERIFIED" && !note) {
-      setErrorMessage(
-        "Catatan wajib diisi saat menolak atau meminta revisi penghargaan.",
-      );
+      const message =
+        "Catatan wajib diisi saat menolak atau meminta revisi penghargaan.";
+      setErrorMessage(message);
+      toast.warning(message, "Catatan Wajib");
       return;
     }
 
     const key = `${achievement.id}:${decision}`;
     setBusyKey(key);
     setErrorMessage(null);
-    setSuccessMessage(null);
     try {
       await submitLecturerAchievementReview(achievement.id, {
         decision,
@@ -107,14 +108,15 @@ export default function LecturerAchievementQueue({
         delete next[achievement.id];
         return next;
       });
-      setSuccessMessage("Keputusan penghargaan berhasil disimpan.");
+      toast.success("Keputusan penghargaan berhasil disimpan.");
       await onReviewed();
     } catch (error) {
-      setErrorMessage(
+      const message =
         error instanceof Error
           ? error.message
-          : "Gagal menyimpan keputusan penghargaan.",
-      );
+          : "Gagal menyimpan keputusan penghargaan.";
+      setErrorMessage(message);
+      toast.error(message, "Keputusan Gagal");
     } finally {
       setBusyKey(null);
     }
@@ -144,11 +146,6 @@ export default function LecturerAchievementQueue({
       {errorMessage && (
         <p className="mt-4 border border-red-400/35 bg-red-400/8 px-4 py-3 text-xs normal-case leading-5 text-red-200">
           {errorMessage}
-        </p>
-      )}
-      {successMessage && (
-        <p className="mt-4 border border-emerald-400/30 bg-emerald-400/8 px-4 py-3 text-xs normal-case leading-5 text-emerald-200">
-          {successMessage}
         </p>
       )}
 

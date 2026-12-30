@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
 import { requireRoleApi } from "@/lib/auth/server";
+import { mapPrismaMutationError } from "@/lib/database/prisma-errors";
 import { validateLecturerPublishedRevisionReview } from "@/lib/lecturer/validation";
 import { reviewPublishedProjectRevision } from "@/lib/projects/server/published-revision";
 
@@ -70,9 +71,13 @@ export async function PATCH(
       "[PATCH /api/lecturer/projects/[id]/revision] Failed:",
       error,
     );
+    const mapped = mapPrismaMutationError(
+      error,
+      "Gagal menyimpan keputusan perubahan proyek.",
+    );
     return NextResponse.json(
-      { message: "Gagal menyimpan keputusan perubahan proyek." },
-      { status: 500 },
+      { message: mapped.message },
+      { status: mapped.status },
     );
   }
 }
