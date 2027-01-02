@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { AdminUserDto } from "@/lib/admin/users/validation";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
+import { TableSkeleton } from "@/components/skeletons";
 import UserFormModal from "./UserFormModal";
 
 type AdminUserConsoleProps = {
@@ -441,10 +442,7 @@ export default function AdminUserConsole({
         {/* User Table */}
         <div className="overflow-hidden rounded-xl border border-[#f2eeda]/15 bg-[#181818]">
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-20 text-[#8c8a7f]">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#f2eeda]/20 border-t-[#ee6436]" />
-              <p className="tracking-[0.14em]">MEMUAT DIREKTORI PENGGUNA...</p>
-            </div>
+            <TableSkeleton rows={6} label="Memuat direktori pengguna..." />
           ) : users.length === 0 ? (
             <div className="px-6 py-20 text-center">
               <p className="text-2xl uppercase font-[SCHABO,sans-serif] text-[#f2eeda]">

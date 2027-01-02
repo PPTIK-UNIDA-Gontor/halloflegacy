@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, CheckCircle2, LoaderCircle, Star } from "lucide-react";
+import { AssessmentSkeleton } from "@/components/skeletons";
 import {
   ALL_AWARD_META,
   ASSESSMENT_DIMENSIONS,
@@ -177,10 +178,7 @@ export function ProjectAssessmentPanel({ projectId }: { projectId: string }) {
       </p>
 
       {loading ? (
-        <p className="mt-6 inline-flex items-center gap-2 text-xs normal-case text-[#8c8a7f]">
-          <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />
-          Memuat penilaian pengguna...
-        </p>
+        <AssessmentSkeleton />
       ) : errorMessage && !summary ? (
         <p className="mt-5 border border-red-400/30 bg-red-400/10 px-3 py-2 text-[11px] normal-case text-red-200">
           {errorMessage}

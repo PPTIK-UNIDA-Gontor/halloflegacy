@@ -17,6 +17,7 @@ import {
 import LecturerAchievementQueue from "./LecturerAchievementQueue";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
+import { CardListSkeleton } from "@/components/skeletons";
 import {
   getLecturerProjects,
   submitLecturerPublishedRevisionReview,
@@ -868,13 +869,7 @@ export default function LecturerReviewConsole() {
           </div>
 
           {loading ? (
-            <div className="flex min-h-48 items-center justify-center border border-white/10 bg-[#1a1a1a] text-xs tracking-[0.12em] text-[#aaa79b]">
-              <LoaderCircle
-                aria-hidden="true"
-                className="mr-3 h-4 w-4 animate-spin"
-              />
-              MEMUAT DAFTAR PROYEK...
-            </div>
+            <CardListSkeleton count={3} label="Memuat daftar proyek..." />
           ) : visibleProjects.length ? (
             <div className="space-y-5">
               {visibleProjects.map((project) => (

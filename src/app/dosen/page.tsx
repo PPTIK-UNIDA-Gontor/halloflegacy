@@ -7,6 +7,7 @@ import {
   getAuthoritativeUser,
   getServerSessionFromHeaders,
 } from "@/lib/auth/server";
+import { ConsolePanelSkeleton } from "@/components/skeletons";
 import LecturerReviewConsole from "./components/LecturerReviewConsole";
 
 export const dynamic = "force-dynamic";
@@ -58,9 +59,7 @@ export default function LecturerPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT PANEL VERIFIKASI DOSEN...
-        </main>
+        <ConsolePanelSkeleton label="Memuat panel verifikasi dosen..." />
       }
     >
       <LecturerGate />

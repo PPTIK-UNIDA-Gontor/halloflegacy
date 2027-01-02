@@ -9,6 +9,7 @@ import {
   getAuthoritativeUser,
   getServerSessionFromHeaders,
 } from "@/lib/auth/server";
+import { ConsolePanelSkeleton } from "@/components/skeletons";
 import AdminUserConsole from "./components/AdminUserConsole";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +18,6 @@ export const metadata: Metadata = {
   description:
     "Panel administrasi dan manajemen akun pengguna Hall of Legacy Program Studi Teknik Informatika.",
 };
-
-function AdminLoadingShell() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#141414] px-4 text-[12px] uppercase text-[#f2eeda] font-[Geist_Mono,monospace]">
-      <div className="flex flex-col items-center gap-3 text-[#8c8a7f]">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#f2eeda]/20 border-t-[#ee6436]" />
-        <p className="tracking-[0.14em]">MEMVERIFIKASI OTORISASI ADMIN...</p>
-      </div>
-    </main>
-  );
-}
 
 async function AdminGate() {
   const session = await getServerSessionFromHeaders();
@@ -83,7 +73,11 @@ async function AdminGate() {
 
 export default function AdminPage() {
   return (
-    <Suspense fallback={<AdminLoadingShell />}>
+    <Suspense
+      fallback={
+        <ConsolePanelSkeleton label="Memverifikasi otorisasi admin..." />
+      }
+    >
       <AdminGate />
     </Suspense>
   );

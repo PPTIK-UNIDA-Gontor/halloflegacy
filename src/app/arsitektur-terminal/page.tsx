@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
+import { ArsitekturTerminalSkeleton } from "@/components/skeletons";
 import { getArchitectureTelemetryData } from "@/lib/public-projects/ecosystem/server";
 
 export const dynamic = "force-dynamic";
@@ -203,13 +204,7 @@ async function ArchitectureTelemetryContent() {
 
 export default function ArsitekturTerminalPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT TELEMETRI ARSITEKTUR...
-        </main>
-      }
-    >
+    <Suspense fallback={<ArsitekturTerminalSkeleton />}>
       <ArchitectureTelemetryContent />
     </Suspense>
   );

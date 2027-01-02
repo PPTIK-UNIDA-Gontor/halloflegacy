@@ -16,6 +16,7 @@ import ProjectInvitationDrafts from "@/components/projects/ProjectInvitationDraf
 import ProjectSupervisorPicker from "@/components/projects/ProjectSupervisorPicker";
 import ProjectTechStackPicker from "@/components/projects/ProjectTechStackPicker";
 import { StudentBadgesPanel } from "@/components/projects/StudentBadgesPanel";
+import { CardListSkeleton } from "@/components/skeletons";
 import {
   getStudentProjects,
   resubmitStudentProject,
@@ -655,13 +656,7 @@ export default function StudentProjectsConsole() {
         )}
 
         {loading ? (
-          <div className="flex min-h-48 items-center justify-center border border-white/10 bg-[#1a1a1a] text-xs tracking-[0.12em] text-[#aaa79b]">
-            <LoaderCircle
-              aria-hidden="true"
-              className="mr-3 h-4 w-4 animate-spin"
-            />
-            MEMUAT PROYEK...
-          </div>
+          <CardListSkeleton count={3} label="Memuat proyek..." />
         ) : data?.projects.length ? (
           <div className="space-y-5">
             {data.projects.map((project) => (

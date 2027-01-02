@@ -9,6 +9,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { KolaborasiSkeleton } from "@/components/skeletons";
 import { getCollaborationShowcaseData } from "@/lib/public-projects/ecosystem/server";
 import { REPO_ACCESS_LABELS } from "@/lib/public-projects/project/constants";
 
@@ -199,13 +200,7 @@ async function CollaborationContent() {
 
 export default function KolaborasiPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT HALAMAN KOLABORASI...
-        </main>
-      }
-    >
+    <Suspense fallback={<KolaborasiSkeleton />}>
       <CollaborationContent />
     </Suspense>
   );

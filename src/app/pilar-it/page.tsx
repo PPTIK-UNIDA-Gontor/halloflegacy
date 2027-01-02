@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PilarItSkeleton } from "@/components/skeletons";
 import { getPilarItOverview } from "@/lib/public-projects/pilar-it/server";
 import PilarItShowcase from "./components/PilarItShowcase";
 
@@ -17,13 +18,7 @@ async function PilarItContent() {
 
 export default function PilarItPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT PILAR TEKNOLOGI...
-        </main>
-      }
-    >
+    <Suspense fallback={<PilarItSkeleton />}>
       <PilarItContent />
     </Suspense>
   );

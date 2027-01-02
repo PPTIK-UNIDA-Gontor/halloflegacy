@@ -6,6 +6,7 @@ import {
   type OpenGraphData,
 } from "@/lib/public-projects/media/open-graph";
 import { resolveVideoEmbedTarget } from "@/lib/public-projects/media/video-embed";
+import { ProjectDetailSkeleton } from "@/components/skeletons";
 import { ProjectDetailView } from "./components/ProjectDetailView";
 
 const loadPublicProject = cache(getPublicProjectBySlug);
@@ -51,14 +52,6 @@ export async function generateMetadata({
   return metadata;
 }
 
-function ProjectDetailLoading() {
-  return (
-    <main className="min-h-screen bg-[#141414] px-4 pb-20 pt-36 text-xs tracking-[0.14em] text-[#aaa79b] sm:px-8">
-      <div className="mx-auto max-w-6xl">MEMUAT DETAIL KARYA...</div>
-    </main>
-  );
-}
-
 async function ResolvedProjectDetail({
   params,
 }: {
@@ -73,7 +66,7 @@ export default function ProjectDetailPage({
   params,
 }: PageProps<"/hall-of-legacy/[slug]">) {
   return (
-    <Suspense fallback={<ProjectDetailLoading />}>
+    <Suspense fallback={<ProjectDetailSkeleton />}>
       <ResolvedProjectDetail params={params} />
     </Suspense>
   );
