@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin/angkatas/client";
 import { ANGKATAN_MAX_YEAR, ANGKATAN_MIN_YEAR } from "@/lib/admin/angkatas/validation";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
+import { CompactCardsSkeleton } from "@/components/skeletons";
 
 const inputClassName =
   "mt-2 w-full rounded border border-white/15 bg-[#111] px-3 py-3 text-sm normal-case outline-none focus:border-[#ee6436]";
@@ -246,10 +247,11 @@ export default function AngkatanConsole() {
             </div>
 
             {loading ? (
-              <div className="flex items-center gap-3 py-10 text-xs tracking-[0.12em] text-[#aaa79b]">
-                <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
-                MEMUAT ANGKATAN...
-              </div>
+              <CompactCardsSkeleton
+                count={4}
+                columns={2}
+                label="Memuat angkatan..."
+              />
             ) : angkatas.length === 0 ? (
               <p className="py-10 text-sm normal-case leading-6 text-[#aaa79b]">
                 Belum ada angkatan yang terdaftar. Tambahkan tahun angkatan

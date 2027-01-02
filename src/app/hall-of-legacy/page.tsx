@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from 'next';
+import { ProjectGallerySkeleton } from "@/components/skeletons";
 import ProjectGallery from "./components/ProjectGallery";
 import { getPublicProjects } from "@/lib/public-projects/service";
 
@@ -18,13 +19,7 @@ async function PublishedProjects() {
 
 export default function HallOfLegacyPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT ARSIP KARYA...
-        </div>
-      }
-    >
+    <Suspense fallback={<ProjectGallerySkeleton />}>
       <PublishedProjects />
     </Suspense>
   );

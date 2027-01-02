@@ -7,6 +7,7 @@ import {
   getAuthoritativeUser,
   getServerSessionFromHeaders,
 } from "@/lib/auth/server";
+import { ConsolePanelSkeleton } from "@/components/skeletons";
 import ModeratorProjectConsole from "./components/ModeratorProjectConsole";
 
 export const dynamic = "force-dynamic";
@@ -60,11 +61,7 @@ async function ModeratorGate() {
 export default function ModeratorPage() {
   return (
     <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT PANEL MODERATOR...
-        </main>
-      }
+      fallback={<ConsolePanelSkeleton label="Memuat panel moderator..." />}
     >
       <ModeratorGate />
     </Suspense>

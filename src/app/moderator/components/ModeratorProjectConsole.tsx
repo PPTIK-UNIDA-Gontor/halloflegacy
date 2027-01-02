@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import ProjectActivityTimeline from "@/components/projects/ProjectActivityTimeline";
+import { CardListSkeleton } from "@/components/skeletons";
 import { ModeratorNominationsPanel } from "@/components/projects/ModeratorNominationsPanel";
 import {
   ProjectLineageEditor,
@@ -627,13 +628,7 @@ export default function ModeratorProjectConsole() {
           </div>
 
           {loading ? (
-            <div className="flex min-h-48 items-center justify-center border border-white/10 bg-[#1a1a1a] text-xs tracking-[0.12em] text-[#aaa79b]">
-              <LoaderCircle
-                aria-hidden="true"
-                className="mr-3 h-4 w-4 animate-spin"
-              />
-              MEMUAT DAFTAR PROYEK...
-            </div>
+            <CardListSkeleton count={3} label="Memuat daftar proyek..." />
           ) : data?.projects.length ? (
             <div className="space-y-4">
               {data.projects.map((project) => (

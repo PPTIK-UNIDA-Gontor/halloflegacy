@@ -96,13 +96,7 @@ export async function generateMetadata({
   };
 }
 
-function CreatorProfileLoading() {
-  return (
-    <main className="min-h-screen bg-[#141414] px-4 pb-20 pt-36 text-xs tracking-[0.14em] text-[#aaa79b] sm:px-8">
-      <div className="mx-auto max-w-6xl">MEMUAT PROFIL KREATOR...</div>
-    </main>
-  );
-}
+import { CreatorProfileSkeleton } from "@/components/skeletons";
 
 async function CreatorProfileContent({ userId }: { userId: string }) {
   const profile = await loadCreatorProfile(userId);
@@ -350,7 +344,7 @@ export default function CreatorProfilePage({
   params,
 }: PageProps<"/kreator/[userId]">) {
   return (
-    <Suspense fallback={<CreatorProfileLoading />}>
+    <Suspense fallback={<CreatorProfileSkeleton />}>
       {params.then(({ userId }) => (
         <CreatorProfileContent userId={userId} />
       ))}

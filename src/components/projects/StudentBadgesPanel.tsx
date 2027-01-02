@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { BadgeAuditAction, BadgeMode, BadgeTheme, BadgeType } from "@prisma/client";
+import { CompactCardsSkeleton } from "@/components/skeletons";
 import {
   createStudentBadge,
   getStudentBadges,
@@ -330,9 +331,11 @@ export function StudentBadgesPanel() {
 
       <div className="mt-6 border-t border-white/10 pt-6">
         {loading ? (
-          <p className="text-xs normal-case text-[#8c8a7f]">
-            Memuat daftar GitBadge...
-          </p>
+          <CompactCardsSkeleton
+            count={2}
+            columns={2}
+            label="Memuat daftar GitBadge..."
+          />
         ) : badges.length === 0 ? (
           <p className="text-xs normal-case text-[#77756d]">
             Belum ada lencana GitBadge yang dibuat.

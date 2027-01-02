@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { TechStackAtlasSkeleton } from "@/components/skeletons";
 import { getTechStackAtlasData } from "@/lib/public-projects/tech-stack-atlas/server";
 import TechStackAtlas from "./components/TechStackAtlas";
 
@@ -18,13 +19,7 @@ async function TechStackAtlasContent() {
 
 export default function TechStackPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#141414] px-5 pt-36 text-xs tracking-[0.14em] text-[#aaa79b]">
-          MEMUAT PETA TECH STACK...
-        </main>
-      }
-    >
+    <Suspense fallback={<TechStackAtlasSkeleton />}>
       <TechStackAtlasContent />
     </Suspense>
   );

@@ -116,10 +116,10 @@ export function ProjectAchievementRosetteBadge({
   return (
     <div
       aria-label={accessibleLabel}
-      className="pointer-events-none absolute -top-3 -right-1 z-30 flex rotate-12 flex-col items-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:-top-6 sm:-right-5"
+      className="pointer-events-none absolute -top-2.5 -right-2 z-30 flex rotate-12 flex-col items-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:-top-3.5 sm:-right-3"
       title={accessibleLabel}
     >
-      <div className="relative h-20 w-20 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28">
+      <div className="relative h-14 w-14 drop-shadow-[0_8px_14px_rgba(0,0,0,0.65)] sm:h-16 sm:w-16">
         <svg
           aria-hidden="true"
           className="h-full w-full overflow-visible"
@@ -235,19 +235,19 @@ export function ProjectAchievementRosetteBadge({
         </svg>
 
         {/* Isi tengah pingat */}
-        <div className="pointer-events-none absolute inset-0 flex -translate-y-2 flex-col items-center justify-center px-4 text-center">
+        <div className="pointer-events-none absolute inset-0 flex -translate-y-1 flex-col items-center justify-center px-2.5 text-center">
           <Trophy
             aria-hidden="true"
-            className={`h-4 w-4 sm:h-5 sm:w-5 ${palette.iconClass}`}
+            className={`h-3 w-3 ${palette.iconClass}`}
           />
-          <span className="mt-0.5 line-clamp-2 text-[7px] font-bold uppercase leading-[1.15] tracking-[0.06em] text-[#f2eeda] sm:text-[8px]">
+          <span className="mt-0.5 line-clamp-2 text-[5.5px] font-bold uppercase leading-[1.1] tracking-[0.04em] text-[#f2eeda]">
             {primaryLabel}
           </span>
-          <span className="mt-0.5 text-[6px] font-semibold uppercase leading-tight tracking-[0.14em] text-[#c8c4b5]">
+          <span className="text-[4.5px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#c8c4b5]">
             {medal.tierLabel}
           </span>
           {extraCount > 0 && (
-            <span className="mt-0.5 rounded bg-amber-300 px-1 text-[7px] font-extrabold leading-tight text-[#141414]">
+            <span className="mt-0.5 rounded bg-amber-300 px-0.5 text-[5px] font-extrabold leading-tight text-[#141414]">
               +{extraCount}
             </span>
           )}

@@ -22,6 +22,7 @@ import {
   type AcademicTermPayload,
 } from "@/lib/admin/academic-terms/client";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
+import { CompactCardsSkeleton } from "@/components/skeletons";
 
 const EMPTY_FORM: AcademicTermPayload = {
   academicYear: "",
@@ -342,13 +343,7 @@ export default function AcademicTermConsole() {
             </div>
 
             {loading ? (
-              <div className="flex min-h-48 items-center justify-center border border-white/10 bg-[#1a1a1a] text-xs tracking-[0.12em] text-[#aaa79b]">
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="mr-3 h-4 w-4 animate-spin"
-                />
-                MEMUAT PERIODE...
-              </div>
+              <CompactCardsSkeleton count={3} label="Memuat periode..." />
             ) : terms.length === 0 ? (
               <div className="border border-dashed border-white/15 bg-[#1a1a1a] p-8 text-center">
                 <p className="text-xs tracking-[0.12em] text-[#aaa79b]">

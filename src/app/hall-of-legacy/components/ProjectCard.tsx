@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowUpRight,
   BookOpen,
   BriefcaseBusiness,
   Code2,
@@ -19,12 +18,7 @@ import {
 import type { ProjectType } from "@prisma/client";
 import type { PublicProject } from "@/lib/public-projects/project/types";
 import {
-  PROJECT_ACHIEVEMENT_LEVEL_LABELS,
-  getPrimaryProjectAchievement,
-} from "@/lib/projects/shared/achievements";
-import {
   PROJECT_TYPE_LABELS,
-  REPO_ACCESS_LABELS,
   STUDY_LEVEL_LABELS,
 } from "@/lib/public-projects/project/constants";
 import { ProjectAchievementRosetteBadge } from "@/app/hall-of-legacy/[slug]/components/ProjectAchievementRosetteBadge";
@@ -71,19 +65,11 @@ const PROJECT_TYPES: Record<
   },
 };
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(value));
-}
-
 export function ProjectCard({
   project,
 }: {
   project: PublicProject & { ogImageUrl?: string | null };
 }) {
-  const [expanded, setExpanded] = useState(false);
   const [ogError, setOgError] = useState(false);
   const { Icon, label, art } = PROJECT_TYPES[project.projectType];
   const ogImage =
@@ -91,20 +77,27 @@ export function ProjectCard({
   const awards = project.awards ?? [];
   const primaryAward = awards[0];
   const achievements = project.achievements ?? [];
-  const primaryAchievement = getPrimaryProjectAchievement(achievements);
+  const hasLinks = Boolean(
+    project.repoUrl || project.liveDemoUrl || project.videoDemoUrl,
+  );
+  const creatorLabel = project.members.length
+    ? project.members.join(", ")
+    : "Komunitas Hall of Legacy";
+  const detailHref = `/hall-of-legacy/${encodeURIComponent(project.slug)}`;
 
   return (
-    <article className="group relative flex h-full w-full min-w-0 max-w-full flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55">
+    <article className="group relative flex h-full w-full min-w-0 max-w-full cursor-pointer flex-col border border-white/12 bg-[#191919] transition-colors hover:border-[#ee6436]/55 focus-within:border-[#ee6436]">
       <ProjectAchievementRosetteBadge achievements={achievements} />
 
+      {/* Thumbnail */}
       {ogImage ? (
-        <div className="relative h-52 w-full overflow-hidden bg-[#141414]">
+        <div className="relative h-36 w-full shrink-0 overflow-hidden bg-[#141414]">
           <Image
-            alt={`Preview Open Graph ${project.title}`}
+            alt={`Preview ${project.title}`}
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             fill
             onError={() => setOgError(true)}
-            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
             src={ogImage}
             unoptimized
           />
@@ -112,33 +105,36 @@ export function ProjectCard({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#191919]/90 via-black/25 to-black/35"
           />
-          <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
-            <div className="flex min-w-0 items-start justify-between gap-4">
-              <div className="flex max-w-full min-w-0 flex-col items-start gap-2">
+          <div className="relative z-10 flex h-full flex-col justify-between p-3.5">
+            <div className="flex min-w-0 items-start justify-between gap-2 pr-8">
+              <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
                 <NominationChip awards={awards} />
                 {project.totalVotesCached > 0 && !primaryAward && (
-                  <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
+                  <span className="inline-flex items-center gap-1 border border-white/25 bg-black/40 px-2 py-0.5 text-[9px] text-white backdrop-blur-xs">
                     <Heart
                       aria-hidden="true"
-                      className="h-3 w-3 fill-current"
+                      className="h-2.5 w-2.5 fill-current"
                     />
                     {project.totalVotesCached}
                   </span>
                 )}
               </div>
             </div>
-            <div className="relative z-10 flex min-w-0 items-end justify-between gap-3">
+            <div className="flex min-w-0 items-end justify-between gap-2">
               <div className="min-w-0">
-                <span className="inline-flex max-w-full truncate border border-white/30 bg-black/35 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white backdrop-blur-xs">
+                <span className="inline-flex max-w-full truncate border border-white/30 bg-black/40 px-2 py-0.5 text-[8px] tracking-[0.12em] text-white backdrop-blur-xs">
                   {label.toUpperCase()}
                 </span>
-                <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+                <p className="mt-1.5 font-[SCHABO,sans-serif] text-3xl leading-none text-white/95">
                   {project.angkatan}
                 </p>
               </div>
               {project.totalVotesCached > 0 && primaryAward && (
-                <span className="inline-flex shrink-0 items-center gap-1.5 border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] text-white backdrop-blur-xs">
-                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                <span className="inline-flex shrink-0 items-center gap-1 border border-white/25 bg-black/40 px-2 py-0.5 text-[9px] text-white backdrop-blur-xs">
+                  <Heart
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 fill-current"
+                  />
                   {project.totalVotesCached}
                 </span>
               )}
@@ -147,40 +143,46 @@ export function ProjectCard({
         </div>
       ) : (
         <div
-          className={`relative isolate flex h-52 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-4 sm:p-5`}
+          className={`relative isolate flex h-36 shrink-0 flex-col justify-between overflow-hidden bg-linear-to-br ${art} p-3.5`}
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 opacity-50 bg-[linear-gradient(to_right,rgba(242,238,218,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.12)_1px,transparent_1px)] bg-size-[28px_28px]"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(242,238,218,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.12)_1px,transparent_1px)] bg-size-[24px_24px] opacity-50"
           />
           <Icon
             aria-hidden="true"
-            className="absolute -bottom-5 -right-4 h-40 w-40 rotate-12 text-white/15 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110"
+            className="absolute -bottom-4 -right-3 h-28 w-28 rotate-12 text-white/15 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110"
             strokeWidth={0.8}
           />
-          <div className="flex min-w-0 items-start justify-between gap-4">
-            <div className="flex max-w-full min-w-0 flex-col items-start gap-2">
+          <div className="flex min-w-0 items-start justify-between gap-2 pr-8">
+            <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
               <NominationChip awards={awards} />
               {project.totalVotesCached > 0 && !primaryAward && (
-                <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
-                  <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+                <span className="inline-flex items-center gap-1 border border-white/25 bg-black/25 px-2 py-0.5 text-[9px] text-white">
+                  <Heart
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 fill-current"
+                  />
                   {project.totalVotesCached}
                 </span>
               )}
             </div>
           </div>
-          <div className="relative z-10 flex min-w-0 items-end justify-between gap-3">
+          <div className="relative z-10 flex min-w-0 items-end justify-between gap-2">
             <div className="min-w-0">
-              <span className="inline-flex max-w-full truncate border border-white/30 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.12em] text-white">
+              <span className="inline-flex max-w-full truncate border border-white/30 bg-black/25 px-2 py-0.5 text-[8px] tracking-[0.12em] text-white">
                 {label.toUpperCase()}
               </span>
-              <p className="mt-3 font-[SCHABO,sans-serif] text-5xl leading-none text-white/90">
+              <p className="mt-1.5 font-[SCHABO,sans-serif] text-3xl leading-none text-white/95">
                 {project.angkatan}
               </p>
             </div>
             {project.totalVotesCached > 0 && primaryAward && (
-              <span className="inline-flex shrink-0 items-center gap-1.5 border border-white/25 bg-black/20 px-2.5 py-1 text-[10px] text-white">
-                <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
+              <span className="inline-flex shrink-0 items-center gap-1 border border-white/25 bg-black/25 px-2 py-0.5 text-[9px] text-white">
+                <Heart
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 fill-current"
+                />
                 {project.totalVotesCached}
               </span>
             )}
@@ -188,175 +190,81 @@ export function ProjectCard({
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] tracking-[0.11em] text-[#aaa79b]">
-          <span>{project.academicTermLabel}</span>
-          <span aria-hidden="true" className="text-[#ee6436]">
+      {/* Uniform compact body */}
+      <div className="flex min-w-0 flex-1 flex-col p-3.5">
+        <p className="truncate text-[8px] tracking-[0.11em] text-[#aaa79b]">
+          {project.academicTermLabel}
+          <span aria-hidden="true" className="mx-1.5 text-[#ee6436]">
             /
           </span>
-          <span>{STUDY_LEVEL_LABELS[project.studyLevel].toUpperCase()}</span>
-        </div>
+          {STUDY_LEVEL_LABELS[project.studyLevel].toUpperCase()}
+        </p>
 
-        <h2 className="mt-4 break-words font-[SCHABO,sans-serif] text-3xl uppercase leading-[0.96] text-[#f2eeda] transition-colors group-hover:text-[#ff936d]">
-          {project.title}
-        </h2>
-        {project.tagline && (
-          <p className="mt-2 break-words text-xs normal-case leading-5 text-[#c8c4b5]">
-            {project.tagline}
-          </p>
-        )}
-
-        {primaryAchievement && (
-          <div
-            className="mt-4 w-full min-w-0 overflow-hidden border border-amber-300/35 bg-amber-300/8 px-3 py-2.5"
-            title={`${primaryAchievement.placementLabel} — ${primaryAchievement.title} (${primaryAchievement.organizer})`}
-          >
-            <p className="flex min-w-0 items-center justify-between gap-3 text-[10px] tracking-[0.11em] text-amber-200">
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
-                  {primaryAchievement.placementLabel.toUpperCase()} ·{" "}
-                  {PROJECT_ACHIEVEMENT_LEVEL_LABELS[
-                    primaryAchievement.level
-                  ].toUpperCase()}
-                </span>
-              </span>
-              {achievements.length > 1 && (
-                <span className="shrink-0 text-amber-200/80">
-                  +{achievements.length - 1}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 line-clamp-2 break-words text-[11px] normal-case leading-4 text-[#d8d4c2]">
-              {primaryAchievement.title} — {primaryAchievement.organizer}
-            </p>
-          </div>
-        )}
-
-        <p
-          className={`mt-4 break-words text-xs normal-case leading-6 text-[#aaa79b] ${
-            expanded ? "" : "line-clamp-3"
-          }`}
+        <h2
+          className="mt-2 truncate font-[SCHABO,sans-serif] text-2xl uppercase leading-none text-[#f2eeda] transition-colors group-hover:text-[#ff936d]"
+          title={project.title}
         >
+          <Link
+            className="after:absolute after:inset-0 focus:outline-none"
+            href={detailHref}
+          >
+            {project.title}
+          </Link>
+        </h2>
+
+        <p className="mt-2.5 min-h-[3.75rem] line-clamp-3 break-words text-[11px] normal-case leading-5 text-[#aaa79b]">
           {project.description}
         </p>
-        {project.description.length > 180 && (
-          <button
-            className="mt-2 w-fit text-[9px] tracking-[0.12em] text-[#e2a66f] hover:text-[#ffc492]"
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            {expanded ? "RINGKAS" : "BACA SELENGKAPNYA"}
-          </button>
-        )}
 
-        <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-white/10 pt-4 text-[10px] normal-case">
-          <div className="min-w-0">
-            <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
-              Domain
-            </dt>
-            <dd className="mt-1 break-words text-[#d8d4c2]">
-              {project.domain ?? "—"}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
-              Angkatan
-            </dt>
-            <dd className="mt-1 text-[#d8d4c2]">{project.angkatan}</dd>
-          </div>
-          <div className="col-span-2 min-w-0">
-            <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
-              Kreator
-            </dt>
-            <dd className="mt-1 break-words text-[#d8d4c2]">
-              {project.members.length
-                ? project.members.join(", ")
-                : "Komunitas Hall of Legacy"}
-            </dd>
-          </div>
-          {project.supervisors.length > 0 && (
-            <div className="col-span-2 min-w-0">
-              <dt className="text-[8px] uppercase tracking-[0.12em] text-[#77756d]">
-                Dosen pembimbing
-              </dt>
-              <dd className="mt-1 break-words text-[#d8d4c2]">
-                {project.supervisors.join(", ")}
-              </dd>
-            </div>
+        <p
+          className="mt-3 truncate border-t border-white/10 py-2.5 text-[10px] normal-case text-[#c8c4b5]"
+          title={creatorLabel}
+        >
+          {creatorLabel}
+        </p>
+
+        <div className="mt-auto flex min-h-8 items-center gap-3 border-t border-white/8 pt-2.5">
+          {hasLinks ? (
+            <>
+              {project.repoUrl && (
+                <a
+                  className="relative z-10 inline-flex items-center gap-1 text-[8px] tracking-widest text-[#e2a66f] transition-colors hover:text-white"
+                  href={project.repoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  REPO
+                  <ExternalLink aria-hidden="true" className="h-2.5 w-2.5" />
+                </a>
+              )}
+              {project.liveDemoUrl && (
+                <a
+                  className="relative z-10 inline-flex items-center gap-1 text-[8px] tracking-widest text-[#e2a66f] transition-colors hover:text-white"
+                  href={project.liveDemoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  DEMO
+                  <ExternalLink aria-hidden="true" className="h-2.5 w-2.5" />
+                </a>
+              )}
+              {project.videoDemoUrl && (
+                <a
+                  className="relative z-10 inline-flex items-center gap-1 text-[8px] tracking-widest text-[#e2a66f] transition-colors hover:text-white"
+                  href={project.videoDemoUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  VIDEO
+                  <ExternalLink aria-hidden="true" className="h-2.5 w-2.5" />
+                </a>
+              )}
+            </>
+          ) : (
+            <span className="text-[8px] tracking-widest text-[#77756d]">
+              AKSES TERBATAS
+            </span>
           )}
-        </dl>
-
-        {project.techStack.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/10 pt-4">
-            {project.techStack.slice(0, 4).map((tech) => (
-              <span
-                className="max-w-full break-words border border-white/12 bg-[#141414] px-2 py-0.5 text-[9px] normal-case text-[#c8c4b5]"
-                key={tech.id}
-              >
-                {tech.name}
-              </span>
-            ))}
-            {project.techStack.length > 4 && (
-              <span className="border border-white/10 px-2 py-0.5 text-[9px] text-[#8c8a7f]">
-                +{project.techStack.length - 4}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-white/10 pt-4">
-          <span className="text-[8px] tracking-widest text-[#77756d]">
-            DITERBITKAN {formatDate(project.publishedAt).toUpperCase()}
-          </span>
-          <div className="flex flex-wrap gap-3">
-            {project.repoUrl && (
-              <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
-                href={project.repoUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                REPO
-                <ExternalLink aria-hidden="true" className="h-3 w-3" />
-              </a>
-            )}
-            {project.liveDemoUrl && (
-              <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
-                href={project.liveDemoUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                LIVE DEMO
-                <ExternalLink aria-hidden="true" className="h-3 w-3" />
-              </a>
-            )}
-            {project.videoDemoUrl && (
-              <a
-                className="inline-flex items-center gap-1.5 text-[9px] tracking-widest text-[#e2a66f] hover:text-white"
-                href={project.videoDemoUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                VIDEO
-                <ExternalLink aria-hidden="true" className="h-3 w-3" />
-              </a>
-            )}
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-3.5">
-          <p className="min-w-0 break-words text-[8px] tracking-[0.11em] text-[#77756d]">
-            {REPO_ACCESS_LABELS[project.repoAccess]}
-            {project.licenseName ? ` · ${project.licenseName}` : ""}
-          </p>
-          <Link
-            className="inline-flex shrink-0 items-center gap-1.5 border border-[#f2eeda]/20 px-3 py-1.5 text-[9px] tracking-[0.12em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:bg-[#ee6436] hover:text-[#141414]"
-            href={`/hall-of-legacy/${encodeURIComponent(project.slug)}`}
-          >
-            LIHAT DETAIL
-            <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
-          </Link>
         </div>
       </div>
     </article>

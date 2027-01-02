@@ -79,9 +79,20 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
       <head>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `html[data-preloader="pending"]{overflow:hidden}html[data-preloader="pending"] body::before{content:"";position:fixed;inset:0;z-index:9998;background:#262626;pointer-events:none}`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(window.location.pathname==="/"&&window.sessionStorage.getItem("homePreloaderSeen")!=="true"){document.documentElement.dataset.preloader="pending";}}catch(e){}`,
+          }}
+        />
         <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/schabo" />
       </head>
       <body id="top" className="min-h-full flex flex-col">

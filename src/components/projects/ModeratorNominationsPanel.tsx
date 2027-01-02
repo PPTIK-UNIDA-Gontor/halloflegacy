@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Award, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { CompactCardsSkeleton } from "@/components/skeletons";
 import {
   deleteModeratorNomination,
   recomputeModeratorNominations,
@@ -164,9 +165,11 @@ export function ModeratorNominationsPanel({
 
       <div className="mt-6 border-t border-white/10 pt-5">
         {loading ? (
-          <p className="text-xs normal-case text-[#8c8a7f]">
-            Memuat daftar nominasi...
-          </p>
+          <CompactCardsSkeleton
+            count={2}
+            columns={2}
+            label="Memuat daftar nominasi..."
+          />
         ) : nominations.length === 0 ? (
           <p className="text-xs normal-case text-[#77756d]">
             Belum ada nominasi. Nominasi akan muncul otomatis setelah proyek
