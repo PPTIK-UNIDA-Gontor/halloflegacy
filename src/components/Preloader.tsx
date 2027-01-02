@@ -16,22 +16,28 @@ export default function Preloader() {
   const [visible, setVisible] = useState(false);
   const [animationOut, setAnimationOut] = useState(false);
   const [blocksOut, setBlocksOut] = useState(false);
-  const [blockCount, setBlockCount] = useState(0);
+  const [grid, setGrid] = useState({ columns: 0, rows: 0 });
 
   useEffect(() => {
     if (sessionStorage.getItem(PRELOADER_STORAGE_KEY) === "true") {
+      delete document.documentElement.dataset.preloader;
       return;
     }
+
+    document.documentElement.dataset.preloader = "pending";
 
     const previousOverflow = document.documentElement.style.overflow;
     let hideAnimationTimer: number | undefined;
     let hideBlocksTimer: number | undefined;
     let finishTimer: number | undefined;
+    let didUncover = false;
 
     const updateGridSize = () => {
-      const columns = Math.ceil(window.innerWidth / GRID_BLOCK_SIZE);
-      const rows = Math.ceil(window.innerHeight / GRID_BLOCK_SIZE) + 1;
-      setBlockCount(columns * rows);
+      const width = document.documentElement.clientWidth || window.innerWidth;
+      const height = document.documentElement.clientHeight || window.innerHeight;
+      const columns = Math.max(1, Math.ceil(width / GRID_BLOCK_SIZE));
+      const rows = Math.max(1, Math.ceil(height / GRID_BLOCK_SIZE));
+      setGrid({ columns, rows });
     };
 
     const frameId = window.requestAnimationFrame(() => {
@@ -41,9 +47,14 @@ export default function Preloader() {
         () => setAnimationOut(true),
         2150,
       );
-      hideBlocksTimer = window.setTimeout(() => setBlocksOut(true), 2450);
+      hideBlocksTimer = window.setTimeout(() => {
+        didUncover = true;
+        delete document.documentElement.dataset.preloader;
+        setBlocksOut(true);
+      }, 2450);
       finishTimer = window.setTimeout(() => {
         sessionStorage.setItem(PRELOADER_STORAGE_KEY, "true");
+        delete document.documentElement.dataset.preloader;
         setVisible(false);
         document.documentElement.style.overflow = previousOverflow;
       }, 3000);
@@ -64,6 +75,21 @@ export default function Preloader() {
         window.clearTimeout(finishTimer);
       }
       window.removeEventListener("resize", updateGridSize);
+      // Keep the pre-paint curtain alive during React StrictMode's synthetic
+      // dev cleanup->remount on "/"; only clear it if uncovering started,
+      // preloader completed, or user navigated away from "/".
+      if (
+        didUncover ||
+        sessionStorage.getItem(PRELOADER_STORAGE_KEY) === "true"
+      ) {
+        delete document.documentElement.dataset.preloader;
+      } else {
+        window.setTimeout(() => {
+          if (window.location.pathname !== "/") {
+            delete document.documentElement.dataset.preloader;
+          }
+        }, 0);
+      }
       document.documentElement.style.overflow = previousOverflow;
     };
   }, []);
@@ -72,20 +98,26 @@ export default function Preloader() {
     return null;
   }
 
+  const blockCount = grid.columns * grid.rows;
+
   return createPortal(
     <div
       aria-label="Menyiapkan Hall of Legacy"
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-9999 h-svh w-full overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-9999 overflow-hidden"
       role="status"
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 grid auto-rows-15 content-center justify-center grid-cols-[repeat(auto-fill,60px)]"
+        className="absolute inset-0 grid"
+        style={{
+          gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
+        }}
       >
         {Array.from({ length: blockCount }, (_, index) => (
           <span
-            className={`h-15 w-15 bg-[#262626] will-change-opacity motion-reduce:animate-none ${blocksOut ? "animate-[preloader-uncover_50ms_ease-in-out_forwards]" : ""}`}
+            className={`h-full w-full bg-[#262626] outline-1 outline-[#262626] will-change-opacity motion-reduce:animate-none ${blocksOut ? "animate-[preloader-uncover_50ms_ease-in-out_forwards]" : ""}`}
             key={index}
             style={{ animationDelay: `${((index * 37) % 500) / 1000}s` }}
           />
