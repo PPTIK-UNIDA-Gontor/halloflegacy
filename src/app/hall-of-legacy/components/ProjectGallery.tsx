@@ -24,6 +24,8 @@ import {
 import type { PublicProjectGalleryData } from "@/lib/public-projects/project/types";
 import { ProjectCard } from "./ProjectCard";
 
+const INITIAL_VISIBLE_LIMIT = 25;
+
 export default function ProjectGallery({
   data,
 }: {
@@ -39,6 +41,7 @@ export default function ProjectGallery({
   const [sortOrder, setSortOrder] = useState<GallerySortOrder>("newest");
   const [onlyWithVerifiedAchievements, setOnlyWithVerifiedAchievements] =
     useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [showTechPanel, setShowTechPanel] = useState(
     () => searchParams.get("tech") !== null,
   );
@@ -120,13 +123,19 @@ export default function ProjectGallery({
     }
   }
 
+  const displayedProjects = showAll
+    ? visibleProjects
+    : visibleProjects.slice(0, INITIAL_VISIBLE_LIMIT);
+  const hasMoreProjects =
+    !showAll && visibleProjects.length > INITIAL_VISIBLE_LIMIT;
+
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#141414] px-4 pb-20 pt-28 text-[#f2eeda] sm:px-8 sm:pt-36">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(242,238,218,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(242,238,218,0.045)_1px,transparent_1px)] bg-center bg-size-[60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[90rem]">
         <header className="border-b border-[#f2eeda]/15 pb-10 sm:pb-14">
           <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(16rem,0.7fr)] lg:items-start">
             <h1 className="min-w-0 break-words font-[SCHABO,sans-serif] text-[clamp(3.75rem,12vw,9rem)] uppercase leading-[0.78] tracking-tight">
@@ -372,8 +381,8 @@ export default function ProjectGallery({
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[9px] tracking-[0.12em] text-[#8c8a7f]">
             <p>
-              MENAMPILKAN {visibleProjects.length} DARI {data.projects.length}{" "}
-              PROYEK TERBIT
+              MENAMPILKAN {displayedProjects.length} DARI{" "}
+              {visibleProjects.length} PROYEK TERBIT
             </p>
             {hasFilters && (
               <button
@@ -389,14 +398,28 @@ export default function ProjectGallery({
         </section>
 
         {visibleProjects.length ? (
-          <section
-            aria-label="Daftar proyek terbit"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-          >
-            {visibleProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
-          </section>
+          <>
+            <section
+              aria-label="Daftar proyek terbit"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            >
+              {displayedProjects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </section>
+            {hasMoreProjects && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 border border-[#f2eeda]/25 bg-[#191919] px-7 text-[10px] font-semibold tracking-[0.14em] text-[#f2eeda] transition-colors hover:border-[#ee6436] hover:bg-[#ee6436] hover:text-[#141414]"
+                  onClick={() => setShowAll(true)}
+                  type="button"
+                >
+                  LIHAT SEMUA ({visibleProjects.length})
+                  <ChevronDown aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <section className="border border-dashed border-white/15 bg-[#1a1a1a] px-5 py-16 text-center sm:py-20">
             <Blocks

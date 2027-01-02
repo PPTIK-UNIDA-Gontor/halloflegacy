@@ -15,7 +15,7 @@ export function SkeletonShell({
   children,
 }: {
   label: string;
-  maxWidth?: "max-w-6xl" | "max-w-7xl";
+  maxWidth?: "max-w-6xl" | "max-w-7xl" | "max-w-[90rem]";
   children: ReactNode;
 }) {
   return (
